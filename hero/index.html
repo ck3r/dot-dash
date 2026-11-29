@@ -37,12 +37,11 @@
     <nav class="crumbs" aria-label="where you are">
       <ol>
         <li><a href="/" class="home">dot-da.sh</a></li>
-        <li><span data-crumb="practice">PRACTICE</span></li>
         <li><h1 data-crumb="top"><span class="crumb-name">KEY HERO</span><span class="visually-hidden">: a Morse code game for the sending hand</span></h1></li>
       </ol>
     </nav>
-    <!-- share where the station's is; and its profile, to come here
-         too: a placeholder for now -->
+    <!-- share where the station's is; and the profile, every page's
+         (js/shared/profile.js, by the bar: color and invert are there) -->
     <div class="top-right">
     <button type="button" id="share-toggle" class="share-toggle" aria-expanded="false" aria-controls="share">share</button>
     <button type="button" class="profile" id="profile" disabled title="profile (to come)" aria-label="profile (to come)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></button>
@@ -178,8 +177,6 @@
       <div class="flags">
         <label class="check" title="the Ctrl keys as paddles: left is dit, right is dah (a VBand adapter)"><input type="checkbox" id="opt-ctrl"><span>ctrl</span></label>
         <label class="check" title="the mouse as the key: left is dit, right is dah"><input type="checkbox" id="opt-mouse"><span>mouse</span></label>
-        <label class="check" title="dots red, dashes blue"><input type="checkbox" id="opt-color" checked><span>color</span></label>
-        <label class="check" title="the light theme: dark on paper"><input type="checkbox" id="opt-theme"><span>invert</span></label>
         <label class="check" title="a wpm faster after every word keyed with no letter missed, up to 40"><input type="checkbox" id="opt-ramp"><span>ramp</span></label>
       </div>
       <div class="group">

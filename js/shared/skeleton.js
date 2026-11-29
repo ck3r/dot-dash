@@ -20,6 +20,10 @@
  *    keyed, a mark at a time         rest (letters lit), for good
  */
 import { DECODE } from "../core/morse.js";
+import { mountProfile } from "./profile.js";
+
+/* the ring at the top right: the profile, as on every page */
+mountProfile();
 
 const UNIT = 60;     // ms: 20 wpm
 const LEAD = 2;      // units of quiet before the first mark

@@ -86,7 +86,7 @@ const WPM_MAX = 40;       // as far as ramp goes
 
 const texts = createTexts({ list: $("#song"), texts: SONGS, bag: BAG, draw: 5, key: "dot-dash:hero-song", change: load });
 const speed = createSpeed({ wpm: $("#opt-wpm"), fwpm: $("#opt-fwpm"), wpmKey: "dot-dash:hero-wpm", fwpmKey: "dot-dash:hero-fwpm", change: load });
-const look = createLook({ ctrl: $("#opt-ctrl"), mouse: $("#opt-mouse"), color: $("#opt-color"), theme: $("#opt-theme") });
+const look = createLook({ ctrl: $("#opt-ctrl"), mouse: $("#opt-mouse") });
 /* and a box of the game's own. ramp: a word keyed with no letter
    missed, and the next is a wpm faster (the whole song's clock runs
    faster, so farns. keeps its share), up to 40 */

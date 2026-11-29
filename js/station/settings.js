@@ -596,22 +596,6 @@ export function createSettings({ state, sound, logo, ctrlPaddle, timingNow, show
   $("#tray").addEventListener("pointerdown", wake, true);
   $("#tray").addEventListener("focusin", wake, true);
 
-  /* dot red / dash blue: one choice for this page and the reference
-     (the same remembered setting) */
-  {
-    const box = $("#opt-color");
-    try {
-      const saved = localStorage.getItem("dot-dash:signal");
-      if (saved !== null) box.checked = saved === "1";
-    } catch { }
-    const apply = () => {
-      document.body.classList.toggle("signal", box.checked);
-      try { localStorage.setItem("dot-dash:signal", box.checked ? "1" : "0"); } catch { }
-    };
-    box.addEventListener("change", apply);
-    apply();
-  }
-
   /* the mouse as the key (station/keys.js): remembered, off by default */
   {
     const box = $("#opt-mouse");
@@ -661,20 +645,9 @@ export function createSettings({ state, sound, logo, ctrlPaddle, timingNow, show
     });
   }
 
-  /* invert: the light theme (the same instrument printed on paper);
-     shared with the reference page */
-  {
-    const box = $("#opt-theme");
-    box.checked = document.documentElement.classList.contains("light");
-    const apply = () => {
-      document.documentElement.classList.toggle("light", box.checked);
-      try { localStorage.setItem("dot-dash:theme", box.checked ? "light" : "dark"); } catch { }
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", box.checked ? "#ebe5d7" : "#1c1916");
-      redrawTrace();
-    };
-    box.addEventListener("change", apply);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", box.checked ? "#ebe5d7" : "#1c1916");
-  }
+  /* color and invert are the profile's, every page's (js/shared/profile.js,
+     which keeps and applies them); invert recolours the trace here */
+  document.addEventListener("change", event => { if (event.target.id === "opt-theme") redrawTrace(); });
 
 
   try {

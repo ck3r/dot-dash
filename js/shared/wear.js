@@ -1,9 +1,10 @@
 /*
  * Wear on the keys: where your finger lands on each key, like the
  * polish a thumb wears into a real key's brass. Kept on this device
- * with the other counts (js/station/stats.js), drawn in the profile.
+ * with the other counts (js/shared/stats.js), drawn in the profile.
  *
- *   createWear() → {
+ *   createWear({ record }) → {          (record: false, off the station:
+ *                                        the profile only reads it)
  *     read()           { dit: { n, bins }, … }, and favourite: the
  *                      most-pressed key
  *     clear()
@@ -43,7 +44,7 @@ function load() {
   } catch { return {}; }
 }
 
-export function createWear() {
+export function createWear({ record = true } = {}) {
   let wear = load();
   let saving = null;
 
@@ -57,7 +58,7 @@ export function createWear() {
 
   /* capture, before the keys' own handlers, and passive: it only
      looks, so keying feels the same */
-  document.addEventListener("pointerdown", event => {
+  if (record) document.addEventListener("pointerdown", event => {
     if (event.pointerType === "mouse") return;
     const key = event.target.closest?.("#pad .key, .station .switch");
     if (!key) return;

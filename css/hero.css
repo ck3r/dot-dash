@@ -59,8 +59,7 @@ body.hero {
 /* ---------- the top ---------- */
 
 /* share and the profile at the right, as
-   the station's (station.css .top-right, .share-toggle; the profile a
-   placeholder: nothing behind it yet) */
+   the station's (station.css .top-right, .share-toggle) */
 .hero-top .top-right {
   justify-self: end;
   align-self: center;
@@ -81,22 +80,7 @@ body.hero {
   text-underline-offset: 4px;
 }
 
-.hero-top .profile {
-  display: inline-flex;
-  padding: 0;
-  color: var(--wire);
-  cursor: default;
-}
-
-.hero-top .profile svg {
-  width: 1.25rem;
-  height: 1.25rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+/* (the profile's ring: every bar's, base.css .top .profile) */
 
 /* the bar is every page's (base.css .top, js/shared/nav.js) */
 .hero-top {

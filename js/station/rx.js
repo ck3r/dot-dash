@@ -237,7 +237,7 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
   }
 
   /* heard marks go onto the line; `heard` keeps them out of YOUR
-     keying's counts (station/stats.js). One that fell between a dit and a
+     keying's counts (shared/stats.js). One that fell between a dit and a
      dah says so, and the tape shows its letter as a guess (station/tape.js) */
   function mark(m, how) {
     const at = how.at + from;
@@ -435,7 +435,7 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
         sampleRate: ctx.sampleRate,
         unit: unitNow(),          // the speed set in the tray: where it starts from;
         /* better, the hand heard before the pause; or your own
-           (station/stats.js): it may be you keying */
+           (shared/stats.js): it may be you keying */
         expect: (resume && learned) || fist(),
         mark(m, how) { mark(m, how); readout(); },
         space,

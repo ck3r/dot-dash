@@ -17,9 +17,8 @@
  *   share.js     share, paste, saves, the wait lamp
  *   layer.js     popups, outside taps, Escape
  *   tab.js       the browser tab keying: its title and icon
- *   stats.js     your keying, counted from the event log
- *   wear.js      where your finger lands on each key
- *   profile.js   the ring: a callsign, those counts, the wear
+ *   (shared/)    profile.js, the ring (every page's, made by the bar),
+ *                with stats.js, your counts, and wear.js, the wear
  *   rx.js        hearing: the microphone or a file, read onto the line
  *                (loaded the first time rx is chosen)
  *
@@ -47,9 +46,9 @@ import { createPlayback } from "./player.js";
 import { createShare } from "./share.js";
 import { createLayer } from "./layer.js";
 import { createTab } from "./tab.js";
-import { createStats } from "./stats.js";
-import { createProfile } from "./profile.js";
-import { createWear } from "./wear.js";
+import { createStats } from "../shared/stats.js";
+import { useProfile } from "../shared/profile.js";
+import { createWear } from "../shared/wear.js";
 
 /* the message, the tape, the modes, the event log: js/station/state.js */
 const state = createState();
@@ -396,11 +395,11 @@ function setMode(next, focus = true) {
 }
 
 /* the profile: a callsign and your keying, on this device
-   (js/station/profile.js); the counts listen to the event log from here
-   on (js/station/stats.js) */
+   (js/shared/profile.js, every page's); the counts listen to the event log from here
+   on (js/shared/stats.js) */
 const stats = createStats({ state });
 const wear = createWear();
-const { openProfile } = createProfile({ stats, wear });
+const { openProfile } = useProfile({ stats, wear });
 
 /* one switch: a press anywhere flips it; the side that comes on
    flashes brass (with the keys away, they come back, flipped) */

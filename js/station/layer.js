@@ -2,7 +2,7 @@
  * The popup layer: the privacy (i), the misheard ~, cut numbers, the
  * about card, the timing train's note, the notes on the tray's
  * checkboxes, an output's list (long-press), the profile (its own
- * module opens it: js/station/profile.js);
+ * module opens it: js/shared/profile.js);
  * a tap outside a popup, which only closes it; and Escape, which
  * closes whatever is on top.
  *

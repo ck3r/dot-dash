@@ -144,7 +144,7 @@ export function createPlayback({
 
   new ResizeObserver(() => trace.redraw()).observe($(".seek-wrap"));
   $("#opt-sound").addEventListener("change", () => trace.redraw());   // the sounder draws clicks
-  $("#opt-color").addEventListener("change", () => trace.redraw());
+  document.addEventListener("change", event => { if (event.target.id === "opt-color") trace.redraw(); });   // (the profile's box: js/shared/profile.js)
 
   /* hold the scrub bar: the magnified pop-out */
   $("#seek").addEventListener("pointerdown", () => { if (!$("#seek").disabled) trace.zoom(true); });

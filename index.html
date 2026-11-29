@@ -489,63 +489,6 @@
     </div>
   </section>
 
-  <!-- the profile (the ring, top right): a callsign and your keying,
-       on this device only (js/station/profile.js, js/station/stats.js) -->
-  <section id="profile-pop" class="popup profile-pop" role="dialog" aria-labelledby="profile-title" hidden>
-    <span class="frame-label" id="profile-title">profile</span>
-    <button type="button" class="close" aria-label="close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
-    <div class="pop-body profile-body">
-    <label class="profile-call"><span>callsign</span>
-      <input type="text" id="profile-call" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="none yet"></label>
-    <p class="profile-note">Kept on this device, never sent: no account.</p>
-    <p class="profile-since" id="profile-since"></p>
-    <dl class="profile-stats">
-      <dt>letters</dt><dd id="stat-letters"></dd>
-      <dt>words</dt><dd id="stat-words"></dd>
-      <dt>lines</dt><dd id="stat-lines"></dd>
-      <dt>fixes</dt><dd id="stat-fixes"></dd>
-      <dt>keying</dt><dd id="stat-time"></dd>
-      <dt>speed</dt><dd id="stat-speed"></dd>
-      <dt>most</dt><dd id="stat-most" class="wide"></dd>
-      <dt>slowest</dt><dd id="stat-slowest" class="wide"></dd>
-    </dl>
-    <!-- how it looks: preferences, not the keyer's settings; shared
-         with the reference page (js/station/settings.js) -->
-    <p class="profile-look">
-      <label class="check" title="dits red, dahs blue; off, one colour (the reference too)"><input type="checkbox" id="opt-color" checked><span>color</span></label>
-      <label class="check" title="the light theme: dark on paper (the reference too)"><input type="checkbox" id="opt-theme"><span>invert</span></label>
-    </p>
-
-    <!-- wear: dit and dah side by side, as on the pad, worn where
-         the finger lands (js/station/wear.js) -->
-    <div class="profile-wear">
-      <p class="profile-since">wear</p>
-      <p class="profile-note" id="wear-note"></p>
-      <div class="wear-keys" id="wear-keys">
-        <figure class="wear-key" data-key="dit"><canvas aria-hidden="true"></canvas><figcaption><i class="mark dot"></i>dit</figcaption></figure>
-        <figure class="wear-key" data-key="dah"><canvas aria-hidden="true"></canvas><figcaption><i class="mark dash"></i>dah</figcaption></figure>
-      </div>
-    </div>
-    <p class="profile-note" id="profile-empty">Key something: letters, words and fixes count from any key; speed and the slowest letters need a timed one (straight, bug, a paddle).</p>
-    <button type="button" id="profile-clear" class="quiet popup-clear">clear stats</button>
-
-    <!-- the profile as a file, to keep or to move to another device
-         (js/station/profile.js): the settings and stats, never a message -->
-    <div class="profile-file">
-      <p class="profile-since">on another device</p>
-      <div class="actions">
-        <button type="button" id="profile-save" class="quiet">save to a file</button>
-        <button type="button" id="profile-load" class="quiet">load a file</button>
-        <input type="file" id="profile-file" accept=".json,application/json" hidden>
-      </div>
-      <p class="profile-note" id="profile-file-note">Your settings, stats and wear, and the games' bests; never your messages. Loading one replaces this device's.</p>
-    </div>
-
-    <p class="made-by">made by ck3r</p>
-    </div>
-  </section>
-
-
   <div class="controls">
     <h2 class="visually-hidden">player, settings and keys</h2>
 

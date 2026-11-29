@@ -2,7 +2,8 @@
  * Your keying, counted: totals kept on this device, built only from
  * the event log (state.js), so nothing that keys knows it's here.
  *
- *   createStats({ state }) → {
+ *   createStats({ state }) → {        (no state: read and clear only,
+ *                                      as the profile does off the station)
  *     read()        the totals, and what's worked out from them
  *     clear()       start counting again from now
  *   }
@@ -55,7 +56,7 @@ function load() {
 /* the units a code takes, its own gaps included: K -.- is 9 */
 const unitsOf = code => [...code].reduce((n, m) => n + (m === "-" ? 3 : 1), 0) + code.length - 1;
 
-export function createStats({ state }) {
+export function createStats({ state } = {}) {
   let s = load();
   let path = "", times = [], inWord = 0, onLine = 0;
 
@@ -88,7 +89,7 @@ export function createStats({ state }) {
     save();
   }
 
-  state.on(event => {
+  state?.on(event => {
     if (event.heard) return;      // RX: someone else's keying, not yours
     switch (event.type) {
       case "mark": {

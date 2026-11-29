@@ -147,7 +147,7 @@ const NS = "http://www.w3.org/2000/svg";
 
 const texts = createTexts({ list: $("#song"), texts: SONGS, bag: BAG, draw: 5, key: "dot-dash:dash-song", change: load });
 const speed = createSpeed({ wpm: $("#opt-wpm"), fwpm: $("#opt-fwpm"), wpmKey: "dot-dash:dash-wpm", fwpmKey: "dot-dash:dash-fwpm", start: 5, change: load });
-const look = createLook({ ctrl: $("#opt-ctrl"), mouse: $("#opt-mouse"), color: $("#opt-color"), theme: $("#opt-theme") });
+const look = createLook({ ctrl: $("#opt-ctrl"), mouse: $("#opt-mouse") });
 const ramp = keptBox($("#opt-ramp"), "dot-dash:dash-ramp", { change: load });
 /* a link's settings (the speed, ramp) for this visit, over what's kept */
 applyLinked({ wpm: $("#opt-wpm"), fwpm: $("#opt-fwpm"), ramp: $("#opt-ramp"), show: () => speed.show() });
