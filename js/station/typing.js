@@ -72,7 +72,7 @@ export function createTyping({ state, sound, update, send, soundLetter, playing,
   }
 
   /* the on-screen keyboard: js/shared/keyboard.js */
-  const { openHold, redrawKeys } = createKeyboard({ typeKey });
+  const { openHold, redrawKeys, refuses } = createKeyboard({ typeKey });
 
   /* a computer keyboard: letters, digits, the symbols Morse has */
   document.addEventListener("keydown", event => {
@@ -90,6 +90,7 @@ export function createTyping({ state, sound, update, send, soundLetter, playing,
     else if (event.key.length === 1) k = event.key.toUpperCase();
     if (!k || (k.length === 1 && k !== " " && !ENCODE[k])) return;
     event.preventDefault();
+    if (refuses(k)) return;   // + = ( & with prosigns on: greyed, as on screen
     const b = $(`#kbd button[data-k="${CSS.escape(k)}"]`);
     b?.classList.add("pressed");
     setTimeout(() => b?.classList.remove("pressed"), 120);

@@ -222,6 +222,18 @@ export function createKeyboard({ typeKey }) {
     gear.addEventListener("animationend", () => gear.classList.remove("hint"), { once: true });
   }
 
+  /* a computer keyboard's key (station/typing.js): a symbol the setting
+     greys here types nothing there either, and says why, over its key
+     if it's showing, else over the keyboard or the line */
+  function refuses(k) {
+    if (!off(k, "sym")) return false;
+    const shown = p => p && p.offsetParent !== null;
+    const key = $(`#kbd button[data-k="${CSS.escape(k)}"]`);
+    const part = [key, $("#kbd"), $("#tape .current .line")].find(shown);
+    if (part) hint(part);
+    return true;
+  }
+
   function openHold(open) {
     $("#hold-pop").hidden = !open;
     if (open) $("#hold-pop .close").focus({ preventScroll: true });
@@ -379,5 +391,5 @@ export function createKeyboard({ typeKey }) {
   $("#kbd").addEventListener("pointercancel", event => release(event, false));
   $("#kbd").addEventListener("contextmenu", event => event.preventDefault());
 
-  return { openHold, redrawKeys: buildKeyboard };
+  return { openHold, redrawKeys: buildKeyboard, refuses };
 }

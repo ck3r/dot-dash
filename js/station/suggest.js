@@ -126,7 +126,8 @@ export function createSuggest({ state, retype, update, press }) {
   box.addEventListener("wheel", event => {
     if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
     event.preventDefault();
-    box.scrollBy({ left: Math.sign(event.deltaY) * TURN, behavior: "smooth" });
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;   // (less motion: a step, not a glide)
+    box.scrollBy({ left: Math.sign(event.deltaY) * TURN, behavior: still ? "instant" : "smooth" });
   }, { passive: false });
   /* moved from the start: the shade at the left; more to come: the right's */
   const shade = () => {

@@ -446,6 +446,9 @@ export function createTape({ state, update, setTyped, resetKeyer, forgetUndo, pa
   function eyeChange(from, to) {
     clearInterval(eyeTimer);
     if (from === "collapsed" || to === "collapsed") return;
+    /* less motion asked for: the new look at once, no sweep (the
+       look is the state; the eye going over it is only movement) */
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const entry = $("#tape .current");
     const line = entry?.querySelector(".line:not(.empty-line)");
     if (!line) return;
