@@ -642,6 +642,7 @@ body.tree-open .tree-edge {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;   /* a message swiped away goes past the edge, not into a scroll */
   list-style: none;
   padding: 0.25rem 0.6rem 0.5rem;
   overscroll-behavior: contain;   /* a pull at the top is ours, never the page's refresh */
@@ -937,6 +938,51 @@ body[data-mode="type"] .entry.current .line:not(.empty-line) .caret {
 
 .entry.past {
   opacity: 0.7;
+  touch-action: pan-y;   /* across is a swipe away (station/tape.js), up and down a scroll */
+}
+/*
+ * Swiped (station/tape.js): what's written slides right, by --dx,
+ * fading by --fade; the row and its rule stay put. Behind it, from
+ * the left, a faint panel says delete, lighter once the finger's far
+ * enough. Let go: sliding off (or back), then the gap closing
+ * (tape.js's SLIDE_MS, CLOSE_MS).
+ */
+.entry.past.swiping { position: relative; opacity: 1; }
+.entry.past.swiping > :not(.away) {
+  transform: translateX(var(--dx, 0));
+  opacity: var(--fade, 0.7);
+}
+.entry.past.sliding > * { transition: transform 0.18s ease-out, opacity 0.18s, width 0.18s ease-out; }
+.entry.past.sliding.back > * { transition-duration: 0.12s; }   /* let go short: snapping back (tape.js's BACK_MS) */
+.entry > .away {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--dx, 0);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  text-indent: 1ch;     /* not padding: at width 0 there's nothing left of it */
+  white-space: nowrap;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: var(--wire);
+  background: color-mix(in srgb, var(--paper) 4%, transparent);
+  pointer-events: none;
+  transition: color 0.15s, background-color 0.15s;
+}
+.entry > .away.ready {
+  color: var(--paper);
+  background: color-mix(in srgb, var(--paper) 10%, transparent);
+}
+.entry.past.closing {
+  overflow: hidden;
+  padding-block: 0;
+  transition: height 0.16s ease-in, padding 0.16s ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry.past.sliding > *, .entry > .away { transition: none; }
 }
 
 .entry .x {

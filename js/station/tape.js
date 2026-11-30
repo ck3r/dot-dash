@@ -275,11 +275,7 @@ export function createTape({ state, update, setTyped, resetKeyer, forgetUndo, pa
       x.innerHTML = icon("x");
       x.type = "button";
       x.setAttribute("aria-label", "remove from history");
-      x.addEventListener("click", () => {
-        state.history.splice(i, 1);
-        state.saveHistory();
-        update();
-      });
+      x.addEventListener("click", () => forget(saved));
       li.append(ends(x, sourceOf(saved), heardOf(saved)));
       tape.append(li);
     });
@@ -311,6 +307,24 @@ export function createTape({ state, update, setTyped, resetKeyer, forgetUndo, pa
     $("#tape-eye").replaceChildren(eyeButton());
     steadyCaret();
     settleTape();
+  }
+
+  /*
+   * A message taken out of the history (its ×, or a swipe): the tape
+   * stays where you were, the messages below closing up into the
+   * gap. A redraw alone would settle back on the line being written.
+   */
+  function forget(saved, why = "x") {
+    const i = state.history.indexOf(saved);
+    if (i < 0) return;
+    const tape = $("#tape"), at = tape.scrollTop;
+    state.history.splice(i, 1);
+    state.saveHistory();
+    state.record("forget", { why });
+    update();
+    tape.scrollTop = at;      // (as far as the tape now goes)
+    fadeTape();
+    floatEye();
   }
 
   /*
@@ -950,6 +964,97 @@ export function createTape({ state, update, setTyped, resetKeyer, forgetUndo, pa
       }
     }, { passive: true });
     for (const type of ["touchend", "touchcancel"]) tape.addEventListener(type, () => { stop(); from = null; });
+  }
+
+  /*
+   * Swipe a message away: a finger drawn left to right along one
+   * message in the history takes it off, as in a mail app. What's
+   * written follows the finger, fading, and behind it, from the left,
+   * a faint panel says delete; it lights once the finger's far enough
+   * (a third of the way). Let go there and the message slides off and
+   * the gap closes, short of it and it slides back. The rules between
+   * messages stay put. Mostly up or down is a scroll, as ever, and
+   * right to left does nothing. Its × does the same, for a mouse.
+   *
+   *   ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄          ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+   *    -- --- .-. ... .   ×      →→    │delete │ -- --- .-. ..
+   *    M  O   R   S   E                │       │ M  O   R   S
+   *   ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄          ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+   */
+  const AWAY = 0.33;    // of the tape's width: let go past it, gone
+  const ACROSS = 12;    // px before it's decided: a swipe, or a scroll
+  const SLIDE_MS = 180, BACK_MS = 120, CLOSE_MS = 160;   // as station.css's .sliding, .back and .closing
+  {
+    const tape = $("#tape");
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    let go = null, swiped = false;
+    const move = (li, dx) => {
+      li.style.setProperty("--dx", `${dx}px`);
+      li.style.setProperty("--fade", String(Math.max(0.15, 0.7 * (1 - dx / tape.clientWidth))));
+      li.querySelector(":scope > .away")?.classList.toggle("ready", dx >= AWAY * tape.clientWidth);
+    };
+    const settle = li => {                   // back as it was
+      li.classList.remove("swiping", "sliding", "back");
+      li.style.removeProperty("--dx");
+      li.style.removeProperty("--fade");
+      li.querySelector(":scope > .away")?.remove();
+    };
+    tape.addEventListener("touchstart", e => {
+      swiped = false;
+      const li = e.touches.length === 1 && e.target.closest(".entry.past");
+      go = li ? { li, saved: state.history[Number(li.dataset.i)], x: e.touches[0].clientX, y: e.touches[0].clientY, across: false } : null;
+    }, { passive: true });
+    tape.addEventListener("touchmove", e => {
+      if (!go) return;
+      const dx = e.touches[0].clientX - go.x, dy = e.touches[0].clientY - go.y;
+      if (!go.across) {
+        if (Math.hypot(dx, dy) < ACROSS) return;
+        if (dx <= Math.abs(dy)) { go = null; return; }   // a scroll, or the wrong way
+        go.across = true;
+        if (!go.li.querySelector(":scope > .away")) {   // (caught again mid-slide: the same one)
+          const reveal = el("span", "away", "delete");
+          reveal.setAttribute("aria-hidden", "true");
+          go.li.prepend(reveal);
+        }
+        go.li.classList.remove("sliding", "back");
+        go.li.classList.add("swiping");
+      }
+      move(go.li, Math.max(0, dx));
+    }, { passive: true });
+    const letGo = e => {
+      if (!go?.across) { go = null; return; }
+      const { li, saved } = go;
+      const dx = Math.max(0, (e.changedTouches?.[0]?.clientX ?? go.x) - go.x);
+      go = null;
+      swiped = true;                         // its click, if one comes, isn't a recall
+      const keep = e.type === "touchcancel" || dx < AWAY * tape.clientWidth;
+      if (!keep && still.matches) { forget(saved, "swipe"); return; }
+      li.classList.add("sliding");
+      if (keep) {
+        li.classList.add("back");
+        move(li, 0);
+        setTimeout(() => { if (li.classList.contains("sliding")) settle(li); }, BACK_MS);
+        return;
+      }
+      /* off to the right, the panel across the row, then the gap closes */
+      move(li, tape.clientWidth);
+      li.style.setProperty("--fade", "0");
+      setTimeout(() => {
+        li.style.height = `${li.offsetHeight}px`;
+        li.classList.add("closing");
+        li.offsetHeight;                     // (the height to close from)
+        li.style.height = "0px";
+        setTimeout(() => forget(saved, "swipe"), CLOSE_MS);
+      }, SLIDE_MS);
+    };
+    tape.addEventListener("touchend", letGo);
+    tape.addEventListener("touchcancel", letGo);
+    tape.addEventListener("click", e => {
+      if (!swiped) return;
+      swiped = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
   }
 
   return { drawTape, drawStats, settleTape, fadeTape, hiding, redact, clearCurrent };
