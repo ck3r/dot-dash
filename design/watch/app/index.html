@@ -80,19 +80,14 @@
        START passes it by */
     .screen .list li.off { color: var(--wire); }
     .screen .list li.chosen.off { color: var(--graphite); opacity: 0.6; }
-    /* history: the web station's tape, a message to a row, marks over
-       its letters, a dashed rule under each */
+    /* an action among messages (history's clear all): grey and smaller,
+       so it doesn't read as one of them, nor crowd the arrows */
+    .screen .list li.quiet { color: var(--graphite); font-size: 10px; }
+    .screen .list li.quiet.chosen { font-size: 13px; }
+    /* history: the web station's tape, a message to a row, plain
+       text, a dashed rule under each */
     .screen .list.tape { gap: 0; }
     .screen .list.tape li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 10px; border-bottom: 1px dashed var(--wire); }
-    .screen .list.tape li .marks { gap: 2px; min-height: 0; }
-    .screen .list.tape li .marks i { height: 3px; }
-    .screen .list.tape li .marks i.dot { width: 3px; }
-    .screen .list.tape li .marks i.dash { width: 9px; }
-    .screen .list.tape li .marks b { width: 4px; }
-    .screen .list.tape li .marks b.w { width: 8px; }
-    .screen .list.tape li.chosen .marks i { height: 5px; }
-    .screen .list.tape li.chosen .marks i.dot { width: 5px; }
-    .screen .list.tape li.chosen .marks i.dash { width: 15px; }
     /* a word in the middle for a moment: what START did, saved, the time */
     .screen .tip {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
@@ -247,8 +242,27 @@
     .station .caret { fill: var(--brass); animation: caret 1s steps(1) infinite; }
     @keyframes caret { 50% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .station .caret { animation: none; } }
-    /* marks › : a sample of the shapes under the list */
-    .screen .sample { position: absolute; left: 60px; top: 184px; width: 120px; height: 24px; }
+    /* a list (watch-app.js listScreen): the chosen one rung round the
+       edge in its marks, the arrows by it, the chin under */
+    .screen .morse-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .screen svg.chin { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .screen .chin .switch { pointer-events: auto; }
+    .chin .rule { fill: none; stroke: var(--wire); stroke-width: 1; }
+    .chin .switch circle { fill: var(--bakelite); stroke: var(--paper); stroke-width: 1.6; }
+    .chin .switch circle.hit { fill: transparent; stroke: none; }
+    .chin .switch .lever { fill: var(--paper); transform-origin: var(--pivot); transform: rotate(-30deg); transition: transform 80ms ease-in; }
+    /* START down: the switch shuts, brass, as the station's keys */
+    .chin .switch.down circle:not(.hit) { stroke: var(--brass); }
+    .chin .switch.down .lever { fill: var(--brass); transform: none; }
+    @media (prefers-reduced-motion: reduce) { .chin .switch .lever { transition: none; } }
+    .screen .tray.chin { top: 214px; transform: translateY(-50%); gap: 12px; align-items: center; }
+    .screen .tray.chin span { display: flex; }
+    /* the arrows: paper, brass while their button's held and for a
+       moment after the list steps their way */
+    .screen .spot.arrow { width: 16px; height: 12px; }
+    .screen .spot.arrow.went { animation: went 600ms ease-out forwards; }
+    @keyframes went { from { color: var(--brass); } to { color: var(--paper); } }
+    @media (prefers-reduced-motion: reduce) { .screen .spot.arrow.went { animation: none; } }
     /* the bar round the foot: a straight key's time, or the message's */
     .station .bar { fill: none; stroke-width: 3; }
     .station .bar.track { stroke: var(--wire); stroke-width: 1; }

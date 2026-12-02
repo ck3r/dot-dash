@@ -261,6 +261,9 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
     "♪": '<ellipse cx="-1.8" cy="3.6" rx="2.4" ry="1.9" stroke="none" transform="rotate(-20 -1.8 3.6)"/><path d="M.4 3.2V-5.6l4 2.4" fill="none"/>',
     "☼": '<circle r="2.4" stroke="none"/><path d="M0-4V-6M0 4V6M-4 0H-6M4 0H6M-2.8-2.8-4.2-4.2M2.8 2.8 4.2 4.2M2.8-2.8 4.2-4.2M-2.8 2.8-4.2 4.2" fill="none"/>',
     "≋": '<path d="M-6-3.6q1.5-1.8 3 0t3 0 3 0 3 0M-6 0q1.5-1.8 3 0t3 0 3 0 3 0M-6 3.6q1.5-1.8 3 0t3 0 3 0 3 0" fill="none"/>',
+    /* a list's arrows: a chevron each, up and down */
+    "⌃": '<path d="M-3.6 1.8 0-1.8 3.6 1.8" fill="none" stroke-width="1.6" stroke-linejoin="round"/>',
+    "⌄": '<path d="M-3.6-1.8 0 1.8 3.6-1.8" fill="none" stroke-width="1.6" stroke-linejoin="round"/>',
   };
   function icon(host, glyph) {
     host.dataset.i = glyph;
@@ -315,15 +318,103 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
     draw();
   }
 
+  /* The chosen one, rung round the edge in its marks: over the top
+     and down both sides, centred at twelve, clear of the chin. The
+     marks the station's, in the shapes chosen (style ›), so the ring
+     is style's sample too; a long one's marks shrink to fit, and one
+     too long for even the smallest isn't rung
+
+              ▬ ▪ ▪ ▪  ▬               S T A …, from twelve out
+          ▪                 ▬
+        ▬                     ▪
+                ( the list )
+        ▪                     ▬
+            ╲___ chin ___╱                                         */
+  const RING = { r: 112, span: 280, most: 8, least: 2.2 };
+  function morseRing(text) {
+    const words = codesOf(String(text ?? "").toUpperCase());
+    if (!words.length) return null;
+    /* its length in units: marks and their gaps, 3 between letters, 7
+       between words */
+    const units = words.reduce((s, w, i) => s + (i ? 7 : 0) + w.reduce((t, c, j) => t + (j ? 3 : 0) + widthOf(c, 1), 0), 0);
+    const room = RING.r * RING.span * Math.PI / 180;
+    const u = Math.min(RING.most, room / units);
+    if (u < RING.least) return null;
+    const T = Math.min(5, Math.max(3, u)), look = lookOf(options());
+    /* along the ring from s px past twelve (clockwise), y outward */
+    const round = s0 => (x, y) => {
+      const a = (s0 + x) / RING.r;
+      return { x: 120 + (RING.r + y) * Math.sin(a), y: 120 - (RING.r + y) * Math.cos(a), deg: a * 180 / Math.PI };
+    };
+    let s = -units * u / 2, body = "";
+    words.forEach((w, i) => {
+      if (i) s += 7 * u;
+      w.forEach((code, j) => {
+        if (j) s += 3 * u;
+        body += marksSvg(code, u, T, round(s), look);
+        s += widthOf(code, u);
+      });
+    });
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 240 240");
+    svg.setAttribute("class", `morse-ring ${lookClass(look)}`);
+    svg.innerHTML = body;
+    return svg;
+  }
+
+  /* The chin: the station's tab, at the foot of a list. The switch
+     (the logo) on its top line, shutting while START is down; the
+     outputs under it, each lit while on. On a touch watch a tap on an
+     output turns it on or off, and on the switch peeks at the time
+
+              ───o╱   ───            the switch: START shuts it
+             ╱   ♪  ☼  ≋  ╲          the outputs                    */
+  const CHIN = { top: 200, slope: 8 / 25, tab: [79, 159] };
+  function chin(el) {
+    const { top, slope, tab: [b, c] } = CHIN, drop = 240 - top;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 240 240");
+    svg.setAttribute("class", "chin");
+    svg.style.setProperty("--pivot", `${SW.x}px ${top}px`);
+    svg.innerHTML = `<path class="rule" d="M${f(b - drop * slope)} 240L${b} ${top}H${SW.x - SW.r}M${SW.x + SW.r + SW.len} ${top}H${c}L${f(c + drop * slope)} 240"/>`
+      + `<g class="switch" data-b="start"><circle class="hit" cx="${SW.x + 6}" cy="${top - 3}" r="13"/><circle cx="${SW.x}" cy="${top}" r="${SW.r}"/><rect class="lever" x="${SW.x + SW.r - 0.2}" y="${top - 1.6}" width="${SW.len + 0.4}" height="3.2" rx="1.6"/></g>`;
+    el.append(svg);
+    tray(el, "chin");
+  }
+
+  /* The arrows by the chosen one: ⌃ UP, ⌄ DOWN, as the buttons sit
+     (UP over DOWN on the left), brass while held and for a moment
+     after a step, so the list says which way it went. On a touch watch
+     each is its button: a tap steps the list */
+  const WENT = 600;
+  function arrows(el, word, went) {
+    const x = Math.max(22, word.offsetLeft - 12), y = word.offsetTop + word.offsetHeight / 2;
+    for (const [btn, glyph, dy] of [["up", "⌃", -6], ["down", "⌄", 6]]) {
+      const a = icon(html("b", { class: `spot arrow${went === btn ? " went" : ""}`, "data-b": btn, "aria-label": btn }), glyph);
+      a.style.left = `${f(x)}px`; a.style.top = `${f(y + dy)}px`;
+      el.append(a);
+    }
+  }
+
   /* a list, as Garmin's are: the chosen one large in the middle, its
      neighbours smaller above and below, wrapping round (the last above
-     the first), up to two each side. A list that remembers (the
-     settings) opens where it was last left, for as long as the app's
-     open; the menus don't, so LIGHT, UP, START is always clear */
+     the first), up to two each side; the list's own name rung round
+     the edge in Morse (DOT-DA.SH, SETTINGS), still while the list
+     steps, so only the list moves; the arrows by the chosen one, the
+     chin under. Where the chosen one is a word to put on (add's), it's
+     rung instead, as it'd go out (ring).
+     A list that remembers (the settings) opens where it was last left,
+     for as long as the app's open; the menus don't, so LIGHT, UP,
+     START is always clear.
+
+     START chooses as it comes up, not down, so the switch is seen to
+     shut first; and only a START that went down here, so the one that
+     opened this list doesn't choose in it too */
   const places = new Map();
-  function listScreen({ name, title, items, choose, detail, row, tape = false, start = 0, remember = false, place = `${name}/${title}` }) {
+  function listScreen({ name, title, items, choose, detail, tape = false, start = 0, remember = false, place = `${name}/${title}`, ring = () => title }) {
     let at = remember ? Math.min(places.get(place) ?? start, items.length - 1) : start;
-    const moved = () => { if (remember) places.set(place, at); };
+    let armed = false, went = null, wentAt = 0, tapped = null;
+    const moved = dir => { if (remember) places.set(place, at); went = dir; wentAt = performance.now(); };
     /* START on a grey one does nothing but say why it's grey */
     const pick = () => { const item = items[at]; if (!item.off) choose(item); else if (item.why) tip(item.why); };
     return {
@@ -332,34 +423,58 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
         el.append(html("div", { class: "title" }, title));
         const list = html("ol", { class: `list${tape ? " tape" : ""}` });
         const n = items.length, shown = Math.min(n, 5), first = -Math.floor((shown - 1) / 2);
+        let chosen;
         for (let d = first; d < first + shown; d++) {
           const k = (at + d + n) % n, item = items[k];
-          const li = html("li", { class: `${k === at ? "chosen" : ""}${item.off ? " off" : ""}`, "data-i": k });
+          const li = html("li", { class: `${k === at ? "chosen" : ""}${item.off ? " off" : ""}${item.quiet ? " quiet" : ""}`, "data-i": k });
           if (item.group) li.append(html("span", { class: "group" }, item.group));
-          const marks = row?.(item);
-          if (marks) li.append(marks);
           li.append(html("span", {}, item.label));
           list.append(li);
+          /* the chosen one large, but inside the ring with its arrows
+             beside it: a long one (key · iambic b ›) set smaller, a
+             mono letter being 0.6 of its size, 160 across at most */
+          if (k === at) { chosen = li; if (!tape) li.style.fontSize = `${f(Math.min(20, 160 / 0.6 / item.label.length))}px`; }
         }
         el.append(list);
-        if (detail) el.append(detail(items[at]));
+        const more = detail?.(items[at]);
+        if (more) el.append(more);
+        const rung = ring && morseRing(ring(items[at]));
+        if (rung) el.append(rung);
+        if (n > 1) arrows(el, chosen.lastChild, performance.now() - wentAt < WENT ? went : null);
+        chin(el);
       },
       press(button, down) {
-        if (!down) return button === "up" || button === "down" || button === "start";
+        if (button === "start") {
+          if (down) armed = true;
+          else if (armed) { armed = false; pick(); draw(); }
+          return true;
+        }
+        if (!down) return button === "up" || button === "down";
         if (button === "up") at = (at + items.length - 1) % items.length;
         else if (button === "down") at = (at + 1) % items.length;
-        else if (button === "start") { pick(); return true; }
         else return false;
-        moved();
+        moved(button);
         draw();
         return true;
       },
+      /* a tap: an arrow is its button, an output turns, the switch
+         peeks at the time; on a row, the chosen one is START, another
+         is chosen */
       tap(event, down) {
-        const li = event.target.closest("li[data-i]");
-        if (!down || !li) return;
-        const k = +li.dataset.i;
+        /* an arrow: the screen holds the pointer, so its letting go
+           lands on the screen, not the arrow; it's let go by name */
+        const a = event.target.closest?.(".spot[data-b]");
+        if (down && a) { tapped = a.dataset.b; press(tapped, true); return; }
+        if (!down && tapped) { press(tapped, false); tapped = null; return; }
+        if (!down) return;
+        const o = event.target.closest?.("[data-o]");
+        if (o) { toggle(o.dataset.o); draw(); return; }
+        if (event.target.closest?.(".chin .switch")) { tip(clock(":"), 1000); return; }
+        const li = event.target.closest?.("li[data-i]");
+        if (!li) return;
+        const k = +li.dataset.i, n = items.length;
         if (k === at) pick();
-        else { at = k; moved(); draw(); }
+        else { const dir = k === (at + n - 1) % n ? "up" : "down"; at = k; moved(dir); draw(); }
       },
     };
   }
@@ -1418,13 +1533,6 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
   /* what's been sent, and what's been kept to send again; the time */
   const history = [], saved = [];
   const clock = (sep = " ") => { const d = new Date(); return [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, "0")).join(sep); };
-  /* a message as it'd go out, marks over its letters: a row of the
-     history's tape, a preset's marks */
-  const marksLine = text => {
-    const m = html("div", { class: "marks" });
-    m.innerHTML = codesOf(text).map(w => w.map(marksOf).join("<b></b>")).join("<b class=w></b>");
-    return m;
-  };
   const clip = (text, n = 14) => text.length > n ? text.slice(0, n - 1) + "…" : text;
 
   /* Add: what can go on besides keying it. The presets in groups,
@@ -1439,50 +1547,100 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
     survival: ["HELP", "INJURED", "WATER", "HERE", "FOLLOW"],
   };
   const PROS = GROUPS.prosigns;
+
+  /* The owner's callsign, kept with the app (on a watch, a property
+     set from Garmin Connect too): one press from add to put it on,
+     and what the scripts sign with. Saved from saved ›, the message on
+     as it stands (one word: K1ABC, K1ABC/P) */
+  let callsign = "";
+  const CALL = /^[A-Z0-9/]+$/;
+
+  /* Scripts: the exchanges said the same way every time, ready made,
+     signed with the callsign (ME). Short, so they fit the rings with
+     room for what's added round them:
+
+       cq       calling anyone: CQ three times, the call twice, K over
+       qrl?     is this frequency in use? asked before calling
+       answer   back to a station that called: DE the call, K
+       report   the signal report, 5NN (599 cut), and over
+       73       the sign-off: thanks, best wishes, end of contact */
+  const SCRIPTS = [
+    ["cq", "CQ CQ CQ DE ME ME K"],
+    ["qrl?", "QRL? DE ME"],
+    ["answer", "DE ME ME K"],
+    ["report", "UR 5NN 5NN <BT> K"],
+    ["73", "TU 73 DE ME <SK>"],
+  ];
+  const signed = text => text.replace(/\bME\b/g, callsign);
+  function scriptsScreen() {
+    return listScreen({
+      name: "scripts", title: "scripts",
+      items: SCRIPTS.map(([label, text]) => ({
+        label, get text() { return signed(text); },
+        get off() { return /\bME\b/.test(text) && !callsign; }, why: "save a callsign first: saved ›",
+      })),
+      choose: item => { add(item.text); backTo("station"); },
+      /* what goes out, signed; unsigned, the list's name */
+      ring: item => item.off ? "scripts" : item.text,
+    });
+  }
+
   function addScreen() {
     return listScreen({
       name: "add", title: "add",
       items: [
         { get label() { return `time · ${clock(":")}`; }, go: () => { add(clock()); backTo("station"); } },
+        { get label() { return `callsign · ${callsign || "none"}`; }, get off() { return !callsign; }, why: "save one: saved › as callsign", go: () => { add(callsign); backTo("station"); } },
         ...Object.keys(GROUPS).map(g => ({ label: `${g} ›`, go: () => open(groupScreen(g)) })),
+        { label: "scripts ›", go: () => open(scriptsScreen()) },
         { label: "saved ›", go: () => open(savedScreen()) },
       ],
       choose: item => item.go(),
+      /* the callsign, chosen, rung as it'd go out; otherwise add */
+      ring: item => item.label.startsWith("callsign") && callsign ? callsign : "add",
       detail: draftLine,
     });
   }
-  /* a group: START puts the chosen one on, and it's back to the station */
+  /* a group: START puts the chosen one on, and it's back to the station.
+     The chosen one rung, not the group's name: it's what goes on */
   function groupScreen(group) {
     return listScreen({
       name: "presets", title: group,
       items: GROUPS[group].map(text => ({ text, label: text })),
       choose: item => { add(item.text); backTo("station"); },
-      detail: item => marksLine(item.text),
+      ring: item => item.text,
     });
   }
-  /* saved: the message on now kept first, then what's been kept */
+  /* saved: the message on now kept first (or kept as the callsign),
+     then what's been kept */
   function savedScreen() {
     const now = draft.trim();
     return listScreen({
       name: "saved", title: "saved",
       items: [
         { label: "save this message", off: !now || saved.includes(now), why: now ? "already saved" : "nothing to save", go: () => { saved.push(now); keep(); tip("saved"); leave(); open(savedScreen()); } },
+        { label: "save as callsign", off: !CALL.test(now) || now === callsign,
+          why: !now ? "nothing to save" : now === callsign ? "already your callsign" : "one word: letters, figures, /",
+          go: () => { callsign = now; keep(); tip(`callsign ${now}`); leave(); open(savedScreen()); } },
         ...saved.map(text => ({ text, label: clip(text), go: () => { add(text); backTo("station"); } })),
       ],
       choose: item => item.go(),
-      detail: item => item.text ? marksLine(item.text) : draftLine(),
+      /* a saved one is rung, as it'd go out; save this message, the
+         list's name, and the message on under it */
+      ring: item => item.text ?? "saved",
+      detail: item => item.text ? null : draftLine(),
     });
   }
 
   /*
-   * History: each message sent, as the web station's tape keeps them,
-   * marks over letters, a dashed rule between; the newest last and
+   * History: each message sent, a plain row of text on a tape, a
+   * dashed rule between, as the web station's tape lists them (no
+   * marks: a list of many reads best as words); the newest last and
    * first chosen, so the first DOWN is clear all. START on one: load
    * it (in place of what's there), add it to saved, or clear it
    *
    *     CQ CQ
    *   - - - - - - - -
-   *     ▪▪▪ ▬▬▬ ▪▪▪
    *     SOS                  ← the newest, chosen
    *   - - - - - - - -
    *     clear all history
@@ -1494,13 +1652,12 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
       name: "history", title: "history", tape: true, start: history.length - 1,
       items: [
         ...history.map((text, i) => ({ text, label: clip(text), go: () => open(historyItem(i)) })),
-        { get label() { return sure ? "sure? START again" : "clear all history"; }, all: true, go: () => {
+        { get label() { return sure ? "sure? START again" : "clear all history"; }, quiet: true, go: () => {
           if (!sure) { sure = true; draw(); return; }
           history.length = 0; keep(); leave(); open(historyScreen());
         } },
       ],
       choose: item => item.go(),
-      row: item => item.text ? marksLine(item.text) : null,
     });
   }
   function historyItem(i) {
@@ -1513,7 +1670,8 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
         { label: "clear", go: () => { history.splice(i, 1); keep(); leave(); leave(); open(historyScreen()); } },
       ],
       choose: item => item.go(),
-      detail: () => marksLine(text),
+      /* its name the message: rung whole (the title's clipped) */
+      ring: () => text,
     });
   }
 
@@ -1645,6 +1803,8 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
         orderItem,
       ],
       detail: () => progressRing(null),
+      /* the edge is what's learned here, not the chosen one's marks */
+      ring: null,
       choose: item => item.go(),
     });
   }
@@ -2027,22 +2187,13 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
       { get label() { return `every · ${beaconGap} s ›`; }, go: () => open(choices("beacon every", GAPS, beaconGap, v => `${v} s`, v => { beaconGap = v; })) },
     ];
   }
-  /* the marks, under style: K and R as they'd be keyed, in the shapes
-     chosen */
-  function sampleSvg(look) {
-    const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "0 0 120 24");
-    svg.setAttribute("class", `sample ${lookClass(look)}`);
-    const u = 4.2, w = widthOf("-.-", u), gap = 3 * 2 * u;
-    const x0 = 60 - (w * 2 + gap) / 2;
-    svg.innerHTML = marksSvg("-.-", u, u, flat(x0, 12), look) + marksSvg(".-.", u, u, flat(x0 + w + gap, 12), look);
-    return svg;
-  }
+  /* style's sample is its ring: the chosen one in the shapes chosen,
+     changing as START turns them */
   const settingsList = (name, title, items, detail, place) => Object.assign(
     listScreen({ name, title, items, remember: true, place, choose: item => { item.go(); keep(); draw(); }, detail }), { settings: true });
   /* the station menu's three, and the main menu's all in one */
   const settingsScreen = () => settingsList("settings", "settings", keyItems());
-  const styleScreen = () => settingsList("style", "style", styleItems(), () => sampleSvg(lookOf(options())));
+  const styleScreen = () => settingsList("style", "style", styleItems());
   const playbackScreen = () => settingsList("playback", "playback", playbackItems());
   const allSettingsScreen = () => settingsList("settings", "settings", [
     ...keyItems(),
@@ -2067,10 +2218,10 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
 
   /* kept on the device, as a watch's Application.Storage keeps them:
      the settings that are the app's own (the sheet keeps its
-     controls'), what's been sent and what's been saved */
+     controls'), what's been sent and what's been saved, the callsign */
   const KEEP = "dot-dash:watch-app";
   function keep() {
-    try { localStorage.setItem(KEEP, JSON.stringify({ view, show, beaconOn, beaconGap, history: history.slice(-50), saved })); } catch { }
+    try { localStorage.setItem(KEEP, JSON.stringify({ view, show, beaconOn, beaconGap, history: history.slice(-50), saved, callsign })); } catch { }
   }
   try {
     const k = JSON.parse(localStorage.getItem(KEEP) ?? "null");
@@ -2080,6 +2231,7 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
       beaconOn = !!k.beaconOn;
       if (GAPS.includes(k.beaconGap)) beaconGap = k.beaconGap;
       history.push(...(k.history ?? [])); saved.push(...(k.saved ?? []));
+      if (typeof k.callsign === "string" && CALL.test(k.callsign)) callsign = k.callsign;
     }
   } catch { }
 
