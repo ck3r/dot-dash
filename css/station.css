@@ -3547,6 +3547,22 @@ a.switch { text-decoration: none; }
   margin: 0.4rem 0 0;
 }
 
+/* nothing showing: what the station is (js/station/layer.js openSite),
+   the page's own words for those who read it without running it */
+.about-pop .about-site {
+  max-height: min(74vh, 40rem);
+  overflow: auto;
+  margin: 0.4rem 0 0;
+  color: var(--graphite);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.about-site[hidden] { display: none; }
+.about-site > * + * { margin-top: 0.6rem; }
+.about-site ul { padding-left: 1.2rem; }
+.about-site li + li { margin-top: 0.35rem; }
+.about-site strong { font-weight: 400; color: var(--paper); }
+.about-site a { color: var(--paper); }
 .about-pop .about-more { margin: 0.6rem 0 0; font-size: var(--fs-xs); }
 .about-pop .about-more a { color: var(--graphite); text-decoration: none; }
 

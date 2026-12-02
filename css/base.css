@@ -310,15 +310,14 @@ body:not(.tx, .hero) > .top.stuck::before { border-bottom-color: var(--wire); }
   flex: none;
 }
 
-/* where you are gives way last: a long name ends in … (with a section
-   after it, the heading stays whole: the section gives way, down to
-   "#", then the crumbs before it fold) */
+/* where you are never gives way: the crumbs before it fold first, then
+   the section after it shortens, down to "#" (js/shared/nav.js fit).
+   Only past all that, a heading longer than a phone (.squeezed), does
+   it end in … rather than run under share */
 .crumbs li:last-child { flex: 0 1 auto; }
-.crumbs li.section { flex: 0 100 auto; min-width: 5.5ch; }   /* "#" and its chevron, always */
-.crumbs li:has(> h1) { flex: 0 1 auto; }   /* (gives way too, but last: 1 to the section's 100.
-                                            Not 0.01: left the only one to shrink, a factor
-                                            under 1 takes only that share of what's over, and
-                                            the section ran on under share) */
+.crumbs li.section { flex: 0 1 auto; min-width: 5.5ch; }   /* "#" and its chevron, always */
+.crumbs li:has(> h1) { flex: 0 0 auto; }
+.crumbs.squeezed li:has(> h1) { flex-shrink: 1; }
 .crumbs li.section .crumb-name { min-width: 0; }
 
 .top .crumbs li + li { margin: 0; }
@@ -789,6 +788,75 @@ header .profile[aria-expanded="true"] { color: var(--paper); }
   min-width: 1.5em;
   padding: 0.25em 0;
   text-align: center;
+}
+
+/*
+ * The footer, on every page to read (written by npm run nav, from
+ * js/core/site-pages.js FOOT): over a rule, the name and a line on
+ * what it is, the site's pages in five columns under it, and under a
+ * dashed rule who made it and the name in Morse. Quiet, graphite,
+ * the headings paper capitals; brass on hover.
+ *
+ *   ─────────────────────────────────────────────────────────────
+ *   dot-da.sh
+ *   A Morse code station: key, type, play and share Morse. …
+ *
+ *   STATION    REFERENCE    GAMES       WAYS IN       ABOUT
+ *   station    all of it    key cross   app           design notes
+ *   manual     alphabet     …           extension     privacy
+ *   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+ *   © 2026 ck3r                          -.. --- - -....- -.. .- …
+ *
+ * A phone: the columns two to a row.
+ */
+.site-foot {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem 2rem;
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--wire);
+  color: var(--graphite);
+  font-size: var(--fs-xs, 0.8rem);
+  line-height: 1.6;
+}
+.site-foot .foot-name { color: var(--paper); font-size: 15px; font-weight: 700; text-decoration: none; }
+.site-foot .foot-about p { margin: 0.4rem 0 0; max-width: 46ch; }
+.site-foot .foot-cols {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));   /* (four in the app: the ways in hidden) */
+  gap: 1.25rem 1.5rem;
+}
+:root .site-foot h2 {
+  margin: 0 0 0.35rem;
+  color: var(--paper);
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:root .site-foot ul { list-style: none; margin: 0; padding: 0; }
+:root .site-foot li { margin: 0; padding: 0; text-indent: 0; }   /* (a reading page's lists hang their lines: not these) */
+:root .site-foot li::before { content: none; }
+.site-foot a:not(.foot-name) { color: var(--graphite); text-decoration: none; }
+.site-foot .foot-base {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2ch;
+  margin: 0;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--wire);
+}
+.site-foot .foot-morse { letter-spacing: 0.05em; white-space: nowrap; }
+/* the ways in, in the app: it's one already (js/shared/nav.js) */
+.site-foot [data-web][hidden] { display: none; }
+@media (hover: hover) {
+  .site-foot a:hover, .site-foot a.foot-name:hover { color: var(--brass); }
+}
+@media (max-width: 599.98px) {
+  .site-foot .foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 
@@ -2295,11 +2363,33 @@ body:not(.signal) :is(.morse-code, .card) .stroked .fill circle { fill: var(--pa
 .profile-pop .profile-stats dd { margin: 0; color: var(--paper); font-variant-numeric: tabular-nums; }
 .profile-stats dd.wide { grid-column: 2 / -1; letter-spacing: 0.1em; }
 
-/* how it looks: color and invert, preferences (not the keyer's
-   settings, in the tray), at the right under the counts */
+/* preferences: how it looks on every page (not the keyer's settings,
+   in the tray), under a dashed rule of their own, reset at the right
+   of the heading (js/shared/profile.js)
+
+     - - - - - - - - - - - - - - - - -
+     PREFERENCES             [reset]
+     [x] color  [ ] invert
+     marks …                          */
+.profile-prefs {
+  margin-top: 0.9rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--wire);
+}
+.profile-pop .profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--paper);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: var(--fs-xs);
+}
+.profile-pop .profile-head .quiet { align-self: auto; letter-spacing: 0; text-transform: none; }
+
+/* color and invert */
 .profile-look {
   display: flex;
-  justify-content: flex-end;
   gap: 2ch;
   margin-top: 0.5rem;
   color: var(--graphite);

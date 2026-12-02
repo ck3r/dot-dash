@@ -111,11 +111,12 @@ export function createAbout({ hiding, redact, openHeard, openCut, openWord, gree
     const ch = code ? (/^\d$/.test(digit ?? "") && digit !== DECODE[code] ? digit : DECODE[code]) : null;
 
     /* (i), always at the foot of the column (tree open or not):
-       this character's page, or the reference itself */
+       this character's page, or with nothing showing, what the
+       station is (layer.js openSite; with no script, the reference) */
     const info = $("#tree-info");
     const secret = hiding() === "letters";      // don't name the letter in the tooltip either
     info.href = code ? aboutHref(code) : "/ref/";
-    info.title = code && !secret ? `everything about ${ch ?? code}` : code ? "everything about this character" : "the reference: every character";
+    info.title = code && !secret ? `everything about ${ch ?? code}` : code ? "everything about this character" : "about dot-da.sh";
     info.setAttribute("aria-label", info.title);
     if (!code) return;
     if (box.hidden) return buildAbout(box, code, ch, sent);

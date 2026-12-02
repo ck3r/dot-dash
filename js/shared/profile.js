@@ -25,16 +25,18 @@
  *   │ keying  14 min   speed 18 wpm │
  *   │ most     E T A I N            │
  *   │ slowest  Q Y X                │
- *   │          [x] color [ ] invert │   how it looks: preferences, every page's
- *   │ marks           ▬ ▪ ▬  ▪ ▬ ▪  │   how dits and dahs are drawn (below),
- *   │ style blocks ▾   draw solid ▾ │   a sample in the look chosen
- *   │ dits square ▾    dahs wedge ▾ │
  *   │ wear                          │
  *   │ ┌──────────┐ ┌──────────────┐ │   dit and dah as on the pad,
  *   │ │   ▒▓  •  │ │      ━  ░▒   │ │   worn where the finger lands
  *   │ │   dit    │ │     dah      │ │   (js/shared/wear.js)
  *   │ └──────────┘ └──────────────┘ │
  *   │ [clear stats]                 │
+ *   │ - - - - - - - - - - - - - - - │
+ *   │ PREFERENCES           [reset] │   how it looks, every page's:
+ *   │ [x] color [ ] invert          │   back to as it came with reset
+ *   │ marks           ▬ ▪ ▬  ▪ ▬ ▪  │   how dits and dahs are drawn (below),
+ *   │ style blocks ▾   draw solid ▾ │   a sample in the look chosen
+ *   │ dits square ▾    dahs wedge ▾ │
  *   │ - - - - - - - - - - - - - - - │
  *   │ on another device             │   the profile as a file (below)
  *   │ [save to a file] [load a file]│
@@ -88,19 +90,6 @@ const POPUP = `
     <dt>most</dt><dd id="stat-most" class="wide"></dd>
     <dt>slowest</dt><dd id="stat-slowest" class="wide"></dd>
   </dl>
-  <p class="profile-look">
-    <label class="check" title="dits red, dahs blue; off, one colour (every page)"><input type="checkbox" id="opt-color" checked><span>color</span></label>
-    <label class="check" title="the light theme: dark on paper (every page)"><input type="checkbox" id="opt-theme"><span>invert</span></label>
-  </p>
-  <div class="profile-marks">
-    <p class="profile-since">marks <span class="marks-sample" aria-hidden="true">${sampleOf("-.-")}  ${sampleOf(".-.")}</span></p>
-    <div class="marks-picks">
-      <label class="pick">style<select id="marks-style">${options([...Object.keys(STYLES), "custom"])}</select></label>
-      <label class="pick">draw<select id="marks-draw">${options(DRAWS, { typed: "·– typed" })}</select></label>
-      <label class="pick">dits<select id="marks-dits">${options(DITS)}</select></label>
-      <label class="pick">dahs<select id="marks-dahs">${options(DAHS)}</select></label>
-    </div>
-  </div>
   <div class="profile-wear">
     <p class="profile-since">wear</p>
     <p class="profile-note" id="wear-note"></p>
@@ -111,6 +100,22 @@ const POPUP = `
   </div>
   <p class="profile-note" id="profile-empty">Key something<span class="away"> at the station</span>: letters, words and fixes count from any key; speed and the slowest letters need a timed one (straight, bug, a paddle).</p>
   <button type="button" id="profile-clear" class="quiet popup-clear">clear stats</button>
+  <div class="profile-prefs">
+    <p class="profile-head"><span id="profile-prefs-title">preferences</span><button type="button" id="profile-reset" class="quiet">reset</button></p>
+    <p class="profile-look">
+      <label class="check" title="dits red, dahs blue; off, one colour (every page)"><input type="checkbox" id="opt-color" checked><span>color</span></label>
+      <label class="check" title="the light theme: dark on paper (every page)"><input type="checkbox" id="opt-theme"><span>invert</span></label>
+    </p>
+    <div class="profile-marks">
+      <p class="profile-since">marks <span class="marks-sample" aria-hidden="true">${sampleOf("-.-")}  ${sampleOf(".-.")}</span></p>
+      <div class="marks-picks">
+        <label class="pick">style<select id="marks-style">${options([...Object.keys(STYLES), "custom"])}</select></label>
+        <label class="pick">draw<select id="marks-draw">${options(DRAWS, { typed: "·– typed" })}</select></label>
+        <label class="pick">dits<select id="marks-dits">${options(DITS)}</select></label>
+        <label class="pick">dahs<select id="marks-dahs">${options(DAHS)}</select></label>
+      </div>
+    </div>
+  </div>
   <div class="profile-file">
     <p class="profile-since">on another device</p>
     <div class="actions">
@@ -256,6 +261,7 @@ export function mountProfile() {
     color.checked = document.body.classList.contains("signal");   // (the reference's own box may have moved it)
     theme.checked = document.documentElement.classList.contains("light");
     draw();
+    drawReset();
     resetClear();
     resetLoad();
     $("#profile-pop .close").focus({ preventScroll: true });
@@ -332,6 +338,27 @@ export function mountProfile() {
   /* (a game's keys aren't these menus' arrows) */
   pop.querySelector(".marks-picks").addEventListener("keydown", event => event.stopPropagation());
   applyMarks();
+
+  /*
+   * Reset: the preferences as the site came (color on, dark, the marks
+   * typed), on every page, as if never chosen: the keys taken out of
+   * storage, not written as the defaults, so a later default is
+   * theirs. One tap (it's three switches to set again, not anything
+   * lost); grey with nothing to reset.
+   */
+  const reset = $("#profile-reset");
+  const chosen = () => !color.checked || theme.checked || JSON.stringify(look) !== JSON.stringify(lookOf());
+  const drawReset = () => { reset.disabled = !chosen(); };
+  reset.addEventListener("click", () => {
+    try { for (const k of ["dot-dash:signal", "dot-dash:theme", MARKS]) localStorage.removeItem(k); } catch { }
+    if (!color.checked) { color.checked = true; color.dispatchEvent(new Event("change")); try { localStorage.removeItem("dot-dash:signal"); } catch { } }
+    if (theme.checked) { theme.checked = false; theme.dispatchEvent(new Event("change")); try { localStorage.removeItem("dot-dash:theme"); } catch { } }
+    look = lookOf();
+    applyMarks();
+    drawReset();
+    say("preferences reset");
+  });
+  pop.querySelector(".profile-prefs").addEventListener("change", drawReset);
 
   for (const ring of rings) ring.addEventListener("click", () => { opener = ring; openProfile(pop.hidden); });
   $("#profile-pop .close").addEventListener("click", () => openProfile(false));

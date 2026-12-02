@@ -76,7 +76,7 @@
           "name": "Which layout suits a tattoo or a print?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Lines or a column run along a wrist, a forearm or a spine, or down a tall poster; a column with the letters beside it reads like the classic Morse prints. Rings, a spiral or spokes (a sunburst, a letter to each ray) make a round piece: a shoulder, a coaster, a record sleeve, a square frame."
+            "text": "Lines or a column run along a wrist, a forearm or a spine, or down a tall poster; a column with the letters beside it reads like the classic Morse prints. Rings, a spiral or spokes (a sunburst, a letter to each ray) make a round piece: a shoulder, a coaster, a record sleeve, a square frame. Rain and stack hang each letter's code under it, read down, the word across the top: a name over a door, the front of a shirt."
           }
         },
         {
@@ -190,7 +190,7 @@
       <section class="frame" aria-labelledby="l-layout">
         <h2 class="frame-label" id="l-layout">layout</h2>
         <div class="seg" role="radiogroup" aria-label="layout" data-key="kind">
-          <button type="button" data-v="lines">lines</button><button type="button" data-v="column">column</button><button type="button" data-v="rings">rings</button><button type="button" data-v="spokes">spokes</button><button type="button" data-v="spiral">spiral</button>
+          <button type="button" data-v="lines">lines</button><button type="button" data-v="column">column</button><button type="button" data-v="rings">rings</button><button type="button" data-v="spokes">spokes</button><button type="button" data-v="spiral">spiral</button><button type="button" data-v="rain">rain</button><button type="button" data-v="stack">stack</button>
         </div>
         <fieldset class="row" data-for="lines column rings">
           <legend>align</legend>
@@ -205,8 +205,8 @@
           </div>
         </fieldset>
         <div class="faders">
-          <fieldset class="slide" data-for="lines"><label><span>width</span><input type="range" id="width" data-key="width" min="20" max="200" step="1"><output></output></label></fieldset>
-          <fieldset class="slide" data-for="lines column rings spiral"><label><span>apart</span><input type="range" id="pitch" data-key="pitch" min="2" max="10" step="0.5"><output></output></label></fieldset>
+          <fieldset class="slide" data-for="lines rain stack"><label><span>width</span><input type="range" id="width" data-key="width" min="20" max="200" step="1"><output></output></label></fieldset>
+          <fieldset class="slide" data-for="lines column rings spiral rain stack"><label><span>apart</span><input type="range" id="pitch" data-key="pitch" min="2" max="10" step="0.5"><output></output></label></fieldset>
           <fieldset class="slide" data-for="rings spokes spiral"><label><span>middle</span><input type="range" id="radius" data-key="radius" min="2" max="40" step="1"><output></output></label></fieldset>
           <!-- the arch: where round starts and how far it goes (the
                preview's two handles say the same, js/print/main.js) -->
@@ -215,12 +215,12 @@
         </div>
         <div class="flags">
           <fieldset data-for="rings spokes spiral"><label class="check" title="rings from the outside in, spokes from the rim, the spiral from the rim to the middle"><input type="checkbox" id="inward" data-key="inward"><span>inward</span></label></fieldset>
-          <fieldset data-for="lines column rings spokes"><label class="check" title="each letter's name: under its marks, inside its ring, or by the hub"><input type="checkbox" id="labels" data-key="labels"><span>letters</span></label></fieldset>
+          <fieldset data-for="lines column rings spokes rain stack"><label class="check" title="each letter's name: under its marks, inside its ring, by the hub, or over its column"><input type="checkbox" id="labels" data-key="labels"><span>letters</span></label></fieldset>
         </div>
         <!-- the letters' names, styled apart from the marks: their size
              (the room made for them grows with it) and their colour
              (unset, the ink's) -->
-        <fieldset class="row letters" data-labels="lines column rings spokes">
+        <fieldset class="row letters" data-labels="lines column rings spokes rain stack">
           <legend>letters</legend>
           <div class="faders">
             <div class="slide"><label><span>size</span><input type="range" id="textSize" data-key="textSize" min="1" max="5" step="0.1"><output></output></label></div>
@@ -323,14 +323,14 @@
          search engine that sent them -->
     <section class="frame about" aria-labelledby="l-about">
       <h2 class="frame-label" id="l-about">morse code art</h2>
-      <p class="lead">Turn a name, a date or a message into Morse code art: a tattoo, a framed print, a poster, a card, a shirt. Type it, choose how the dots and dashes are laid out (lines, a column, rings, spokes or a spiral), what they look like and their colours, and save it as SVG or PNG, or print it. Every design is read back as drawn, so it says what you meant.</p>
+      <p class="lead">Turn a name, a date or a message into Morse code art: a tattoo, a framed print, a poster, a card, a shirt. Type it, choose how the dots and dashes are laid out (lines, a column, rings, spokes, a spiral, or rain and stacks, each letter's code hanging under it), what they look like and their colours, and save it as SVG or PNG, or print it. Every design is read back as drawn, so it says what you meant.</p>
         <section class="qa" aria-labelledby="q1">
           <h3 id="q1">How do I get a Morse code tattoo right?</h3>
           <p>Mind the gaps. A message in Morse is only readable if the space between letters is clearly wider than the space inside one, and the space between words wider again. Keep true timing on (gaps of 1, 3 and 7) and check the line under the picture: it reads the design back as drawn, and says if a word was split across lines or the gaps are too close to tell apart. Save it as SVG for your artist: it stays sharp at any size.</p>
         </section>
         <section class="qa" aria-labelledby="q2">
           <h3 id="q2">Which layout suits a tattoo or a print?</h3>
-          <p>Lines or a column run along a wrist, a forearm or a spine, or down a tall poster; a column with the letters beside it reads like the classic Morse prints. Rings, a spiral or spokes (a sunburst, a letter to each ray) make a round piece: a shoulder, a coaster, a record sleeve, a square frame.</p>
+          <p>Lines or a column run along a wrist, a forearm or a spine, or down a tall poster; a column with the letters beside it reads like the classic Morse prints. Rings, a spiral or spokes (a sunburst, a letter to each ray) make a round piece: a shoulder, a coaster, a record sleeve, a square frame. Rain and stack hang each letter's code under it, read down, the word across the top: a name over a door, the front of a shirt.</p>
         </section>
         <section class="qa" aria-labelledby="q3">
           <h3 id="q3">What do people put in Morse code?</h3>

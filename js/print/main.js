@@ -73,14 +73,15 @@ let last = null;
 
 function render() {
   const art = artOf(state);
-  /* a handle being dragged: the frame held still, so the knob stays
-     under the finger (it fits itself again on letting go) */
   const { res, words, spacing } = art;
   last = art;
   /* the preview's frame: room for the handles too (a saved file is
-     the art's own frame), or, while one's dragged, the frame held */
+     the art's own frame), or, while one's dragged, the frame held
+     (grown, never shrunk: below) */
   const h = handles(art);
-  const box = held ?? h.box ?? art.box;
+  const fits = h.box ?? art.box;
+  if (held) held = grown(held, fits);
+  const box = held ?? fits;
   $("#paper").innerHTML = svgOf({ ...art, box }, { over: h.svg });
   $("#paper").classList.toggle("clear", state.clear);
 
@@ -148,6 +149,29 @@ function set(key, value) { state = { ...state, [key]: value }; render(); }
 const ROUND = ["rings", "spokes"];
 let held = null;
 let dragging = null;
+
+/*
+ * While a knob is dragged the frame holds still, so the picture
+ * doesn't rescale under the finger; but the arch it's changing must
+ * stay in sight. So the held frame only grows: when the art or a knob
+ * goes past it, it takes them in, with a tenth to spare so it isn't
+ * growing at every step. Smaller again only on letting go, when it
+ * fits itself. (The knob follows the pointer by its angle round the
+ * middle, so it still tracks as the frame grows.)
+ *
+ *   ┌ held ─────────┐        ┌ grown ──────────────┐
+ *   │   ▬ ● ▬       │  ──▶   │   ▬ ● ▬   ● ▬ ●     │
+ *   │ ●      ○ ─ ─ ─│─ ○     │ ●             ○     │
+ *   └───────────────┘        └─────────────────────┘
+ */
+function grown(was, box) {
+  const [x0, y0, w0, h0] = was, [x, y, w, h] = box;
+  if (x >= x0 && y >= y0 && x + w <= x0 + w0 && y + h <= y0 + h0) return was;
+  const spare = 0.1 * Math.max(w0, h0, w, h);
+  const nx0 = Math.min(x0, x - spare), ny0 = Math.min(y0, y - spare);
+  const nx1 = Math.max(x0 + w0, x + w + spare), ny1 = Math.max(y0 + h0, y + h + spare);
+  return [nx0, ny0, nx1 - nx0, ny1 - ny0];
+}
 
 function handles(art) {
   if (!ROUND.includes(state.kind) || !art.res.cells.length) return { svg: "", box: null };

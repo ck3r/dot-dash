@@ -37,6 +37,21 @@ export function siteRows(app) {
   return SITE.filter(r => !(app && r?.[2]?.split(" ").includes("web"))).map(r => (!r || r[0] === null) ? null : r);
 }
 
+/*
+ * The footer (npm run nav writes it into every page to read: the
+ * manual, the reference, the notes; not the station, print, the lamp
+ * or a game, which fill the screen). SITE's groups as columns, each
+ * under its heading here, and REF a column of its own:
+ *
+ *   dot-da.sh       station   reference   games      ways in       about
+ *   A Morse code    station   all of it   key cross  app           design notes
+ *   station: …      manual    alphabet    …          extension     privacy
+ *                   print     …                      bookmarklet   write to us
+ *   ─────────────────────────────────────────────────────────────────────────
+ *   © 2026 ck3r · free, no account, nothing sent
+ */
+export const FOOT = ["station", "games", "ways in", "about"];
+
 /* the reference: its six tables in its own order, a rule, then the pages that gather */
 export const REF = [["alphabet", "ALPHABET"], ["numbers", "NUMBERS"], ["symbols", "SYMBOLS"], ["prosigns", "PROSIGNS"],
   ["q-codes", "Q CODES"], ["abbreviations", "ABBREVIATIONS"], null,

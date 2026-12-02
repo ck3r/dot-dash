@@ -375,30 +375,58 @@ export function createLayer({
     box.hidden = !term;
     if (term) box.replaceChildren(el("p", "about-term-title", term), ...meaningOf(term));
     $("#about-title").textContent = `about ${code === NAME_CODE ? "dot-da.sh" : DECODE[code] ?? code}`;
+    $("#about-card").hidden = false;
+    $("#about-site").hidden = true;
     $("#about-full").href = aboutHref(code);
+    $("#about-full").textContent = "the full page, with the whole tree ↗";
     $("#about-card").scrollTop = $("#about-card").scrollLeft = 0;
     pop.hidden = false;
+    $("#about-pop .close").focus({ preventScroll: true });
+  }
+  /*
+   * Nothing showing yet: what the station is, in the same popup. The
+   * words are the page's own (.page-about, under the station, out of
+   * sight: written for whoever reads the page without running it, a
+   * search engine, an AI answer), copied in, so there's one text.
+   *
+   *   ┌ about dot-da.sh ────────────── × ┐
+   *   │ A Morse code translator and …    │
+   *   │ • Text to Morse: …               │
+   *   │ the reference: every character ↗ │
+   *   └──────────────────────────────────┘
+   */
+  function openSite() {
+    const box = $("#about-site");
+    if (!box.childElementCount) box.append(...[...$(".page-about").children].filter(c => c.tagName !== "H2").map(c => c.cloneNode(true)));
+    $("#about-title").textContent = "about dot-da.sh";
+    $("#about-card").hidden = true;
+    $("#about-term").hidden = true;
+    box.hidden = false;
+    box.scrollTop = 0;
+    $("#about-full").href = "/ref/";
+    $("#about-full").textContent = "the reference: every character ↗";
+    $("#about-pop").hidden = false;
     $("#about-pop .close").focus({ preventScroll: true });
   }
   /*
    * The column's (i), or the whole column on a short screen, tapped:
    *
    *   a character showing     its card
-   *   nothing yet             the reference (the (i)'s own link: /ref/)
+   *   nothing yet             what the station is (openSite; the (i)'s
+   *                           own link, with no script: /ref/)
    *   marks that aren't one   a word saying so, and nothing opens
    *                           (....... is no character: no card for it)
    */
   const valid = code => !!DECODE[code] || code === NAME_CODE;
   function tapInfo(part) {
     const code = about.current();
-    if (!code) return open($("#tree-info").href, "_blank", "noopener");
+    if (!code) return openSite();
     if (!valid(code)) return flash(part, "not a valid Morse character", 1600);
     openAbout(code);
   }
   $("#tree-info").addEventListener("click", event => {
     /* a plain tap; a middle click or ⌘/Ctrl-click still opens the page */
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
-    if (!about.current()) return;      // its link: the reference
     event.preventDefault();
     tapInfo($("#tree-info"));
   });

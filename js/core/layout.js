@@ -1,7 +1,7 @@
 /*
  * ============================================================
  * LAYOUT — Morse laid out on a page: lines, columns, rings, spokes,
- * a spiral (docs/print.md)
+ * a spiral, rain and stacks (docs/print.md)
  * ============================================================
  *
  * A message is a stream in time, in units, as it would sound:
@@ -27,7 +27,7 @@ import { codeOf, DECODE } from "./morse.js";
 /* the code's own spacing: a dash three dots, gaps of 1, 3 and 7 */
 export const TRUE_TIMING = Object.freeze({ dash: 3, mark: 1, letter: 3, word: 7 });
 
-export const LAYOUTS = ["lines", "column", "rings", "spokes", "spiral"];
+export const LAYOUTS = ["lines", "column", "rings", "spokes", "spiral", "rain", "stack"];
 
 /* a prosign is written in its brackets, <SK>, one letter (as morse.js) */
 const LETTERS = /<[A-Z]+>|./g;
@@ -150,16 +150,16 @@ function labelsOf(cells, at) {
  * Lay the words out.
  *
  *   words    lettersOf(text)
- *   kind     lines · column · rings · spokes · spiral
+ *   kind     lines · column · rings · spokes · spiral · rain · stack
  *   spacing  { dash, mark, letter, word } in units (TRUE_TIMING)
  *   align    left · center · right · justify   (lines, column, rings)
- *   width    a line's length, in units                    (lines)
+ *   width    a line's length, in units       (lines; rain and stack: a band's)
  *   per      letter · word: a row each                   (column)
  *   pitch    from a row to the next: a line, a ring, a turn
  *   radius   the middle's, inside the first ring, spoke or turn
  *   inward   rings from the outside in, spokes from the rim, the
  *            spiral from the rim to the middle
- *   labels   room for each letter's name           (lines, column, rings, spokes)
+ *   labels   room for each letter's name  (lines, column, rings, spokes, rain, stack)
  *   labelSize  a name's size, in units: the room made for it grows with it
  *   from     where round starts, in degrees clockwise from the top
  *   arc      how far round it goes, 360 a whole circle; less, an arch
@@ -370,6 +370,77 @@ export function layout(words, {
     rowLine(at, 0, end, true);
   }
 
+  else if (kind === "rain" || kind === "stack") {
+    /*
+     * A column a letter, read down from its name, the letters side by
+     * side as the text runs (a column left bare between words), in
+     * bands as wide as width, the next band under the longest column:
+     *
+     *   rain                 stack
+     *   H E L L O            H E L L O
+     *   ● ● ● ● ┃            ● ● ● ● ━
+     *   ●   ● ┃ ┃            ●   ● ● ━
+     *   ●   ┃ ┃ ┃            ●   ━ ━ ━
+     *   ●   ● ●              ●   ● ●
+     *       ┃ ● ●
+     *
+     * Rain falls: the marks down the column in time, so a dash is a
+     * streak three long (typed, a |), the gaps as they'd sound. Stack
+     * piles: a mark a row, a dash laid across as a bar (typed, a -),
+     * so a letter is as tall as it has marks.
+     */
+    const rain = kind === "rain";
+    const colW = rain ? 2 : sp.dash + 1;           // a column, and the room beside it
+    const step = 1 + sp.mark;                       // stack: a mark and the gap under it
+    const tall = l => rain ? letterLen(l, sp) : l.code.length * step - sp.mark;
+    const per = Math.max(1, Math.floor((width + colW - 1) / colW));
+    /* words into bands of columns: a band breaks between words, a word
+       wider than a band between letters (and is said split) */
+    const bands = [[]];
+    let li = 0;
+    words.forEach((w, wi) => {
+      let band = bands.at(-1);
+      if (band.length && band.length + 1 + w.length > per) bands.push(band = []);
+      w.forEach((l, j) => {
+        if (band.length >= per) { if (!split.includes(wi)) split.push(wi); bands.push(band = []); }
+        if (!j && band.length) band.push(null);   // the bare column between words
+        band.push({ l, word: wi, letter: li++, first: !j });
+      });
+    });
+    const head = labels ? room : 0;
+    let y = head, row = 0;
+    bands.forEach(band => {
+      const depth = Math.max(...band.filter(Boolean).map(x => tall(x.l)));
+      band.forEach((x, k) => {
+        const cx = k * colW + 0.5;
+        if (!x) { bare.push({ at: [cx, y + depth / 2], angle: rain ? 90 : 0 }); return; }
+        /* a band's first column reads as a word's start, as a line's does */
+        if (row) breaks[row] = x.first || !k ? "word" : "letter";
+        if (rain) {
+          const at = s => [cx, y + s];
+          const end = lay(cells, row, [{ ...x, before: null }], at, 0, sp);
+          rowLine(at, 0, end, false);
+        } else {
+          /* a mark a row: a dot where it sits, a dash across it; the
+             column's time runs down (s), for the read-back */
+          [...x.l.code].forEach((m, k) => {
+            const s0 = k * step, cy = y + s0 + 0.5;
+            if (k) cells.push({ type: "mark", len: sp.mark, row, s0: s0 - sp.mark, s1: s0, pts: [[cx, cy - 0.5 - sp.mark], [cx, cy - 0.5]], mid: [cx, cy - 0.5 - sp.mark / 2], angle: 90, units: [], word: x.word, letter: x.letter, ch: x.l.ch });
+            const dash = m === "-", half = dash ? sp.dash / 2 : 0.5;
+            cells.push({ type: dash ? "dash" : "dot", len: dash ? sp.dash : 1, row, s0, s1: s0 + 1,
+              pts: [[cx - half, cy], [cx + half, cy]], mid: [cx, cy], angle: 0,
+              units: Array.from({ length: dash ? sp.dash : 1 }, (_, u) => ({ at: [cx - half + u + 0.5, cy], angle: 0 })),
+              word: x.word, letter: x.letter, ch: x.l.ch });
+          });
+          rows.push([[cx, y], [cx, y + tall(x.l)]]);
+        }
+        if (labels) sideLabels.push({ ch: x.l.ch, x: cx, y: y - head / 2 - 0.2, angle: 0 });
+        row++;
+      });
+      y += depth + pitch + head;
+    });
+  }
+
   const label = sideLabels.length ? sideLabels : labels && labelAt ? labelsOf(cells, labelAt) : [];
 
   /* the box round what's drawn: the marks' lines, the names */
@@ -387,7 +458,7 @@ export function layout(words, {
   /* the round ones about their middle, so a ring half filled still
      sits in the middle of the page; an arch is its own shape, the box
      round it alone */
-  if (kind === "spiral" || (kind !== "lines" && kind !== "column" && whole)) {
+  if (kind === "spiral" || ((kind === "rings" || kind === "spokes") && whole)) {
     const r = Math.max(-x0, x1, -y0, y1);
     x0 = y0 = -r; x1 = y1 = r;
   }

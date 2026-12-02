@@ -55,13 +55,16 @@
  *   DESIGN NOTES
  *   PRIVACY
  *
- * Too wide (a phone, a long trail), giving way in turn: the section's
- * name shortens; the name becomes the logo, the switch; the middle
+ * Too wide (a phone, a long trail), giving way in turn: the name
+ * becomes the logo, the switch (a narrow phone only); the middle
  * crumbs fold, one at a time from the left, into "…", which opens
- * them; and last the heading ends in …
+ * them; then the section's name shortens, down to "#". The heading,
+ * where you are, stays whole (only a heading wider than the bar
+ * itself ends in …).
  *
  *   dot-da.sh / REF / K ▾ / # prosign ▾          share  (◯)
  *   ⌐o / … / K ▾ / # prosign ▾                   share  (◯)
+ *   ⌐o / MANUAL ▾ / # sound, lig… ▾              share  (◯)
  *
  * A page with no share of its own (the station's and Key hero's are
  * theirs) gets one here: its link, copied or handed to the phone; and
@@ -256,30 +259,34 @@ function wire(nav) {
     fold.append(b);
     crumbs[0].after(fold);
   }
-  /* short of room: the line runs over, or the heading's name is cut;
-     for the logo, the section's name cut too (the room is its). The
-     logo only on a narrow phone: wider, the name stays, and the
-     crumbs fold instead.
+  /* short of room: the line runs over, or the section's name is cut.
+     The heading, where you are, is never what gives: the logo (only
+     on a narrow phone: wider, the name stays), then the middle crumbs
+     fold, and only then the section's name shortens. Past even "#",
+     the heading may end in … (.squeezed), rather than run under share.
      Fitted to the page's longest section name, not the one showing,
      so scrolling from section to section moves nothing (fitted to each
      in turn, the logo and the fold came and went under the reader) */
   const cut = n => n && n.scrollWidth > n.clientWidth + 1;
   const heading = nav.querySelector("h1 .crumb-name"), section = nav.querySelector("li.section .crumb-name");
   const longest = sectionsOf().map(s => s.name).reduce((a, b) => (b.length > a.length ? b : a), "");
-  const short = () => nav.scrollWidth > nav.clientWidth + 1 || cut(heading);
+  const over = () => nav.scrollWidth > nav.clientWidth + 1;
+  const short = () => over() || cut(heading) || cut(section);
   const fit = () => {
     const showing = section && [section.textContent, section.hidden];
     if (section) { section.textContent = longest; section.hidden = false; }
-    nav.classList.remove("tight");
+    nav.classList.remove("tight", "squeezed");
     for (const c of middle) c.classList.remove("folded");
     fold.hidden = true;
-    if (short() || cut(section)) {
+    if (short()) {
       nav.classList.toggle("tight", NARROW.matches);
       for (const c of middle) {
         if (!short()) break;
         c.classList.add("folded");
         fold.hidden = false;
       }
+      /* the section down to "#" and still over: the heading gives */
+      nav.classList.toggle("squeezed", over());
     }
     if (section) [section.textContent, section.hidden] = showing;
   };
@@ -432,6 +439,8 @@ function start() {
   addShare(header);
   /* the profile: the same ring and popup on every page */
   mountProfile();
+  /* the footer's ways in, in the app: not offered (it's one already), as in the menu */
+  if (inApp()) for (const w of document.querySelectorAll(".site-foot [data-web]")) w.hidden = true;
 
   /* away: a tap outside, Escape, or the focus leaving the bar */
   document.addEventListener("pointerdown", e => { if (opener && !menu.contains(e.target) && !opener.contains(e.target)) close(); });
