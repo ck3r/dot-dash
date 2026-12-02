@@ -99,9 +99,9 @@ function wired(parent, cx, cy, size) {
   };
 }
 
-/* either key, as the sheet's menu has it: the favicon's disc, or the
-   switch in the line */
-const keyOf = (inline, parent, cx, cy, size) => (inline ? wired : key)(parent, cx, cy, size);
+/* either key, as the sheet's menu has it: the favicon's disc, the
+   switch in the line, or none (bare: nothing drawn, a line left whole) */
+const keyOf = ({ inline, bare }, parent, cx, cy, size) => bare ? () => { } : (inline ? wired : key)(parent, cx, cy, size);
 
 /* How much of the minute is lit: in whole beats, so it grows a chunk
    at a time as the key goes down (the first at :00), full for the
@@ -258,7 +258,7 @@ function standIn(face, cx, cy, stats) {
   numeral(mid, cx, cy + 30, stats.steps, "middle", 11);
 }
 
-export function square(svg, { round, cut, numerals, alt, still, inline, every, upright, dots, keep, wide }, { stats } = {}) {
+export function square(svg, { round, cut, numerals, alt, still, inline, bare, every, upright, dots, keep, wide }, { stats } = {}) {
   return digits => {
     const face = screen(svg, round);
     const keySize = inline ? (round ? 40 : 50) : (round ? 30 : 38);
@@ -272,11 +272,11 @@ export function square(svg, { round, cut, numerals, alt, still, inline, every, u
       const h = round ? 2 * pad + rows + below : 228;
       const x1 = C - w, x2 = C, y1 = C - h / 2, y2 = C + h / 2, kx = (x1 + x2) / 2;
       const top = y1 + (h - below - rows) / 2;
-      const g = inline ? keySize / 2 : keySize / 2 + 4;
+      const g = bare ? 0 : inline ? keySize / 2 : keySize / 2 + 4;
       const d = `M${kx - g} ${y2} H${x1} V${y1} H${x2} V${y2} H${kx + g}`;
       node("path", { d, class: "track" }, face);
       const lit = node("path", { d, class: "lit", pathLength: 60, "stroke-dasharray": "0 60" }, face);
-      const beat = keyOf(inline, face, kx, y2, keySize);
+      const beat = keyOf({ inline, bare }, face, kx, y2, keySize);
       const left = x1 + pad + num, marks = [];
       [...digits].forEach((digit, row) => {
         const y = top + row * 4 * v + 1.5 * v;   // a row is a dash's height and a unit
@@ -301,18 +301,18 @@ export function square(svg, { round, cut, numerals, alt, still, inline, every, u
       const pad = round ? 10 : 14, u = (x2 - x1 - 2 * pad - (numerals ? 18 : 0)) / 19;
       y1 = y2 - (pad + 8 * u + keySize / 2 + 6);
     }
-    const g = inline ? keySize / 2 : keySize / 2 + 4;   // the border stops short of the key, or meets the switch
+    const g = bare ? 0 : inline ? keySize / 2 : keySize / 2 + 4;   // the border stops short of the key, or meets the switch (none: whole)
     /* alt has no border at all: no key to fill from, the marks alone */
     const d = `M${C - g} ${y2} H${x1} V${y1} H${x2} V${y2} H${C + g}`;
     if (!alt) node("path", { d, class: "track" }, face);
     const lit = alt ? null : node("path", { d, class: "lit", pathLength: 60, "stroke-dasharray": "0 60" }, face);
-    const beat = alt ? null : keyOf(inline, face, C, y2, keySize);
+    const beat = alt ? null : keyOf({ inline, bare }, face, C, y2, keySize);
 
     /* the rows: five marks, each a dash's room, four gaps: 19 units */
     const pad = wide ? (round ? 10 : 14) : round ? 12 : 18;
     const room = x2 - x1 - 2 * pad - (numerals ? 18 : 0);
     const u = room / 19;
-    const top = y1 + pad, bottom = y2 - (alt ? pad : keySize / 2 + 8);
+    const top = y1 + pad, bottom = y2 - (alt || bare ? pad : keySize / 2 + 8);
     const step = wide ? 2 * u : (bottom - top) / 4;   // wide: a unit between rows
     /* upright: a dash as tall as most of the row; the five marks
        centred in the box, the numeral past them */
@@ -408,14 +408,14 @@ const middleOf = ([x, y]) => Math.atan2(x, -y);
  *        █ █ █ █ █    ▪ ▪ █ █ █
  *       ──────────(o/──────────
  */
-export function quadrant(svg, { round, numerals, inline, order, origin, upright, tall, dots, keep }) {
+export function quadrant(svg, { round, numerals, inline, bare, order, origin, upright, tall, dots, keep }) {
   return digits => {
     const face = screen(svg, round);
     /* the switch is set into the rule across; the lever, up, still
        clears the rule that goes up and down */
-    const gap = inline ? (tall ? 24 : 30) : 26;
-    node("path", { d: `M0 ${C} H${C - gap} M${C + gap} ${C} H${SIZE} M${C} 0 V${C - 26} M${C} ${C + 26} V${SIZE}`, class: "rule" }, face);
-    const beat = inline ? wired(face, C, C, 2 * gap) : key(face, C, C, tall ? 30 : 36);
+    const gap = bare ? 0 : inline ? (tall ? 24 : 30) : 26, up = bare ? 0 : 26;
+    node("path", { d: `M0 ${C} H${C - gap} M${C + gap} ${C} H${SIZE} M${C} 0 V${C - up} M${C} ${C + up} V${SIZE}`, class: "rule" }, face);
+    const beat = keyOf({ inline, bare }, face, C, C, inline ? 2 * gap : tall ? 30 : 36);
     if (tall) {
       const u = round ? 7 : 9;
       const p = 22, w = 9 * u;                        // off the rules, and across
@@ -476,12 +476,12 @@ const arc = (r, a0, a1) => {
 /* end: where an arc of seconds stops short of the round (beams with
    right-aligned hands, which leave the room for stats out), clockwise
    from start, in radians */
-function hub(face, { inline, every, r = 122, start = 0, end }) {
+function hub(face, { inline, bare, every, r = 122, start = 0, end }) {
   /* a circle's path begins at three: a quarter back is twelve */
   const seconds = end === undefined
     ? node("circle", { cx: C, cy: C, r, class: "lit thin", pathLength: 60, transform: `rotate(${start * 180 / Math.PI - 90} ${C} ${C})` }, face)
     : node("path", { d: arc(r, start, end), class: "lit thin", pathLength: 60 }, face);
-  const beat = keyOf(inline, face, C, C, inline ? 36 : 30);
+  const beat = keyOf({ inline, bare }, face, C, C, inline ? 36 : 30);
   return now => { grow(seconds, now, every); beat(now.beat); };
 }
 
@@ -501,37 +501,79 @@ function hub(face, { inline, every, r = 122, start = 0, end }) {
  */
 const TRAIL = 0.45;   // of a turn: how far behind the hand a mark is still lit
 
-function radar(face, { radar: on, origin }, update) {
+/*
+ * pulse: the other radar, a proximity one's (sonar's) way: a ring sent
+ * out from the middle each period, each mark lit as it reaches it and
+ * fading behind, so the marks light from the key outward:
+ *
+ *            ░  ▓ █ ▓  ░         the ring at the second ring of
+ *          ░  ▓ ╭───╮ ▓  ░       marks: those inside fading, those
+ *             ▓ │(o/│ ▓          outside still dim
+ */
+function radar(face, { radar: on, pulse, trail = true, origin }, update) {
   if (!on) return update;
+  /* a sweep every period ms (true: the old once a second); each period
+     divides the minute, so the hand runs on smoothly through the turn */
+  const period = on === true ? 1000 : on;
   const start = origin === 9 ? -Math.PI / 2 : 0;
-  /* the hand and its wake under the marks: slices behind it, each
-     fainter, as the marks fade (SVG has no sweep gradient) */
-  const sweep = node("g", { class: "sweep" });
+  const REACH = 184;   // the ring out to the square's corners
+  /* the hand (or the ring) and its wake under the marks: slices behind
+     it, each fainter, as the marks fade (SVG has no sweep gradient).
+     The wake is a choice (trail): without it, the hand or the ring
+     alone, the marks still lighting and fading behind it */
+  /* two layers: the wake under everything, so the marks show through
+     it; the hand (or the ring) over everything, so nothing on the face
+     (the seconds, the rules, a numeral) hides it. The hand starts just
+     outside the key, so it doesn't cross the icon in the middle */
+  const cls = pulse ? "sweep pulse" : "sweep";
+  const sweep = node("g", { class: cls });
   face.prepend(sweep);
-  const SLICES = 12, p = a => `${C - 200 * Math.sin(a)} ${C - 200 * Math.cos(a)}`;
-  for (let k = 0; k < SLICES; k++) {
-    const a0 = k / SLICES * TRAIL * 2 * Math.PI, a1 = (k + 1.05) / SLICES * TRAIL * 2 * Math.PI;
-    node("path", { d: `M${C} ${C} L${p(a0)} A200 200 0 0 0 ${p(a1)} Z`, class: "wake", "fill-opacity": (0.16 * (1 - k / SLICES)).toFixed(3) }, sweep);
+  const needle = node("g", { class: `${cls} needle` }, face);
+  const CLEAR = 20;   // the key's room in the middle
+  const SLICES = trail ? 12 : 0, p = a => `${C - 200 * Math.sin(a)} ${C - 200 * Math.cos(a)}`;
+  const wakes = [];
+  if (pulse) {
+    const w = TRAIL * REACH / 12;
+    for (let k = 0; k < SLICES; k++) wakes.push(node("circle", { cx: C, cy: C, r: 0, class: "wake-ring", "stroke-width": w, "stroke-opacity": (0.16 * (1 - k / SLICES)).toFixed(3) }, sweep));
+    wakes.front = node("circle", { cx: C, cy: C, r: 0, class: "beam" }, needle);
+  } else {
+    for (let k = 0; k < SLICES; k++) {
+      const a0 = k / SLICES * TRAIL * 2 * Math.PI, a1 = (k + 1.05) / SLICES * TRAIL * 2 * Math.PI;
+      node("path", { d: `M${C} ${C} L${p(a0)} A200 200 0 0 0 ${p(a1)} Z`, class: "wake", "fill-opacity": (0.16 * (1 - k / SLICES)).toFixed(3) }, sweep);
+    }
+    node("line", { x1: C, y1: C - CLEAR, x2: C, y2: C - 200, class: "beam" }, needle);
   }
-  node("line", { x1: C, y1: C, x2: C, y2: C - 200, class: "beam" }, sweep);
   let marks = null;
   return now => {
     /* where each mark is, once it's laid out: its middle, from the
        face's centre, measured on screen so turned groups count */
     if (!marks) {
-      const centre = new DOMPoint(C, C).matrixTransform(face.getScreenCTM());
+      const ctm = face.getScreenCTM(), centre = new DOMPoint(C, C).matrixTransform(ctm);
       marks = [...face.querySelectorAll(".m, .a, .seg:not(.off)")].map(el => {
         const b = el.getBBox();
         const p = new DOMPoint(b.x + b.width / 2, b.y + b.height / 2).matrixTransform(el.getScreenCTM());
-        return { el, a: Math.atan2(p.x - centre.x, centre.y - p.y) };
+        /* its distance in the face's own units: the screen point taken
+           back into the face, so the ring's r and the mark's agree */
+        const q = p.matrixTransform(ctm.inverse());
+        return { el, a: Math.atan2(p.x - centre.x, centre.y - p.y), r: Math.hypot(q.x - C, q.y - C) };
       });
     }
-    const turn = (now.ms % 1000) / 1000, hand = start + turn * 2 * Math.PI;
-    sweep.setAttribute("transform", `rotate(${hand * 180 / Math.PI} ${C} ${C})`);
-    for (const { el, a } of marks) {
-      const behind = ((hand - a) / (2 * Math.PI) % 1 + 1) % 1;   // 0 just swept, to 1
-      el.style.opacity = 0.25 + 0.75 * Math.max(0, 1 - behind / TRAIL);
+    const turn = (now.ms % period) / period;
+    let behindOf;
+    if (pulse) {
+      const R = turn * REACH, w = TRAIL * REACH / 12;
+      wakes.forEach((c, k) => { const r = R - (k + 0.5) * w; c.setAttribute("r", Math.max(0, r)); c.setAttribute("visibility", r > 0 ? "visible" : "hidden"); });
+      wakes.front.setAttribute("r", R);
+      wakes.front.setAttribute("visibility", R > CLEAR ? "visible" : "hidden");   // not over the key
+      /* how far the ring has gone past it, as a share of its reach; not
+         reached yet, it's as dim as one long passed */
+      behindOf = m => (R >= m.r ? (R - m.r) / REACH : 1);
+    } else {
+      const hand = start + turn * 2 * Math.PI;
+      for (const g of [sweep, needle]) g.setAttribute("transform", `rotate(${hand * 180 / Math.PI} ${C} ${C})`);
+      behindOf = m => ((hand - m.a) / (2 * Math.PI) % 1 + 1) % 1;   // 0 just swept, to 1
     }
+    for (const m of marks) m.el.style.opacity = 0.25 + 0.75 * Math.max(0, 1 - behindOf(m) / TRAIL);
     update(now);
   };
 }
@@ -552,7 +594,7 @@ function onRing(parent, mk, r, a0, a1, u, shape) {
 
      outside   ( seconds ( H ( H ( M ( M (o/ ) ) ) ) ) )
      inside    ( H ( H ( M ( M ( seconds (o/ ) ) ) ) ) ) */
-export function radial(svg, { round, cut, numerals, inline, every, origin, dots, keep, seconds = "outside", radar: sweeping }) {
+export function radial(svg, { round, cut, numerals, inline, bare, every, origin, dots, keep, seconds = "outside", radar: sweeping, pulse, trail }) {
   return digits => {
     const face = screen(svg, round);
     const inside = seconds === "inside";
@@ -571,7 +613,7 @@ export function radial(svg, { round, cut, numerals, inline, every, origin, dots,
         else numeral(face, C - 8, C - r, digit, "end", 9);
       }
     });
-    return radar(face, { radar: sweeping, origin }, hub(face, { inline, every, start, r: inside ? 34 : 122 }));
+    return radar(face, { radar: sweeping, pulse, trail, origin }, hub(face, { inline, bare, every, start, r: inside ? 34 : 122 }));
   };
 }
 
@@ -598,7 +640,7 @@ export function radial(svg, { round, cut, numerals, inline, every, origin, dots,
  *       ◢██◣   │   ◢██◣        a dot: its middle third
  *              │               the channel, a unit, either side
  */
-export function quadrantRadial(svg, { round, cut, numerals, inline, every, order, origin, scaled, dots, keep, seconds = "outside", radar: sweeping }) {
+export function quadrantRadial(svg, { round, cut, numerals, inline, bare, every, order, origin, scaled, dots, keep, seconds = "outside", radar: sweeping, pulse, trail }) {
   return digits => {
     const face = screen(svg, round);
     const rings = [108, 92, 76, 60, 44];
@@ -635,7 +677,7 @@ export function quadrantRadial(svg, { round, cut, numerals, inline, every, order
     }
     /* the seconds start on the tens of hours' line, the middle of H1's
        quarter, not at the origin */
-    return radar(face, { radar: sweeping, origin }, hub(face, { inline, every, start: middles[0], r: seconds === "inside" ? 34 : 122 }));
+    return radar(face, { radar: sweeping, pulse, trail, origin }, hub(face, { inline, bare, every, start: middles[0], r: seconds === "inside" ? 34 : 122 }));
   };
 }
 
@@ -681,7 +723,7 @@ export function quadrantRadial(svg, { round, cut, numerals, inline, every, order
  */
 const VALUES = [3, 10, 6, 10];   // how many values each of H H M M can take
 
-export function beams(svg, { round, cut, numerals, inline, every, order, origin, dots, keep, hands, h12, seconds = "outside", radar: sweeping }, { stats } = {}) {
+export function beams(svg, { round, cut, numerals, inline, bare, every, order, origin, dots, keep, hands, h12, seconds = "outside", radar: sweeping, pulse, trail }, { stats } = {}) {
   return digits => {
     const face = screen(svg, round);
     const was = svg.dataset.was, moved = [];
@@ -750,8 +792,8 @@ export function beams(svg, { round, cut, numerals, inline, every, order, origin,
        one of its hands; with right-aligned hands, on its 0 always,
        stopping at the run's last tick, and leave the room alone */
     const [start, end] = hands === "right" ? [zero, last] : [h1, undefined];
-    const tick = hub(face, { inline, every, start, end, r: inside ? r0 - 6 : 122 });
-    return radar(face, { radar: sweeping, origin }, now => {
+    const tick = hub(face, { inline, bare, every, start, end, r: inside ? r0 - 6 : 122 });
+    return radar(face, { radar: sweeping, pulse, trail, origin }, now => {
       for (const g of moved) g.classList.toggle("flash", now.sec < 1);
       tick(now);
     });
@@ -787,8 +829,11 @@ function borderAt(round, q, t) {
 
 /* cells i to k (one, or a dash's three as one piece) of quarter q: a
    line or an arc, a small gap left after it */
-function borderSeg(parent, round, q, i, k = i) {
-  const a = i / SEGMENTS, b = (k + 1 - GAP_FRAC) / SEGMENTS;
+const borderSeg = (parent, round, q, i, k = i) => borderSpan(parent, round, q, i, k + 1 - GAP_FRAC);
+/* any stretch of quarter q, a to b in cells, fractions and all: what
+   the register's stylus has inked so far of a mark, up to where it is */
+function borderSpan(parent, round, q, a, b) {
+  a /= SEGMENTS; b /= SEGMENTS;
   if (round) {
     const [sx, sy] = borderAt(round, q, a), [ex, ey] = borderAt(round, q, b);
     return node("path", { d: `M${sx} ${sy} A118 118 0 0 1 ${ex} ${ey}` }, parent);
@@ -798,7 +843,7 @@ function borderSeg(parent, round, q, i, k = i) {
   return node("path", { d: `M${sx} ${sy} L${ex} ${ey}` }, parent);
 }
 
-export function border(svg, { round, cut, numerals, keep, origin, radar: sweeping }, { stats }) {
+export function border(svg, { round, cut, numerals, keep, origin, radar: sweeping, pulse, trail }, { stats }) {
   return digits => {
     const face = screen(svg, round);
     const seg = (q, i, k) => borderSeg(face, round, q, i, k);
@@ -822,7 +867,7 @@ export function border(svg, { round, cut, numerals, keep, origin, radar: sweepin
     const left = C - (bars.length * (w + gap) - gap) / 2;
     bars.forEach((v, i) => node("rect", { x: left + i * (w + gap), y: C + 22 - v * h, width: w, height: v * h, class: i === bars.length - 1 ? "bar today" : "bar" }, mid));
     numeral(mid, C, C + 36, stats.steps, "middle", 11);
-    return radar(face, { radar: sweeping, origin }, () => { });
+    return radar(face, { radar: sweeping, pulse, trail, origin }, () => { });
   };
 }
 
@@ -893,7 +938,7 @@ function wedge(r0, r1, a0, a1) {
   return `M${p(r1, a0)} A${r1} ${r1} 0 ${large} 1 ${p(r1, a1)} L${p(r0, a1)} A${r0} ${r0} 0 ${large} 0 ${p(r0, a0)} Z`;
 }
 
-export function parachute(svg, { round, numerals, inline, every, origin, radar: sweeping }) {
+export function parachute(svg, { round, numerals, inline, bare, every, origin, radar: sweeping, pulse, trail }) {
   return digits => {
     const face = screen(svg, round);
     const words = spoken(digits);
@@ -928,8 +973,8 @@ export function parachute(svg, { round, numerals, inline, every, origin, radar: 
     /* outside, the minute: sixty gores from twelve, lit a chunk a beat */
     const seconds = Array.from({ length: 60 }, (_, i) =>
       node("path", { d: wedge(110, 121, i * Math.PI / 30 + 0.012, (i + 1) * Math.PI / 30 - 0.012), class: "gore" }, face));
-    const beat = keyOf(inline, face, C, C, inline ? 36 : 30);
-    return radar(face, { radar: sweeping, origin }, now => {
+    const beat = keyOf({ inline, bare }, face, C, C, inline ? 36 : 30);
+    return radar(face, { radar: sweeping, pulse, trail, origin }, now => {
       const lit = chunked(now.sec, every);
       seconds.forEach((s, i) => {
         s.classList.toggle("on", i < lit);
@@ -994,7 +1039,7 @@ export function tapeRound(svg, options) {
   return options.register ? registerFace(svg, options) : siphon(svg, options);
 }
 
-function registerFace(svg, { round, cut, numerals, inline, h12 }) {
+function registerFace(svg, { round, cut, numerals, inline, bare, h12 }) {
   return digits => {
     const face = screen(svg, round);
     const N = 4 * SEGMENTS;
@@ -1008,17 +1053,21 @@ function registerFace(svg, { round, cut, numerals, inline, h12 }) {
     const ink = node("g", { class: "register" }, face);
     const pen = node("circle", { r: 2.4, class: "pen" }, face);
     if (numerals) numeral(face, C, C - 30, `${digits.slice(0, 2)}:${digits.slice(2)}`, "middle", 14);
-    const beat = keyOf(inline, face, C, C, inline ? 36 : 30);
+    const beat = keyOf({ inline, bare }, face, C, C, inline ? 36 : 30);
     return ({ ms }) => {
       /* the stylus, in cells: wiping the minute before in the first
          half second, then writing this one */
       const wiping = ms < WIPE, cells = wiping ? before : now;
       const p = wiping ? ms / WIPE * N : Math.min(1, (ms - WIPE) / (59500 - WIPE)) * N;
-      const here = Math.floor(p) + 1;
+      /* each mark inked from its start to where the stylus is now, not a
+         cell at a time, so it's painted as the stylus passes, as the
+         wheel inked the paper; wiping takes it off the same way
+             ▬▬▬ ▬▬▬ ▬▬●          a dash, two-thirds painted */
       ink.replaceChildren();
       for (const c of cells) {
-        const a = wiping ? Math.max(c.from, here) : c.from, b = wiping ? c.to : Math.min(c.to, here);
-        if (b > a) borderSeg(ink, round, c.q, a - c.q * SEGMENTS, b - 1 - c.q * SEGMENTS).setAttribute("class", `seg ${kind(c.m)}`);
+        const end = c.to - GAP_FRAC;   // a mark's piece stops short of the next cell
+        const a = wiping ? Math.max(c.from, p) : c.from, b = wiping ? end : Math.min(end, p);
+        if (b > a) borderSpan(ink, round, c.q, a - c.q * SEGMENTS, b - c.q * SEGMENTS).setAttribute("class", `seg ${kind(c.m)}`);
       }
       const q = Math.min(3, Math.floor(p / SEGMENTS)), [x, y] = borderAt(round, q, p / SEGMENTS - q);
       pen.setAttribute("cx", x);
@@ -1028,7 +1077,7 @@ function registerFace(svg, { round, cut, numerals, inline, h12 }) {
   };
 }
 
-function siphon(svg, { round, cut, numerals, inline, h12 }) {
+function siphon(svg, { round, cut, numerals, inline, bare, h12 }) {
   return digits => {
     const face = screen(svg, round);
     const rb = round ? 116 : 118, h = 8;
@@ -1055,7 +1104,7 @@ function siphon(svg, { round, cut, numerals, inline, h12 }) {
     const ink = node("path", { class: "trace" }, face);
     const pen = node("circle", { r: 2.4, class: "pen" }, face);
     if (numerals) numeral(face, C, C - 30, `${digits.slice(0, 2)}:${digits.slice(2)}`, "middle", 14);
-    const beat = keyOf(inline, face, C, C, inline ? 36 : 30);
+    const beat = keyOf({ inline, bare }, face, C, C, inline ? 36 : 30);
     return ({ ms }) => {
       let trace = now, t0 = 0, t1;
       if (ms < WIPE) {
@@ -1126,7 +1175,7 @@ export function lit(svg, digits, { cut }, update) {
  */
 const runOf = code => code.match(code[0] === "." ? /^\.+/ : /^-+/)[0].length;
 
-export function treeGrid(svg, { round, cut, numerals, inline, every, keep }, { stats } = {}) {
+export function treeGrid(svg, { round, cut, numerals, inline, bare, every, keep }, { stats } = {}) {
   return digits => {
     const face = screen(svg, round);
     /* the root, the key, in the middle of the screen; the tree hangs
@@ -1178,8 +1227,66 @@ export function treeGrid(svg, { round, cut, numerals, inline, every, keep }, { s
       numeral(face, C, below + size * 1.15, digits.slice(2), "middle", size).classList.add("time");
     }
     const seconds = node("circle", { cx: C, cy: C, r: 122, class: "lit thin", pathLength: 60, transform: `rotate(-90 ${C} ${C})` }, face);
-    const beat = keyOf(inline, face, C, top, 2 * keyR);
-    return now => { grow(seconds, now, every); beat(now.beat); };
+
+    /* The time painted on the tree, at the turn of the minute (and on a
+       raise of the wrist, as the lamp): each digit's route walked from
+       the root in brass, a step as long as its mark sounds (the lamp's
+       speed), H H M M one after another, each laid over the last; the
+       last left a moment, then gone.
+
+          (o/━━●             the head on the second step of 7, --...
+               ┃              its route brass behind it; the 6 before
+                              it painted over                        */
+    const trails = shown.map((code, i) => {
+      const pts = [pos("")];
+      for (let k = 1; k <= code.length; k++) pts.push(pos(code.slice(0, k)));
+      pts[0] = [pts[0][0] + Math.sign(pts[1][0] - pts[0][0]) * keyR, pts[0][1]];   // from the key's edge, as the steps are
+      const lens = pts.slice(1).map((p, k) => Math.hypot(p[0] - pts[k][0], p[1] - pts[k][1]));
+      const g = node("g", { class: "paint", visibility: "hidden" }, face);
+      const line = node("path", { d: `M${pts.map(p => p.join(" ")).join(" L")}`, class: "paint-line" }, g);
+      const head = node("circle", { r: 3.2, class: "paint-head" }, g);
+      return { pts, lens, total: lens.reduce((s, l) => s + l, 0), g, line, head, digit: digits[i] };
+    });
+    const { marks: sent, duration: painted } = timeline([shown.slice(0, 2), shown.slice(2)], LAMP);
+    const HOLD = 900;   // ms the last digit stays painted
+    const labels = [...face.querySelectorAll(".numeral.time")];
+    const paint = t => {
+      /* the digit being walked: the last whose first mark has started */
+      let at = -1;
+      for (let i = 0; i < 4; i++) if (sent.find(m => m.letter === i).start <= t) at = i;
+      const live = t < painted + HOLD;
+      trails.forEach((tr, i) => {
+        const on = live && i === at;
+        tr.g.setAttribute("visibility", on ? "visible" : "hidden");
+        if (!on) return;
+        /* how far along: through each step as its mark sounds, waiting
+           at the node between marks */
+        let done = 0;
+        sent.filter(m => m.letter === i).forEach((m, k) => {
+          done += tr.lens[k] * Math.max(0, Math.min(1, (t - m.start) / (m.end - m.start)));
+        });
+        tr.line.setAttribute("stroke-dasharray", `${done} ${tr.total + 1}`);
+        let left = done, k = 0;
+        while (k < tr.lens.length - 1 && left > tr.lens[k]) left -= tr.lens[k++];
+        const f = tr.lens[k] ? Math.min(1, left / tr.lens[k]) : 0, [x0, y0] = tr.pts[k], [x1, y1] = tr.pts[k + 1];
+        tr.head.setAttribute("cx", x0 + (x1 - x0) * f);
+        tr.head.setAttribute("cy", y0 + (y1 - y0) * f);
+      });
+      /* the digit being painted brass in the time under the key too */
+      labels.forEach((l, row) => {
+        l.textContent = digits.slice(2 * row, 2 * row + 2);
+        if (live && at >= 0 && Math.floor(at / 2) === row) {
+          const k = at % 2, pair = digits.slice(2 * row, 2 * row + 2);
+          l.innerHTML = [...pair].map((d, j) => `<tspan${j === k ? ' class="painting"' : ""}>${d}</tspan>`).join("");
+        }
+      });
+    };
+    const beat = keyOf({ inline, bare }, face, C, top, 2 * keyR);
+    return now => {
+      grow(seconds, now, every);
+      beat(now.beat);
+      paint(Math.min(now.ms, now.raised ?? Infinity));
+    };
   };
 }
 
@@ -1196,7 +1303,7 @@ export function treeGrid(svg, { round, cut, numerals, inline, every, keep }, { s
  * inward: the other way, from the rim at the origin winding in to the
  * key, as a record plays; the bare groove is then the middle's.
  */
-export function spiral(svg, { round, inline, every, origin, dots, inward, radar: sweeping }) {
+export function spiral(svg, { round, inline, bare, every, origin, dots, inward, radar: sweeping, pulse, trail }) {
   return digits => {
     const face = screen(svg, round);
     const words = spoken(digits);
@@ -1232,8 +1339,8 @@ export function spiral(svg, { round, inline, every, origin, dots, inward, radar:
       for (let j = index(s0 * u); j < pts.length && pts[j][3] <= s1 * u; j += 3) d += `${d ? "L" : "M"}${pts[j][0].toFixed(1)} ${pts[j][1].toFixed(1)}`;
       return node("path", { d, class: "a dash", "stroke-width": w }, face);
     });
-    const beat = keyOf(inline, face, C, C, inline ? 36 : 30);
-    return radar(face, { radar: sweeping, origin }, now => {
+    const beat = keyOf({ inline, bare }, face, C, C, inline ? 36 : 30);
+    return radar(face, { radar: sweeping, pulse, trail, origin }, now => {
       const t = Math.min(1, now.sec / 59.5) * duration;
       marks.forEach((m, j) => {
         drawn[j].classList.toggle("ahead", m.start > t);
@@ -1263,7 +1370,7 @@ export function spiral(svg, { round, inline, every, origin, dots, inward, radar:
  * letters' names stand round the inside of the ring. On the hour the
  * apostrophe of O'CLOCK (19 units) shrinks the unit to fit.
  */
-export function wordBeams(svg, { round, numerals, inline, every, origin, dots, inward, ring, seconds = "outside", radar: sweeping }) {
+export function wordBeams(svg, { round, numerals, inline, bare, every, origin, dots, inward, ring, seconds = "outside", radar: sweeping, pulse, trail }) {
   return digits => {
     const face = screen(svg, round);
     const rays = [];
@@ -1296,7 +1403,7 @@ export function wordBeams(svg, { round, numerals, inline, every, origin, dots, i
     });
     /* the seconds start on the first letter's beam */
     const first = start + Math.PI / rays.length;
-    return radar(face, { radar: sweeping, origin }, hub(face, { inline, every, start: first, r: inside ? r0 - 6 : 122 }));
+    return radar(face, { radar: sweeping, pulse, trail, origin }, hub(face, { inline, bare, every, start: first, r: inside ? r0 - 6 : 122 }));
   };
 }
 
@@ -1350,6 +1457,69 @@ export function halftone(svg, { round, dots }) {
     return ({ sec }) => {
       const sent = Math.min(1, sec / 59.5) * m;
       lines.forEach((els, i) => els.forEach(el => el.classList.toggle("ahead", i > sent)));
+    };
+  };
+}
+
+
+/*
+ * 13. Strand: the time as a strand of beads hung down the middle, a
+ * character to a line, each line centred on the one vertical axis.
+ *
+ *   numbers                 words ("six twenty seven")
+ *
+ *      ▬ ▬ ▬ ▬ ▬    0           ▪ ▪ ▪       S
+ *      ▬ ▪ ▪ ▪ ▪    6            ▪ ▪        I
+ *      ▪ ▪ ▬ ▬ ▬    2          ▬ ▪ ▪ ▬      X
+ *      ▬ ▬ ▪ ▪ ▪    7                       (a word's gap: a bare line)
+ *                                 ▬         T
+ *                              ▪ ▬ ▬        W
+ *                                 ▪         E …
+ *
+ * Numbers is H H M M, full, cut or full with the cut lit, as the
+ * digits menu says; words is the time as it's said (the parachute's,
+ * always twelve hour), a bare line between words. The marks are as
+ * big as lets every line fit across the round (the lines near the top
+ * and bottom are the short ones) and the column fit top to bottom, a
+ * line's height apart. Over the minute the lines are sent top to
+ * bottom, the one going out brass, those to come dim.
+ */
+export function strand(svg, { round, cut, keep, dots, words }) {
+  return digits => {
+    const face = screen(svg, round);
+    const rows = words
+      ? spoken(digits).flatMap((word, k) => [...(k ? [null] : []), ...word])
+      : [...digits];
+    const codes = rows.map(ch => ch && codeOf(ch, { cut: !words && cut && !keep }));
+    const R = round ? 116 : 122, margin = 6;
+    const across = y => round ? 2 * Math.sqrt(Math.max(0, R * R - (y - C) ** 2)) : 2 * R;
+    /* the unit: start as big as the column allows top to bottom, and
+       shrink till every line fits across at its height. A line is LINE
+       units tall (a mark one, the rest the gap to the next) */
+    const LINE = words ? 2.2 : 2.6;
+    let u = (2 * R - 2 * margin) / (rows.length * LINE);
+    const yOf = (i, u) => C + (i - (rows.length - 1) / 2) * LINE * u;
+    const fits = u => codes.every((code, i) => {
+      if (!code) return true;
+      /* the line's top and bottom edges both inside the round */
+      const y = yOf(i, u), w = Math.min(across(y - u / 2), across(y + u / 2));
+      return span(code) * u <= w - 2 * margin;
+    });
+    while (u > 1 && !fits(u)) u *= 0.98;
+
+    const lines = codes.map((code, i) => {
+      if (!code) return [];
+      const y = yOf(i, u), x0 = C - span(code) * u / 2;
+      const spare = words ? () => false : spareOf(rows[i], keep);
+      return units(code).map(({ mark: mk, from, to }, k) =>
+        spared(mark(face, mk, x0 + from * u, y - u / 2, (to - from) * u, u, dots), spare(k)));
+    });
+    return ({ sec }) => {
+      const sent = Math.min(1, sec / 59.5) * rows.length;
+      lines.forEach((els, i) => els.forEach(el => {
+        el.classList.toggle("ahead", i > sent);
+        el.classList.toggle("now", i === Math.floor(sent) && sec < 59.5);
+      }));
     };
   };
 }

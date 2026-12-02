@@ -108,6 +108,10 @@
     .face .route-line { fill: none; stroke: var(--paper); stroke-width: 2; }
     .face .step.spare .route-line { stroke: var(--wire); }
     .face .glyph { fill: var(--wire); }
+    /* the time painted on the tree at the turn: the route walked in brass */
+    .face .paint-line { fill: none; stroke: var(--brass); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .face .paint-head { fill: var(--brass); }
+    .face .numeral .painting { fill: var(--brass); }
 
     /* the spiral: what's still to be sent dim, the mark going out brass */
     .face .ahead { opacity: 0.5; }
@@ -124,6 +128,9 @@
     /* the radar's hand, brass, and its wake, fading out behind it */
     .face .sweep .beam { stroke: var(--brass); stroke-width: 1.5; }
     .face .sweep .wake { fill: var(--brass); }
+    /* the pulse: the ring going out, its wake fading inside it */
+    .face .sweep.pulse .beam { fill: none; }
+    .face .sweep .wake-ring { fill: none; stroke: var(--brass); }
 
     /* low power: drawn once a minute and left lit, so as few pixels on
        as can be: marks in outline, lines thin, nothing that moves */
@@ -209,6 +216,7 @@
         <select id="key" aria-label="the key">
           <option value="disc" selected>icon</option>
           <option value="inline">switch</option>
+          <option value="none">none</option>
         </select>
         <select id="every" aria-label="the key beats">
           <option value="1">beat 1 s</option>
@@ -218,9 +226,24 @@
           <option value="off" selected>lamp: off</option>
           <option value="on">lamp: on</option>
         </select>
-        <select id="radar" aria-label="radar">
-          <option value="off" selected>radar: off</option>
-          <option value="on">radar: on</option>
+        <!-- a sweep's time, each a whole number to the minute so the hand
+             doesn't jump at the turn: a ship's radar turns about 24 times
+             a minute, an airport's every ~5 s, a long-range one's ~12 s -->
+        <select id="radar" aria-label="radar, a sweep every">
+          <option value="0" selected>radar: off</option>
+          <option value="1000">radar: 1 s</option>
+          <option value="2500">radar: 2.5 s, a ship's</option>
+          <option value="5000">radar: 5 s, an airport's</option>
+          <option value="12000">radar: 12 s, long range</option>
+          <option value="60000">radar: 60 s, the minute</option>
+        </select>
+        <select id="radar-kind" aria-label="radar: a sweeping hand, or a pulse sent out from the middle">
+          <option value="sweep" selected>sweep</option>
+          <option value="pulse">pulse</option>
+        </select>
+        <select id="trail" aria-label="the radar's trail, fading behind the hand or the ring">
+          <option value="on" selected>trail: on</option>
+          <option value="off">trail: off</option>
         </select>
       </fieldset>
       <fieldset title="where things go, for the faces read round">
@@ -256,7 +279,7 @@
   </main>
 
   <script type="module">
-    import { square, quadrant, radial, quadrantRadial, beams, border, strokes, parachute, tapeRound, lit, treeGrid, spiral, wordBeams, halftone } from "/js/design/watch-faces.js";
+    import { square, quadrant, radial, quadrantRadial, beams, border, strokes, parachute, tapeRound, lit, treeGrid, spiral, wordBeams, halftone, strand } from "/js/design/watch-faces.js";
 
     /* the groups, in order, each with a line under its heading */
     const GROUPS = {
@@ -275,6 +298,8 @@
       { group: "rows", make: square, name: "square, upright", about: "The marks stood on end, a dash a bar, as a barcode reads: narrower rows, bigger marks.", upright: true },
       { group: "rows", make: square, name: "rectangle", about: "The square's rows close together, a unit apart, in a box in the top half; the key in the middle of the screen, the bottom half for stats.", wide: true },
       { group: "rows", make: square, name: "rectangle, upright", about: "The marks stood on end, the rows close, in a tall box in the left half, the key in its bottom edge; the right half for stats.", wide: true, upright: true },
+      { group: "rows", make: strand, name: "strand", about: "A character to a line, each centred on one vertical axis, as beads on a string: H H M M, full or cut. Sent top to bottom over the minute." },
+      { group: "rows", make: strand, name: "strand, words", about: "The same strand with the time as it's said, a letter to a line, a bare line between words. Always twelve hour.", words: true },
       /* quarters: a digit to a quarter, the key in the middle */
       { group: "quarters", make: quadrant, name: "quadrant", about: "The cut digits, one to a quarter, the key in the middle. Always cut." },
       { group: "quarters", make: quadrant, name: "barcode", about: "The quadrant with the marks stood on end. Always cut.", upright: true },
@@ -344,8 +369,8 @@
     let options = null, shown = null, updates = [], raisedAt = null;
     function build() {
       options = { round: !pressed("square"), cut: $("digits").value === "cut", keep: $("digits").value === "keep", numerals: pressed("numerals"), still: still || pressed("low"),
-        inline: $("key").value === "inline", every: +$("every").value,
-        origin: +$("origin").value, order: $("order").value, dots: $("dots").value, seconds: $("seconds").value, radar: $("radar").value === "on" && !pressed("low"), lamp: $("lamp").value === "on" && !pressed("low"), low: pressed("low"), h12: pressed("h12") };
+        inline: $("key").value === "inline", bare: $("key").value === "none", every: +$("every").value,
+        origin: +$("origin").value, order: $("order").value, dots: $("dots").value, seconds: $("seconds").value, radar: pressed("low") ? 0 : +$("radar").value, pulse: $("radar-kind").value === "pulse", trail: $("trail").value === "on", lamp: $("lamp").value === "on" && !pressed("low"), low: pressed("low"), h12: pressed("h12") };
       shown = null;
     }
 
@@ -360,9 +385,9 @@
       const digits = digitsOf(date);
       if (digits !== shown) {
         const day = date.toLocaleDateString("en", { weekday: "short", day: "numeric" }).toUpperCase();
-        updates = FACES.map(({ make, alt, scaled, upright, tall, hands, wide, inward, ring, register }, i) => {
+        updates = FACES.map(({ make, alt, scaled, upright, tall, hands, wide, inward, ring, register, words }, i) => {
           const svg = faces[i].svg;
-          const update = make(svg, { ...options, alt, scaled, upright, tall, hands, wide, inward, ring, register }, { stats: { ...STATS, day } })(digits);
+          const update = make(svg, { ...options, alt, scaled, upright, tall, hands, wide, inward, ring, register, words }, { stats: { ...STATS, day } })(digits);
           /* the lamp, for any face */
           return options.lamp ? lit(svg, digits, options, update) : update;
         });
@@ -390,7 +415,7 @@
       base = d.getTime(); from = performance.now();
     });
     $("now").addEventListener("click", () => { base = Date.now(); from = performance.now(); rate = 1; $("rate").value = "1"; });
-    for (const id of ["every", "key", "origin", "order", "dots", "seconds", "digits", "radar", "lamp"]) $(id).addEventListener("change", build);
+    for (const id of ["every", "key", "origin", "order", "dots", "seconds", "digits", "radar", "radar-kind", "trail", "lamp"]) $(id).addEventListener("change", build);
     for (const id of ["square", "h12", "numerals"]) $(id).addEventListener("click", () => { toggle(id); build(); });
     /* a raise of the wrist, for the lamp: it plays from now */
     $("raise").addEventListener("click", () => { raisedAt = now(); });

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1c1916">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>nibble · dot-da.sh</title>
+  <link rel="canonical" href="https://dot-da.sh/nibble/">
+  <meta name="description" content="Nibble, a Morse code puzzle: a letter hidden in thirteen units of time. Key a guess; the units that are sound in both light green, the ones that aren't light yellow, and the silence is never told.">
+  <meta name="title" content="nibble · dot-da.sh">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dot-da.sh/nibble/">
+  <meta property="og:title" content="nibble · dot-da.sh">
+  <meta property="og:description" content="A Morse code puzzle: find the letter hidden in thirteen units of time, in five guesses.">
+  <meta property="og:image" content="https://dot-da.sh/preview.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://dot-da.sh/nibble/">
+  <meta property="twitter:title" content="nibble · dot-da.sh">
+  <meta property="twitter:description" content="A Morse code puzzle: find the letter hidden in thirteen units of time, in five guesses.">
+  <meta property="twitter:image" content="https://dot-da.sh/preview.png">
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+  <!-- Key hero's page furniture (its top, card, share menu and keys),
+       and the board over it -->
+  <link rel="stylesheet" href="/css/hero.css">
+  <link rel="stylesheet" href="/css/nibble.css">
+  <script type="module" src="/js/shared/nav.js"></script>
+</head>
+
+<body class="hero nibble signal" data-state="playing">
+  <header class="top hero-top">
+    <nav class="crumbs" aria-label="where you are">
+      <ol>
+        <li><a href="/" class="home">dot-da.sh</a></li>
+        <li><h1 data-crumb="top"><span class="crumb-name">NIBBLE</span><span class="visually-hidden">: a Morse code puzzle</span></h1></li>
+      </ol>
+    </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
+    <div class="top-right">
+    <button type="button" id="share-toggle" class="share-toggle" aria-expanded="false" aria-controls="share">share</button>
+    <button type="button" class="profile" id="profile" disabled title="profile (to come)" aria-label="profile (to come)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></button>
+    </div>
+  </header>
+
+  <!-- share, as Key hero's (js/game/share.js): the page, and the
+       round just played as squares, the letter kept back -->
+  <section id="share" class="share-menu" hidden aria-label="share">
+    <span class="frame-label">share</span>
+    <button type="button" class="close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+    <div class="pop-body">
+      <div class="rows">
+        <button type="button" data-do="copy-link" title="a link to nibble"><span>copy link</span><span class="peek"></span></button>
+        <button type="button" data-do="copy-result" title="the round just played, as squares (not the letter)"><span>copy result</span><span class="peek"></span></button>
+      </div>
+      <div class="rows">
+        <button type="button" data-do="share"><span>share…</span></button>
+      </div>
+      <p class="share-note" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <main>
+    <div class="stage">
+      <!--
+        thirteen units of time, the longest a letter takes (J, Q and Y:
+        a dit and three dahs, or the like, with a unit between each);
+        a row a guess, what it reads as at its end
+
+           ▮ ▮▮▮ ▮▮▮                 W     green: sound here too
+           ▮ ▮                       I     yellow: silent here
+           ▮▮▮ ▮ ▮▮▮ ▮▮▮             Y     empty: never told
+      -->
+      <div class="board" id="board" role="grid" aria-label="the guesses"></div>
+      <p class="say" id="say" aria-live="polite"></p>
+    </div>
+
+    <section class="result" id="card" role="dialog" hidden aria-labelledby="c-title">
+      <span class="frame-label" id="c-title">RESULTS</span>
+      <button type="button" class="close" id="card-close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <div class="pop-body">
+        <p class="percent"><b id="c-letter"></b> <span id="c-how"></span></p>
+        <p class="answer" id="c-marks" title="tap to hear it again"></p>
+        <dl>
+          <div><dt>streak</dt><dd id="c-streak"></dd></div>
+          <div><dt>best streak</dt><dd id="c-best"></dd></div>
+          <div><dt>found</dt><dd id="c-found"></dd></div>
+        </dl>
+        <button type="button" id="again">next letter</button>
+        <span class="hint">or enter</span>
+      </div>
+    </section>
+
+    <!-- the row's own keys: take back the last mark, and guess -->
+    <div class="row-keys">
+      <button type="button" id="back" title="take back the last mark: backspace">⌫ back</button>
+      <button type="button" id="guess" title="guess: enter">guess ⏎</button>
+    </div>
+    <!-- two keys, as Key hero's: a dit puts down a unit, a dah three -->
+    <section class="keybox" aria-label="the keys">
+      <button type="button" class="key" data-lane="." aria-label="dit"><span class="mark">●</span><kbd>[</kbd></button>
+      <button type="button" class="key" data-lane="-" aria-label="dah"><span class="mark">▬</span><kbd>]</kbd></button>
+    </section>
+  </main>
+
+  <script type="module" src="/js/nibble/main.js"></script>
+</body>
+</html>

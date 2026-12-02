@@ -1,0 +1,33 @@
+/*
+ * The app page (/app/): a prose page (prose.css), with a table of
+ * every device and the install steps, browser by browser.
+ *
+ *   device          how                          now
+ *   ──────────────  ───────────────────────────  ─────────
+ *   computer        the web app, from Chrome …    here      ← paper
+ *   watch           Garmin, Wear OS …             planned   ← graphite
+ */
+
+.devices { width: 100%; max-width: 62ch; border-collapse: collapse; font-size: 0.92rem; }
+.devices th, .devices td { text-align: left; vertical-align: top; padding: 0.45rem 0.75rem 0.45rem 0; border-bottom: 1px dashed var(--wire); }
+.devices thead th { color: var(--graphite); font-weight: 400; border-bottom-style: solid; }
+.devices tbody th { font-weight: 400; color: var(--paper); white-space: nowrap; }
+.devices td:last-child { color: var(--graphite); }
+.devices td.here { color: var(--paper); }
+@media (max-width: 559.98px) {
+  /* a phone: each device a block, its how and now under its name */
+  .devices thead { display: none; }
+  .devices tr { display: block; padding: 0.5rem 0; border-bottom: 1px dashed var(--wire); }
+  .devices th, .devices td { display: block; border: 0; padding: 0.1rem 0; }
+  .devices tbody th { white-space: normal; }
+}
+
+/* the steps for the browser this is, marked brass at the left */
+.how > div { padding-left: 0.9rem; border-left: 2px solid transparent; }
+.how > div.yours { border-left-color: var(--brass); }
+.how > div.yours dt::after { content: "  ← this browser"; color: var(--brass); }
+.this-browser button { margin-left: 0.5ch; }
+.this-browser[hidden] { display: none; }
+
+/* a store: one line each, a link when it's live, words when not */
+.stores { list-style: none; }

@@ -427,7 +427,7 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
     }
     try {
       ctx = new AudioContext();
-      await ctx.audioWorklet.addModule("/js/station/rx-worklet.js");
+      await ctx.audioWorklet.addModule("/js/shared/rx-worklet.js");
       await ctx.resume();
       begin();
       sounded = true;

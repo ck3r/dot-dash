@@ -40,6 +40,28 @@
         <li><h1 data-crumb="top"><span class="crumb-name">KEY DASH</span><span class="visually-hidden">: a Morse code game, a runner</span></h1></li>
       </ol>
     </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
     <div class="top-right">
     <button type="button" id="share-toggle" class="share-toggle" aria-expanded="false" aria-controls="share">share</button>
     <button type="button" class="profile" id="profile" disabled title="profile (to come)" aria-label="profile (to come)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></button>
@@ -83,7 +105,7 @@
       <!-- tapped, the station's keyboard comes up in the keys' place, to
            type a text of your own (js/game/typing.js) -->
       <p class="word" id="word" title="type your own text"></p>
-      <p class="tip" id="tip" aria-live="polite">a key to run · <b>●</b> jumps a dot · <b>▬</b> held ducks a dash · let go as a dash ends for the <b class="b">brass crumbs</b></p>
+      <p class="tip" id="tip" aria-live="polite">a key to run · <b>●</b> jumps a dot · <b>▬</b> held ducks a dash · let go as a dash ends for the <b class="b">brass crumbs</b>: a crumb missed is a strike</p>
       <svg class="run" id="run" viewBox="0 0 420 200" aria-hidden="true">
         <line class="ground" x1="0" y1="170" x2="420" y2="170"/>
         <g class="letters"></g>
@@ -162,6 +184,22 @@
       <button type="button" class="close">close</button>
     </section>
   </main>
+
+  <!-- what the page is, in words, for whoever reads it without running
+       it (a search engine, an AI answer, a reader with no script) and
+       for a screen reader: the instrument above shows it rather than
+       says it. Out of sight while the script runs; shown, under the
+       page, when it doesn't (base.css .page-about) -->
+  <section class="page-about" aria-labelledby="page-about-title">
+    <h2 id="page-about-title">Key dash, a Morse code game</h2>
+    <p>A runner game for learning Morse code. The obstacles coming at the runner are the dots and dashes of a word, a mark at a time: jump a dot, duck a dash, and the letters they spell show over the run.</p>
+    <ul>
+      <li><strong>How to play:</strong> the dit key (<kbd>[</kbd>, or the left one on screen) jumps; the dah key (<kbd>]</kbd>, or the right) held ducks. Let go just as a dash ends for a brass crumb; three in a row and it all goes bronze. Three hits and the run is over.</li>
+      <li><strong>Your own speed:</strong> it starts slow, at 5 words per minute; set it faster, with Farnsworth spacing, or let it ramp up after every clean word.</li>
+      <li><strong>Your own text:</strong> pick one, or type your own and share it as a link.</li>
+    </ul>
+    <p>Free, in the browser, nothing to install. Every letter's code is in <a href="/ref/">the reference</a>; the other game is <a href="/hero/">Key hero</a>, and <a href="/">the station</a> keys and plays any message.</p>
+  </section>
 
   <!-- a short note, as the station's (shared/dom.js toast): a link's settings, keep -->
   <p id="toast" class="toast" aria-live="polite" hidden></p>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1c1916">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>key cross · dot-da.sh</title>
+  <link rel="canonical" href="https://dot-da.sh/cross/">
+  <meta name="description" content="Key cross, a crossword in Morse: a clue for a word, the word down the page a letter to a row, and each row keyed with its letter's marks, from memory.">
+  <meta name="title" content="key cross · dot-da.sh">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dot-da.sh/cross/">
+  <meta property="og:title" content="key cross · dot-da.sh">
+  <meta property="og:description" content="A crossword in Morse: a word down the page, each letter's marks a row, keyed from memory.">
+  <meta property="og:image" content="https://dot-da.sh/preview.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://dot-da.sh/cross/">
+  <meta property="twitter:title" content="key cross · dot-da.sh">
+  <meta property="twitter:description" content="A crossword in Morse: a word down the page, each letter's marks a row, keyed from memory.">
+  <meta property="twitter:image" content="https://dot-da.sh/preview.png">
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+  <!-- Key hero's page furniture (its top, card, share menu and keys),
+       and the grid over it -->
+  <link rel="stylesheet" href="/css/hero.css">
+  <link rel="stylesheet" href="/css/cross.css">
+  <script type="module" src="/js/shared/nav.js"></script>
+</head>
+
+<body class="hero cross signal" data-state="playing">
+  <header class="top hero-top">
+    <nav class="crumbs" aria-label="where you are">
+      <ol>
+        <li><a href="/" class="home">dot-da.sh</a></li>
+        <li><h1 data-crumb="top"><span class="crumb-name">KEY CROSS</span><span class="visually-hidden">: a crossword in Morse</span></h1></li>
+      </ol>
+    </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
+    <div class="top-right">
+    <button type="button" id="share-toggle" class="share-toggle" aria-expanded="false" aria-controls="share">share</button>
+    <button type="button" class="profile" id="profile" disabled title="profile (to come)" aria-label="profile (to come)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></button>
+    </div>
+  </header>
+
+  <!-- share, as Key hero's (js/game/share.js): the page, and how the
+       puzzle went, the word kept back -->
+  <section id="share" class="share-menu" hidden aria-label="share">
+    <span class="frame-label">share</span>
+    <button type="button" class="close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+    <div class="pop-body">
+      <div class="rows">
+        <button type="button" data-do="copy-link" title="a link to key cross"><span>copy link</span><span class="peek"></span></button>
+        <button type="button" data-do="copy-result" title="how the puzzle went (not the word)"><span>copy result</span><span class="peek"></span></button>
+      </div>
+      <div class="rows">
+        <button type="button" data-do="share"><span>share…</span></button>
+      </div>
+      <p class="share-note" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <main>
+    <div class="stage">
+      <!--
+        the clue; the word down the page, a letter to a row, each row
+        as long as its letter's code; a row's hints on asking (?)
+
+          today's  what a ham talks on
+            ● ▬ ●      R
+            ● ▬               1 dah   ?
+            □ □ □                     ?
+      -->
+      <p class="clue-line"><span class="which" id="which"></span> <b class="clue" id="clue"></b></p>
+      <div class="grid" id="grid" aria-label="the word, a letter to a row"></div>
+      <p class="say" id="say" aria-live="polite">a row is a letter's marks: key them · <b>?</b> a hint · <b>enter</b> checks</p>
+    </div>
+
+    <section class="result" id="card" role="dialog" hidden aria-labelledby="c-title">
+      <span class="frame-label" id="c-title">RESULTS</span>
+      <button type="button" class="close" id="card-close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <div class="pop-body">
+        <p class="percent"><b id="c-word"></b> <span id="c-clue"></span></p>
+        <dl>
+          <div><dt>checks</dt><dd id="c-checks"></dd></div>
+          <div><dt>hints</dt><dd id="c-hints"></dd></div>
+          <div><dt>solved</dt><dd id="c-solved"></dd></div>
+        </dl>
+        <button type="button" id="again">next puzzle</button>
+        <span class="hint">or enter</span>
+      </div>
+    </section>
+
+    <!-- the grid's own keys: take back the last mark, and check -->
+    <div class="row-keys">
+      <button type="button" id="back" title="take back the last mark: backspace">⌫ back</button>
+      <button type="button" id="check" title="check every row: enter">check ⏎</button>
+    </div>
+    <!-- two keys, as Key hero's: a mark into the row -->
+    <section class="keybox" aria-label="the keys">
+      <button type="button" class="key" data-lane="." aria-label="dit"><span class="mark">●</span><kbd>[</kbd></button>
+      <button type="button" class="key" data-lane="-" aria-label="dah"><span class="mark">▬</span><kbd>]</kbd></button>
+    </section>
+  </main>
+
+  <script type="module" src="/js/cross/main.js"></script>
+</body>
+</html>

@@ -130,6 +130,53 @@ a {
   white-space: nowrap;
 }
 
+/* A page that's all instrument (the station, the games) says what it
+   is in words too, in a section after its <main>: for a search engine,
+   an AI answer, a screen reader. While the script runs the instrument
+   speaks for itself, so the words are out of sight (still read, as
+   .visually-hidden); with no script the instrument is an empty shell,
+   so they're shown just under it. The instrument keeps its one screen
+   as laid out (the body's height is what its parts share out), and the
+   words hang below that, the page scrolling down to them.
+
+     ┌──────────────┐
+     │  the station │   one screen, as ever
+     └──────────────┘
+       about it        ← no script only
+*/
+.page-about {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (scripting: none) {
+  body:has(> .page-about) { overflow: visible; }
+  .page-about {
+    top: 100dvh;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: auto;
+    max-width: 72ch;
+    margin: 0 auto;
+    padding: 2rem 1rem 3rem;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    color: var(--graphite);
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .page-about h2 { margin: 0 0 0.6rem; font-size: 1rem; font-weight: 400; color: var(--paper); }
+  .page-about ul { padding-left: 1.2rem; }
+  .page-about li { margin: 0.4rem 0; }
+  .page-about strong { font-weight: 400; color: var(--paper); }
+  .page-about a { color: var(--paper); }
+}
+
 
 /* ============================================================
  * HEADER
@@ -2260,6 +2307,88 @@ body:not(.signal) :is(.morse-code, .card) .stroked .fill circle { fill: var(--pa
 }
 
 .profile-look .check { cursor: pointer; }
+
+/* marks: how dits and dahs are drawn (js/shared/profile.js), a sample
+   beside the heading in the look chosen, the four menus two by two
+
+     marks                ▬▪▬  ▪▬▪
+     style blocks ▾     draw solid ▾
+     dits  square ▾     dahs wedge ▾                                */
+.profile-marks { margin-top: 0.9rem; }
+.profile-marks .profile-since { display: flex; justify-content: space-between; }
+.marks-sample { color: var(--paper); white-space: pre; letter-spacing: 0; }
+.signal .marks-sample .dot  { color: var(--dot); }
+.signal .marks-sample .dash { color: var(--dash); }
+.marks-picks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 2ch;
+  margin-top: 0.4rem;
+  color: var(--graphite);
+  font-size: var(--fs-xs);
+}
+.marks-picks .pick { display: flex; align-items: baseline; justify-content: space-between; }
+.marks-picks select { min-width: 0; }
+@media (hover: hover) { .marks-picks select:hover { color: var(--brass); border-bottom-color: var(--brass); } }
+.marks-picks select:focus-visible { outline: 1px dashed var(--brass); outline-offset: 2px; }
+/* typed: the shapes wait, greyed (still there to choose: one picks
+   draw solid too) */
+:root[data-marks="typed"] .marks-picks .pick:is(:nth-child(1), :nth-child(3), :nth-child(4)) select { color: var(--graphite); }
+
+/*
+ * The marks look (js/core/marks.js, chosen in the profile, set on the
+ * root as data-marks, data-dits, data-dahs). A mark's character stays
+ * in its cell, unpainted (copied, read aloud, laid out as ever), and
+ * its shape is drawn over it, centred, in the mark's own colour:
+ *
+ *    .  -  .        ▪ ▬ ▪       each in its 1ch cell, so nothing on
+ *   ┌─┐┌─┐┌─┐      ┌─┐┌─┐┌─┐    the line moves when the look changes,
+ *   │.││-││.│  →   │▪││▬││▪│    and the letter under its 2nd mark
+ *   └─┘└─┘└─┘      └─┘└─┘└─┘    stays under it
+ *
+ * In a cell a dah can't be three dits long, so it's as wide as the
+ * cell lets it (and long, the whole cell: touching its neighbours).
+ * currentColor throughout, so what hides a mark's colour (the eye's
+ * bars, color: transparent) hides its shape too.
+ *
+ * Where: the tape's lines and the profile's sample. More places join
+ * the list (docs/backlog.md, "Marks everywhere").
+ */
+:root:is([data-marks="solid"], [data-marks="outline"]) :is(.line .m, .marks-sample) > :is(.dot, .dash) {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+  --t: 0.24em;           /* a mark's thickness; a dit's side */
+  --w: var(--t);
+  --h: var(--t);
+  --r: 0;
+  --y: 0em;              /* up from the middle (bottom: down) */
+}
+:root:is([data-marks="solid"], [data-marks="outline"]) :is(.line .m, .marks-sample) > :is(.dot, .dash)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(50% - var(--y));
+  width: var(--w);
+  height: var(--h);
+  translate: -50% -50%;
+  border-radius: var(--r);
+  background: currentColor;
+  pointer-events: none;
+}
+:root[data-marks="outline"] :is(.line .m, .marks-sample) > :is(.dot, .dash)::before {
+  background: none;
+  box-shadow: inset 0 0 0 max(1px, 0.05em) currentColor;
+}
+:root[data-dits="squircle"] :is(.line .m, .marks-sample) > .dot { --r: 30%; }
+:root[data-dits="circle"]   :is(.line .m, .marks-sample) > .dot { --r: 50%; }
+:root[data-dits="bottom"]   :is(.line .m, .marks-sample) > .dot { --w: 0.18em; --h: 0.18em; --y: -0.2em; }   /* low, as a full stop */
+:root[data-dahs] :is(.line .m, .marks-sample) > .dash { --w: 0.85ch; }
+:root[data-dahs="squircle"] :is(.line .m, .marks-sample) > .dash { --r: 0.1em; }
+:root[data-dahs="rounded"]  :is(.line .m, .marks-sample) > .dash { --r: 1em; }
+:root[data-dahs="chunky"]   :is(.line .m, .marks-sample) > .dash { --h: 0.42em; }
+:root[data-dahs="long"]     :is(.line .m, .marks-sample) > .dash { --w: 1ch; }
+:root[data-dahs="squat"]    :is(.line .m, .marks-sample) > .dash { --w: 0.55ch; --h: 0.36em; }
+:root[data-dahs="skinny"]   :is(.line .m, .marks-sample) > .dash { --h: 0.11em; }
 
 /* wear: dit and dah side by side, as on the pad, each its key's
    shape, worn in brass, its mark and name in the middle as the pad

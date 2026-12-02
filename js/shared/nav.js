@@ -27,8 +27,12 @@
  * The page writes its crumbs as plain links (and its heading as an
  * h1), so they work with no script.
  *
- * The site's own list, in the owner's order: the station, its manual
- * and the reference; the games (not a folder: they sit beside the
+ * The site's own list is js/core/site-pages.js, written into every
+ * page's bar as plain links (#site-pages, hidden; npm run nav), so a
+ * search engine or a reader with no script finds every page from any
+ * page; the menu opens the page's own list (that one, where a page
+ * hasn't got it). In the owner's order: the station, its manual,
+ * print and the reference; the games (not a folder: they sit beside the
  * station, at /dash/ and /hero/); the other ways in (the app, the
  * extension, the bookmarklet; not shown in the app); and last the
  * notes and privacy.
@@ -38,6 +42,7 @@
  *
  *   STATION
  *   MANUAL
+ *   PRINT                     Morse laid out to keep (docs/print.md)
  *   REF                 ›
  *   ───────
  *   KEY DASH
@@ -65,25 +70,19 @@
 import { GROUPS } from "./nav-tables.js";
 import { siteOrigin, inApp } from "../core/where.js";
 import { mountProfile } from "./profile.js";
+import { siteRows, REF } from "../core/site-pages.js";
 
-/* the games, by name, beside the station (not a folder: no page, no crumb) */
-const PRACTICE = [["/dash/", "KEY DASH"], ["/hero/", "KEY HERO"]];
-
-/* the ways in besides this one: in the app, it's already the one.
-   APP is the manual's part on it (marked "aside": the manual's page,
-   but not where you are on it) */
-const ELSEWHERE = [["/manual/#app", "APP", "aside"], ["/extension/", "EXTENSION"], ["/bookmarklet/", "BOOKMARKLET"]];
-
-/* the site's top level, in order of use (above) */
-const TOP = () => [["/", "STATION"], ["/manual/", "MANUAL"], ["/ref/", "REF"], null,
-  ...PRACTICE, null,
-  ...(inApp() ? [] : [...ELSEWHERE, null]),
-  ["/design/", "DESIGN NOTES"], ["/privacy/", "PRIVACY"]];
-
-/* the reference: its six tables in its own order, a rule, then the pages that gather */
-const REF = [["alphabet", "ALPHABET"], ["numbers", "NUMBERS"], ["symbols", "SYMBOLS"], ["prosigns", "PROSIGNS"],
-  ["q-codes", "Q CODES"], ["abbreviations", "ABBREVIATIONS"], null,
-  ["chart", "CHART"], ["tree", "TREE"], ["phrases", "PHRASES"], ["how-it-works", "HOW IT WORKS"]].map(r => r && [`/ref/${r[0]}/`, r[1]]);
+/* the site's top level: the page's own list, as written into its bar
+   (its rules too; in the app, without what's marked web: the other
+   ways in, the app being one), or site-pages.js's where it hasn't one */
+function TOP() {
+  const ul = document.getElementById("site-pages");
+  if (!ul) return siteRows(inApp());
+  return [...ul.children].filter(li => !(inApp() && li.hasAttribute("data-web"))).map(li => {
+    const a = li.querySelector(":scope > a");
+    return a ? [a.getAttribute("href"), a.textContent, a.hasAttribute("data-aside") ? "aside" : undefined] : null;
+  });
+}
 
 /* a page with pages under it, and which: REF its tables, a table its members */
 const UNDER = { "/ref/": REF, ...Object.fromEntries(Object.entries(GROUPS).map(([slug, rows]) => [`/ref/${slug}/`, rows])) };

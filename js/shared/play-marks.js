@@ -13,6 +13,8 @@
  *
  *   playMarks(code, { lights, end })   lights: one element per mark;
  *                                      end: called once it's done (or cut off)
+ *   playMarks(code, { wpm })           a game's own speed, not the station's
+ *                                      (returns how long it sounds, in ms)
  *
  * A phrase too: a space is the gap between letters (three units), a
  * slash between words (seven), as written: ".. / .-.. ---".
@@ -49,11 +51,11 @@ function stop() {
   now = null;
 }
 
-export function playMarks(code, { lights = [], end } = {}) {
+export function playMarks(code, { lights = [], end, wpm = null } = {}) {
   ctx ??= new (window.AudioContext || window.webkitAudioContext)();
   ctx.resume?.();
   stop();
-  const unit = 1.2 / setting("opt-wpm");               // seconds (PARIS)
+  const unit = 1.2 / (wpm ?? setting("opt-wpm"));               // seconds (PARIS)
   const volume = setting("opt-vol") / 100;
   const osc = ctx.createOscillator(), gain = ctx.createGain();
   osc.frequency.value = setting("opt-hz");
@@ -80,4 +82,5 @@ export function playMarks(code, { lights = [], end } = {}) {
   osc.stop(t0 + at * unit + 0.1);
   now = { osc, gain, timers, lights, end };
   osc.onended = () => { if (now?.osc === osc) { now = null; end?.(); } };
+  return (at - 1) * unit * 1000;     // the last mark's end, less its trailing unit
 }

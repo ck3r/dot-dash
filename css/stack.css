@@ -1,0 +1,154 @@
+/*
+ * Key stack (/stack, js/stack/main.js). The page is Key hero's
+ * (hero.css: its top, settings down the right, card, share menu and
+ * keys), with the body .hero.stack; this is the tower, where Key hero
+ * has its road.
+ *
+ *   ┌───────────────────────────┐
+ *   │ dot-da.sh / KEY STACK share│
+ *   │        HELLO WORLD        │   the text
+ *   │          press        ⚙   │   what to do now
+ *   │     ◇◇ ↘ ◇◇◇◇         12  │   the tile coming; the top, in brass
+ *   │   O    ◇◇◇◇◇◇◇◇           │   the tower, each letter named
+ *   │        ╲◇◇◇◇◇◇╱    pause  │
+ *   │ ┌──────────┐┌──────────┐  │
+ *   │ │  press   ││          │  │   the key to use now, ringed in
+ *   │ │    ●     ││    ▬     │  │   brass with its word on it
+ *   └───────────────────────────┘
+ */
+
+/* the tower in the middle of the screen, the settings down the right
+   beside it (the tower's square is narrower than the picture, so it
+   clears them) */
+.stack .stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.stack .word {
+  text-align: center;
+  letter-spacing: 0.4ch;
+  color: var(--graphite);
+  min-height: 1.3em;
+  font-size: 1.2rem;
+}
+/* the note, over the picture: half way between the stroke letter and
+   the tower's top (main.js places it) */
+.stack .tip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: min(100% - 1rem, 64ch);   /* two lines where there's room */
+  padding: 0.1rem 0.5rem;
+  text-align: center;
+  line-height: 1.45;
+  /* where it can't help sitting on the tower's far edge (a short screen), it stays readable */
+  background: color-mix(in srgb, var(--bakelite) 85%, transparent);
+  border-radius: 4px;
+  color: var(--graphite);
+  font-size: var(--fs-s);
+  z-index: 1;
+}
+.stack .tip span { white-space: nowrap; }
+.stack .tip .dot { color: var(--dot); }
+.stack .tip .dash { color: var(--dash); }
+
+.stack .run { width: 100%; height: auto; min-height: 0; flex: 1; display: block; overflow: hidden; }
+
+/*
+ * A slab: its top in its own colour, the two faces toward us darker,
+ * as if lit from above and behind. Each slab sets --c, its colour.
+ */
+.run :is(.layer, .tile, .slice, .plinth) { --c: var(--paper); }
+body.signal .run :is(.layer, .slice, .tile).dot { --c: var(--dot); }
+body.signal .run :is(.layer, .slice, .tile).dash { --c: var(--dash); }
+.run .face { fill: var(--c); }
+.run .side-x { fill: color-mix(in srgb, var(--c) 70%, #000); }
+.run .side-z { fill: color-mix(in srgb, var(--c) 48%, #000); }
+/* the plinth: the tower's ground, bakelite and wire */
+.run .plinth { --c: color-mix(in srgb, var(--wire) 70%, var(--bakelite)); }
+.run .plinth .face { stroke: var(--wire); stroke-width: 1; }
+/* square: a brass edge round its top */
+.run .layer.square .face { stroke: var(--brass); stroke-width: 1; }
+/* a space: a groove between the tiles, a dit high, set in from the
+   tower's edges and dark, so it can't read as part of the tile under
+   it; one between letters, two between words (a seam between the two) */
+.run .ghost .face { fill: var(--bakelite); }
+.run .ghost .side-x { fill: color-mix(in srgb, var(--wire) 55%, var(--bakelite)); }
+.run .ghost .side-z { fill: color-mix(in srgb, var(--wire) 30%, var(--bakelite)); }
+.run .ghost :is(.side-x, .side-z) { stroke: var(--graphite); stroke-width: 0.6; stroke-dasharray: 2 2; }
+
+/* the place to land: the top, outlined in brass; solid and lit when
+   it's the moment (a dit to press, a dah to let go) */
+.run .target { fill: none; stroke: var(--brass); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.run .target.now { fill: color-mix(in srgb, var(--brass) 30%, transparent); stroke-dasharray: none; stroke-width: 2.5; }
+
+/* the tile coming: a dah on its way, before its catch opens, only an
+   outline (not yet to be pressed); in its catch, pulsing; held, solid
+   with its top filling as it's held */
+.run .tile.coming .slab polygon { fill: none; stroke: var(--c); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.run .tile.catch .slab { animation: catch 0.35s ease-in-out infinite alternate; }
+@keyframes catch { from { opacity: 1; } to { opacity: 0.45; } }
+.run .tile.held .slab .face { fill: color-mix(in srgb, var(--c) 35%, var(--bakelite)); }
+.run .tile .meter { fill: var(--c); stroke: var(--paper); stroke-width: 1; }
+.run .tile.fell { opacity: 0.35; }
+@media (prefers-reduced-motion: reduce) { .run .tile.catch .slab { animation: none; } }
+
+/* on deck: the rest of the letter's tiles, ghosts in their colours,
+   waiting back along their ways till the one before is placed */
+.run .on-deck { --c: var(--paper); }
+body.signal .run .on-deck.dot { --c: var(--dot); }
+body.signal .run .on-deck.dash { --c: var(--dash); }
+.run .on-deck polygon { fill: color-mix(in srgb, var(--c) 14%, var(--bakelite)); stroke: var(--c); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.8; }
+
+/* its way in, along the top */
+.run .rail { stroke: var(--paper); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.6; }
+body.signal .run .rail.dot { stroke: var(--dot); }
+body.signal .run .rail.dash { stroke: var(--dash); }
+
+/* what to do, over the tower: grey while it's coming, brass at the moment */
+.run .cue { fill: var(--graphite); font: 700 15px var(--mono); letter-spacing: 0.06em; }
+.run .cue.now { fill: var(--brass); }
+
+/* the slice, falling away */
+.run .slice { opacity: 0.6; animation: fall 600ms ease-in forwards; }
+@keyframes fall { to { transform: translateY(80px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .run .slice { animation: none; opacity: 0; } }
+.run .name { fill: var(--graphite); font: 700 12px var(--mono); text-anchor: end; opacity: 0; }
+.run .name.landed { opacity: 1; }
+
+/* the letter being keyed, at the top left, as its stroke letter: the
+   strokes' three layers, as Key dash's rider (dash.css) */
+.stack .rider-slot { position: absolute; top: 2.4rem; left: 0.25rem; width: 5rem; height: 5rem; pointer-events: none; z-index: 1; }
+.stack .rider { position: absolute; inset: 0; display: grid; place-items: center; font: 700 3rem var(--mono); color: var(--graphite); }
+/* the next letter comes in once the last is on its way down */
+.stack .rider:not(.dropping) { animation: rider-in 220ms 260ms ease-out both; }
+@keyframes rider-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .stack .rider:not(.dropping) { animation: none; } }
+.stack .rider .stroked { width: 100%; height: 100%; overflow: visible; }
+.stack .rider path { fill: none; }
+.stack .rider .scaffold path { stroke: var(--graphite); stroke-width: 1.5; }
+.stack .rider .ink path { stroke: var(--paper); stroke-width: 1.5; }
+.stack .rider .grey path { stroke: var(--wire); }
+.stack .rider .fill :is(.dot, .dash) { stroke: var(--paper); }
+body.signal.stack .rider .fill .dot { stroke: var(--dot); }
+body.signal.stack .rider .fill .dash { stroke: var(--dash); }
+
+/* the key to use now: ringed in brass, its word on it; solid brass at the moment */
+.stack .key { position: relative; }
+.stack .key[data-cue]:not([data-cue=""]) { border-color: var(--brass); }
+.stack .key[data-cue]:not([data-cue=""])::after {
+  content: attr(data-cue);
+  position: absolute;
+  top: 0.6rem;
+  font-size: var(--fs-s);
+  color: var(--brass);
+}
+.stack .key.cue-now { box-shadow: 0 0 0 2px var(--brass) inset; }
+.stack .key.down[data-cue]::after { color: var(--bakelite); }
+
+.stack .result .why { color: var(--graphite); margin-top: 0.3rem; font-size: var(--fs-s); }

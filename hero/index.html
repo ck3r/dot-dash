@@ -40,6 +40,28 @@
         <li><h1 data-crumb="top"><span class="crumb-name">KEY HERO</span><span class="visually-hidden">: a Morse code game for the sending hand</span></h1></li>
       </ol>
     </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
     <!-- share where the station's is; and the profile, every page's
          (js/shared/profile.js, by the bar: color and invert are there) -->
     <div class="top-right">
@@ -201,6 +223,22 @@
       <button type="button" class="close">close</button>
     </section>
   </main>
+
+  <!-- what the page is, in words, for whoever reads it without running
+       it (a search engine, an AI answer, a reader with no script) and
+       for a screen reader: the instrument above shows it rather than
+       says it. Out of sight while the script runs; shown, under the
+       page, when it doesn't (base.css .page-about) -->
+  <section class="page-about" aria-labelledby="page-about-title">
+    <h2 id="page-about-title">Key hero, a Morse code game</h2>
+    <p>A rhythm game for learning to send Morse code. The message comes down a road as notes, dots in one lane and dashes in the other, each as long as it's to be held: key each one as it reaches the line. Two keys, dit and dah, and the timing is yours to learn.</p>
+    <ul>
+      <li><strong>How to play:</strong> <kbd>[</kbd> is dit and <kbd>]</kbd> is dah, or tap the two keys on screen; the mouse's buttons or a pair of paddles on the Ctrl keys work too. Hold each as long as its note. Three strikes and the run is over.</li>
+      <li><strong>Your own speed:</strong> set it in words per minute, with Farnsworth spacing to start slow, or let it ramp up a word at a time.</li>
+      <li><strong>Your own text:</strong> pick one, or type a message of your own and share it as a link for someone else to play.</li>
+    </ul>
+    <p>Free, in the browser, nothing to install. Every letter's code is in <a href="/ref/">the reference</a>; the other game is <a href="/dash/">Key dash</a>, and <a href="/">the station</a> keys and plays any message.</p>
+  </section>
 
   <!-- a short note, as the station's (shared/dom.js toast): a link's settings, keep -->
   <p id="toast" class="toast" aria-live="polite" hidden></p>

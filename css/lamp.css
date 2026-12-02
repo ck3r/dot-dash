@@ -1,0 +1,147 @@
+/*
+ * ============================================================
+ * THE LAMP — dot-da.sh/lamp
+ * ============================================================
+ *
+ * One lamp, as big as the page lets it be: true black between marks
+ * (an OLED screen switches its pixels off), lit the dark theme's
+ * paper whatever the theme, as the station's signal lamp is
+ * (station.css .lamp). Full screen, it's all there is.
+ *
+ *   ready       black, the intro and listen over it
+ *   listening   black ↔ paper; what it heard, faint; the status
+ *   .small      to start (Morse flashes faster than 3 a second): a
+ *               round lamp in the middle, the rest black, until
+ *               "whole screen anyway"
+ */
+
+.lamp-page {
+  --lamp-off: #000;
+  --lamp-on: #e9e3d5;
+  --lit: color-mix(in srgb, var(--lamp-on) 85%, var(--lamp-off));   /* just under full: the screen's brightness does the rest */
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+
+.lamp-page main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.field-frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+}
+
+.field {
+  position: relative;
+  flex: 1;
+  min-height: 18rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1.25rem 3rem;
+  background: var(--lamp-off);
+  color: color-mix(in srgb, var(--lamp-on) 16%, var(--lamp-off));    /* the ghost, barely there */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* listening: a tap goes full screen */
+[data-state="listening"] .field { cursor: pointer; }
+
+.field.on:not(.small) {
+  background: var(--lit);
+  color: color-mix(in srgb, var(--lamp-off) 14%, var(--lit));
+}
+
+/* small: a round lamp in the middle, the rest black */
+.field.small::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(30vmin, 10rem);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid #2a2723;
+  border-radius: 50%;
+  background: var(--lamp-off);
+}
+.field.small.on::before { background: var(--lit); }
+
+.field:fullscreen { padding: 2rem; }
+
+/* the intro: graphite on the black, readable (it's not a ghost) */
+.intro {
+  max-width: 34rem;
+  color: #a39c90;
+  font-size: var(--fs-s, 0.9rem);
+  line-height: 1.55;
+}
+.intro p { margin: 0 0 0.9rem; }
+.intro .what { color: var(--lamp-on); }
+.intro .warn { color: #a39c90; }
+.intro button { margin-top: 0.4rem; color: var(--lamp-on); border-color: var(--lamp-on); }
+.intro .note { min-height: 1.5em; margin-top: 0.8rem; }
+
+@media (hover: hover) {
+  .field button:hover { background: var(--lamp-on); color: var(--lamp-off); }
+}
+
+[data-state="listening"] .intro { display: none; }
+[data-state="ready"] .heard,
+[data-state="ready"] .status { display: none; }
+
+/* what it heard: the last few letters, faint, as the station's ghost */
+.heard {
+  position: relative;            /* over a small lamp's circle */
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(1.4rem, 7vw, 3rem);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+  white-space: pre;
+  overflow: hidden;
+}
+.field.small .heard { margin-top: calc(min(30vmin, 10rem) + 2rem); font-size: clamp(1rem, 4vw, 1.6rem); }
+
+.fast {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  right: 1rem;
+  text-align: center;
+  color: #a39c90;
+  font-size: var(--fs-xs, 0.8rem);
+}
+.fast p { margin: 0 0 0.5rem; }
+.fast button { color: var(--lamp-on); border-color: var(--lamp-on); font-size: inherit; }
+.fast[hidden] { display: none; }
+
+.status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.75rem;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5ch;
+  font-size: var(--fs-xs, 0.8rem);
+}
+.status button {
+  padding: 0.1rem 0.6rem;
+  font-size: inherit;
+  color: inherit;
+  border-color: currentColor;
+}

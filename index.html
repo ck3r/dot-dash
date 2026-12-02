@@ -124,6 +124,28 @@
         <li><h1 data-crumb="top"><span class="crumb-name">STATION</span><span class="visually-hidden">: a Morse code station and translator</span></h1></li>
       </ol>
     </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
 
     <!-- what to do with the message; at the far right, the profile -->
     <div class="top-right">
@@ -277,6 +299,23 @@
     </section>
 
   </main>
+
+  <!-- what the page is, in words, for whoever reads it without running
+       it (a search engine, an AI answer, a reader with no script) and
+       for a screen reader: the instrument above shows it rather than
+       says it. Out of sight while the script runs; shown, under the
+       page, when it doesn't (base.css .page-about) -->
+  <section class="page-about" aria-labelledby="page-about-title">
+    <h2 id="page-about-title">dot-da.sh, a Morse code station</h2>
+    <p>A Morse code translator and practice station in the browser. Type text and see it as dots and dashes, a letter at a time, and hear it; or key Morse yourself and read it back as text, with the Morse tree showing where each mark takes you.</p>
+    <ul>
+      <li><strong>Text to Morse:</strong> type or paste anything, and its code appears over each letter. Play it as a tone, the clack of a telegraph sounder or the marks spoken, at your speed in words per minute, with Farnsworth spacing for learning.</li>
+      <li><strong>Morse to text:</strong> tap the dit and dah keys, or key on a computer's keyboard, as a straight key, a bug or iambic paddles. Keyed with timing, the bar shows each press against your speed.</li>
+      <li><strong>Receive:</strong> let it listen through the microphone or to a recording, or watch a blinking light through the camera, and it writes what it reads. What it hears and sees stays on your device.</li>
+      <li><strong>Share:</strong> every message is a link that opens with it ready to play. Save it as a sound (.wav), a moving picture (.gif), text or a script for the terminal.</li>
+    </ul>
+    <p>Free, no account, nothing to install; it works offline once visited, and <a href="/app/">installs as an app</a>. Learn the code in <a href="/ref/">the reference</a>, practise with <a href="/hero/">Key hero</a> and <a href="/dash/">Key dash</a>, make <a href="/print/">Morse code art</a>, or read <a href="/manual/">the manual</a>.</p>
+  </section>
 
 
 

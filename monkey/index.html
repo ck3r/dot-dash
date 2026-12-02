@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1c1916">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>monkey · dot-da.sh</title>
+  <link rel="canonical" href="https://dot-da.sh/monkey/">
+  <meta name="description" content="monKey, a Morse code game for the ear: a letter sounds at full speed, and you answer with the letter before the next one comes. No dots and dashes to count, only the sound.">
+  <meta name="title" content="monkey · dot-da.sh">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dot-da.sh/monkey/">
+  <meta property="og:title" content="monkey · dot-da.sh">
+  <meta property="og:description" content="A Morse code game for the ear: hear a letter, type it before the next one comes.">
+  <meta property="og:image" content="https://dot-da.sh/preview.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://dot-da.sh/monkey/">
+  <meta property="twitter:title" content="monkey · dot-da.sh">
+  <meta property="twitter:description" content="A Morse code game for the ear: hear a letter, type it before the next one comes.">
+  <meta property="twitter:image" content="https://dot-da.sh/preview.png">
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+  <!-- Key hero's page furniture (its top, settings, card, share menu),
+       and the ear over it -->
+  <link rel="stylesheet" href="/css/hero.css">
+  <link rel="stylesheet" href="/css/monkey.css">
+  <script type="module" src="/js/shared/nav.js"></script>
+</head>
+
+<body class="hero monkey signal" data-state="ready">
+  <header class="top hero-top">
+    <nav class="crumbs" aria-label="where you are">
+      <ol>
+        <li><a href="/" class="home">dot-da.sh</a></li>
+        <li><h1 data-crumb="top"><span class="crumb-name">MONKEY</span><span class="visually-hidden">: a Morse code game for the ear</span></h1></li>
+      </ol>
+    </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
+    <div class="top-right">
+    <button type="button" id="share-toggle" class="share-toggle" aria-expanded="false" aria-controls="share">share</button>
+    <button type="button" class="profile" id="profile" disabled title="profile (to come)" aria-label="profile (to come)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></button>
+    </div>
+  </header>
+
+  <!-- share, as Key hero's (js/game/share.js): the page at this speed,
+       and the run just played -->
+  <section id="share" class="share-menu" hidden aria-label="share">
+    <span class="frame-label">share</span>
+    <button type="button" class="close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+    <div class="pop-body">
+      <div class="rows">
+        <button type="button" data-do="copy-link" title="a link that opens monKey at this speed"><span>copy link</span><span class="peek"></span></button>
+        <button type="button" data-do="copy-result" title="the run just played, in a line, with the link"><span>copy result</span><span class="peek"></span></button>
+      </div>
+      <div class="rows">
+        <button type="button" data-do="share"><span>share…</span></button>
+      </div>
+      <p class="share-note" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <main>
+    <div class="stage">
+      <!--
+        the ear: nothing to see while a letter sounds (no dots and
+        dashes to count), then the time to answer, running out; the
+        letters heard so far along the bottom, the missed in red
+
+                      ◉            sounding
+                  ━━━━━━━━──       the time to answer
+            K M R S K U  r  A      heard; r missed (it was R)
+      -->
+      <div class="ear" id="ear" aria-hidden="true"><i></i></div>
+      <div class="clock" id="clock" aria-hidden="true"><i></i></div>
+      <p class="tip" id="tip" aria-live="polite">a letter sounds: type it before the next one comes · <b>any key</b> to start</p>
+      <p class="heard" id="heard" aria-label="letters heard" aria-live="off"></p>
+
+      <button type="button" id="gear" class="corner-gear" aria-expanded="false" aria-controls="tray" aria-label="settings" title="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l2 2M16.6 16.6l2 2M18.6 5.4l-2 2M7.4 16.6l-2 2"/></svg>
+      </button>
+
+      <!-- down the right, as Key hero's: the count, the strikes, restart, pause -->
+      <aside class="settings" aria-label="the run">
+        <p class="score" id="score" title="letters heard right">0</p>
+        <p id="strikes" role="img" aria-label="0 of 3 strikes"><i></i><i></i><i></i></p>
+        <button type="button" id="restart" disabled title="start over: r">restart</button>
+        <button type="button" id="pause" disabled title="pause, and go on: esc or the space bar">pause</button>
+      </aside>
+    </div>
+
+    <section class="result" id="card" role="dialog" hidden aria-labelledby="c-title">
+      <span class="frame-label" id="c-title">RESULTS</span>
+      <button type="button" class="close" id="card-close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <div class="pop-body">
+        <p class="percent"><b id="c-count"></b> <span id="c-best"></span></p>
+        <dl>
+          <div><dt>longest run</dt><dd id="c-streak"></dd></div>
+          <div><dt>speed</dt><dd id="c-speed"></dd></div>
+          <div><dt>misheard</dt><dd id="c-mixed"></dd></div>
+        </dl>
+        <button type="button" id="again">again</button>
+        <span class="hint">or enter</span>
+      </div>
+    </section>
+
+    <!-- the answers: the set's letters, in order, where the keys are -->
+    <section class="keybox answers" id="answers" aria-label="the letters"></section>
+    <!-- the settings, in the answers' place while they're open, as Key hero's -->
+    <div class="tray-slot" id="tray" role="group" aria-label="settings" hidden>
+      <label class="pick">letters <select id="set"></select></label>
+      <div class="flags">
+        <label class="check" title="every five heard right, the space between letters a little shorter, then the letters faster"><input type="checkbox" id="opt-ramp" checked><span>ramp</span></label>
+      </div>
+      <div class="group">
+        <div class="pair">
+          <label class="fader"><output for="opt-wpm">18</output>
+            <input type="range" id="opt-wpm" min="5" max="40" value="18"><span>wpm</span></label>
+          <label class="fader"><output for="opt-fwpm">6</output>
+            <span class="track"><input type="range" id="opt-fwpm" min="3" max="40" value="6"><i class="cap" aria-hidden="true"></i></span><span title="Farnsworth: the speed overall, the spaces between letters stretched to make it; the space is your time to answer">farns.</span></label>
+        </div>
+        <span class="group-name">speed</span>
+      </div>
+    </div>
+  </main>
+
+  <p id="toast" class="toast" aria-live="polite" hidden></p>
+
+  <script type="module" src="/js/monkey/main.js"></script>
+</body>
+</html>

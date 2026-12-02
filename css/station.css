@@ -3370,6 +3370,10 @@ a.switch { text-decoration: none; }
 }
 @keyframes waiting-in { to { opacity: 1; visibility: visible; } }
 .waiting.wait-demo { animation: none; opacity: 1; visibility: visible; }   /* wait.html: shown at once */
+/* with no script it stays (the station never comes), over the first
+   screen only: the words about the station hang below it, to scroll
+   to (base.css .page-about) */
+@media (scripting: none) { .waiting { position: absolute; bottom: auto; height: 100dvh; } }
 
 /* over the station, the skeleton takes body.tx's place: the same column */
 .waiting .aux-page {

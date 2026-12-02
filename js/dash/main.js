@@ -26,6 +26,10 @@
  * up, missed still ducked. Three in a row and it
  * all goes bronze, each mark worth two, until one's missed, a mark
  * is hit, or a hurdle is landed on (keyed, but early: not perfect).
+ * A crumb missed is a strike too, once a letter (and none in a hit's
+ * grace), and the letter isn't clean: the dah held down through O or
+ * M, one beam to the next, clears the beams but sends the dashes run
+ * together, and that's a miskey.
  *
  * A hit is a strike (Key hero's boxes, game/strikes.js), a letter
  * cleared clean heals a third, three whole ones and the run is over.
@@ -46,6 +50,12 @@
  * side: no hit, so no strike and no stumble (it was a dot, keyed);
  * but not clean either: the crumbs' run starts again, and its letter
  * heals nothing (a strike is for a miss; early is a lesser thing).
+ * Touching a hurdle never changes the jump itself: one clipped on the
+ * way up (a little late) still goes to its full height, and one only
+ * grazed coming down falls as it was falling (through it: the hurdle
+ * stays standing, dimmed a little). Only a runner come down
+ * onto its top (its middle over the hurdle, from above) stands on it,
+ * then falls off the far side as a jump falls.
  *
  * With ramp, a word cleared clean is a wpm faster to cruise at.
  *
@@ -100,10 +110,17 @@ const POINT = { y: GROUND - 24, r: 4 };
    it touches then costs nothing (and scores nothing), so one miss is
    one strike */
 const GRACE = 1500;
-/* a step: a jump come down too early lands on the hurdle, rides its
-   top, and drops off the far side in this long */
-const DROP = 160;
 const JUMP_H = 58;
+/*
+ * A letter's section, as Key hero's road has it: a dotted line a
+ * unit before its first mark and a unit after its last, so the run
+ * between one letter's end and the next one's start shows as the
+ * space it is.
+ *
+ *     ┊ ▮   ▔▔▔▔▔   ▮ ┊         ┊ ▮ ▮ ┊
+ *     ┊      K        ┊  space  ┊  I  ┊
+ */
+const SEP = { margin: 1, top: GROUND - 96 };
 
 /*
  * Room to learn in. The marks keep their lengths (a dash is three
@@ -138,9 +155,6 @@ function touches(sx, air) {
   const dy = Math.max(0, (GROUND - HURDLE.h) - cy, cy - GROUND);
   return across(sx) ** 2 + dy ** 2 < (R - 0.5) ** 2;    // (half a pixel: a graze isn't a touch)
 }
-/* resting on a hurdle: on its top while it's under the middle, then
-   rolling off its far corner, the circle's bottom this high */
-const restOn = sx => HURDLE.h - R + Math.sqrt(Math.max(0, R * R - across(sx) ** 2));
 const LETTER = 54;            // a stroke letter's size, riding over the run
 const CARD_HOLD = 900;        // ms the card stays before a key sends it away
 const NS = "http://www.w3.org/2000/svg";
@@ -183,10 +197,10 @@ let state = "ready", frame = 0, last = 0, endedAt = 0;
 /* wpm: the speed now; cruise: the speed to run at (the fader's, and
    ramp's); a stumble pulls wpm down and it climbs back to cruise */
 let wpm = 5, cruise = 5, gaps = { letter: 3, word: 7 };     // the gaps in units (farns. stretches them)
-let stumbleAt = -1, stumbleFrom = 5, graceUntil = 0, step = null, dropAt = -1, dropFrom = 0;
+let stumbleAt = -1, stumbleFrom = 5, graceUntil = 0, step = null, dropAt = -1, dropFrom = 0, dropMs = 1;
 const STUMBLE = { to: 5, ms: 250, back: 1.5 };      // down to 5 wpm in ¼ s; back 1.5 wpm a second
 let x = 0, laidTo = 0, queue = [], words = [];
-let obstacles = [], points = [], letters = [], laidWords = [];
+let obstacles = [], points = [], letters = [], laidWords = [], seps = [];
 let jumpAt = -1, air = 0, ducking = false;
 let marks = 0, clean = 0, cleared = 0, row = 0, bronze = false, taken = 0, longest = 0;
 let result = "";
@@ -231,10 +245,13 @@ function lay(x0) {
   const word = { text, codes, hits: 0, done: false };
   laidWords.push(word);
   const { marks: timed, duration } = layout(codes);
+  /* each letter's own: whether a crumb of it was missed (then it isn't
+     clean), and whether that's been a strike yet (once a letter) */
+  const lettersOwn = codes.map(() => ({ missed: false, struck: false }));
   timed.forEach((m, i) => {
     const dot = m.mark === ".";
     const o = { x: x0 + m.start * U, w: dot ? HURDLE.w : (m.end - m.start) * U, dot, word, letter: m.letter, index: m.index,
-      last: m.index === codes[m.letter].length - 1, done: false, hit: false };
+      last: m.index === codes[m.letter].length - 1, done: false, hit: false, own: lettersOwn[m.letter] };
     o.el = document.createElementNS(NS, "rect");
     o.el.setAttribute("class", `ob ${dot ? "dot" : "dash"}`);
     o.el.setAttribute("width", o.w);
@@ -254,7 +271,7 @@ function lay(x0) {
       const inLetter = next && next.letter === m.letter;
       const afters = !inLetter ? [1] : next.mark === "." ? [0.6, 1.3] : [(next.start - m.end) / 2];
       for (const after of afters) {
-        const p = { x: x0 + (m.end + after) * U, done: false };
+        const p = { x: x0 + (m.end + after) * U, done: false, own: lettersOwn[m.letter] };
         p.el = document.createElementNS(NS, "circle");
         p.el.setAttribute("class", "point");
         p.el.setAttribute("r", POINT.r);
@@ -280,6 +297,14 @@ function lay(x0) {
     lettersLayer.append(el);
     drawn?.at(0);
     letters.push({ word, k, el, drawn, local, from: x0 + own[0].start * U, to: x0 + own.at(-1).end * U, inked: 0 });
+    for (const at of [x0 + (own[0].start - SEP.margin) * U, x0 + (own.at(-1).end + SEP.margin) * U]) {
+      const line = document.createElementNS(NS, "line");
+      line.setAttribute("class", "sep");
+      line.setAttribute("y1", SEP.top);
+      line.setAttribute("y2", GROUND);
+      layer.prepend(line);        // behind the obstacles
+      seps.push({ x: at, el: line });
+    }
   });
   return x0 + (duration + gaps.word) * U;
 }
@@ -328,6 +353,7 @@ function setRow(n) {
 function place() {
   for (const o of obstacles) o.el.setAttribute("x", (o.x - x).toFixed(1));
   for (const p of points) p.el.setAttribute("cx", (p.x - x).toFixed(1));
+  for (const l of seps) { const at = (l.x - x).toFixed(1); l.el.setAttribute("x1", at); l.el.setAttribute("x2", at); }
   /* each stroke letter: in over its first mark, held over the runner
      while its marks pass under, then dragged off by its last one */
   for (const l of letters) {
@@ -354,6 +380,7 @@ function pace(now, dt) {
 }
 
 function tick(now) {
+  const was = air;          // the runner's height a frame ago: a landing is judged from where it came down
   const dt = Math.min(50, now - last);
   last = now;
   pace(now, dt);
@@ -367,14 +394,34 @@ function tick(now) {
   const phase = jumpAt >= 0 ? (now - jumpAt) / jump : 1;
   let lift = phase < 1 ? Math.sin(phase * Math.PI) * JUMP_H : 0;
   if (phase >= 1) jumpAt = -1;
+  /*
+   * A hurdle touched: the jump goes on as it was (its arc, above). The
+   * hurdle's top is a floor only to a runner come down onto it: its
+   * middle within half its radius of the hurdle, its foot not yet
+   * below the top. One that only grazed a corner further out, or
+   * clipped it going up, isn't held. Past the far edge (half a radius
+   * on), it falls as a jump falls at this speed.
+   *
+   *        ◯ ─ ─ ◯             come down on it: stands, then falls
+   *         ▕▔▔▔▏ ╲            off the far edge, at the jump's pace
+   *     ◯                      a corner grazed: falls on as it was,
+   *                              through it (the hurdle dimmed)
+   *       ╲▕▔▔▔▏
+   */
   if (step) {
     const sx = step.x - x;
-    /* on it till its far corner has rolled out from under the circle */
-    if (sx + step.w > RUNNER - R) lift = Math.max(lift, restOn(sx));
-    else { step = null; dropAt = now; dropFrom = lift; }
+    const overTop = across(sx) <= R / 2;
+    if (overTop && (step.standing || air >= HURDLE.h - 2)) {
+      step.standing = true;
+      lift = Math.max(lift, HURDLE.h);
+    } else if (step.standing || sx + step.w < RUNNER - R) {
+      /* off its far edge (or gone by): a fall from where it stood */
+      if (step.standing && lift < air) { dropAt = now; dropFrom = air; dropMs = (jump / 2) * Math.sqrt(air / JUMP_H); }
+      step = null;
+    }
   }
   if (dropAt >= 0) {
-    const k = (now - dropAt) / DROP;
+    const k = (now - dropAt) / dropMs;
     if (k >= 1) dropAt = -1;
     else lift = Math.max(lift, dropFrom * (1 - k * k));
   }
@@ -397,13 +444,25 @@ function tick(now) {
          rolled off, and the dot was keyed: no strike, no stumble.
          Early, though: the crumbs' run ends, and its letter isn't clean */
       const onTop = o.dot && GROUND - air - R <= GROUND - HURDLE.h;
+      /* come down onto it: a frame ago its foot was at or over the
+         top, it's falling, and its middle is within half a radius of
+         the hurdle (a frame can carry it from over the top to inside) */
+      const landing = o.dot && was >= HURDLE.h - 2 && air < was && across(sx) <= R / 2;
       const clear = o.dot ? false : ducking;
-      if (onTop) {
+      if (onTop || landing) {
+        /* the jump goes on (tick, above): it's held on the top only if
+           it came down onto it */
         o.stepped = true;
-        step = o; jumpAt = -1;
+        step = o;
         setRow(0);
-        air = Math.max(air, restOn(sx));
-        runner.setAttribute("transform", `translate(${RUNNER} ${GROUND - air}) scale(1 1)`);
+        /* only grazed (a corner, coming down or going up): it goes
+           on through it, the hurdle dimmed a little, so that reads */
+        if (!landing) o.el.classList.add("grazed");
+        if (landing) {
+          step.standing = true;
+          air = HURDLE.h;
+          runner.setAttribute("transform", `translate(${RUNNER} ${GROUND - air}) scale(1 1)`);
+        }
       } else if (!clear && now < graceUntil) {
         /* in the grace after a hit: no strike, no score */
         o.excused = true;
@@ -430,14 +489,16 @@ function tick(now) {
       if (l?.drawn && !o.hit && !o.excused) l.drawn.at(l.local[o.index].end);
       if (o.last) {
         const hit = obstacles.some(p => p.word === o.word && p.letter === o.letter && (p.hit || p.stepped));
-        if (!hit) { clean++; strikes.heal(1); }
+        if (!hit && !o.own.missed) { clean++; strikes.heal(1); }
         if (o.letter === o.word.codes.length - 1) wordDone(o.word);
       }
     }
   }
 
   /* the brass crumbs: taken standing as the runner passes, missed
-     still ducked */
+     still ducked, and a missed one is a strike: once a letter (a dah
+     held down through O is one miskey, one strike), and none in a
+     hit's grace; and the letter isn't clean, so it heals nothing */
   for (const p of points) {
     const sx = p.x - x;
     if (p.done) continue;
@@ -450,6 +511,12 @@ function tick(now) {
       p.done = true;
       p.el.classList.add("missed");
       setRow(0);
+      p.own.missed = true;
+      if (!p.own.struck && now >= graceUntil) {
+        p.own.struck = true;
+        graceUntil = now + GRACE;
+        if (strikes.add(3)) return end();
+      }
     }
   }
 
@@ -457,6 +524,7 @@ function tick(now) {
   const gone = (o, far) => { if (far < -200) { o.el.remove(); return false; } return true; };
   obstacles = obstacles.filter(o => gone(o, o.x - x));
   points = points.filter(p => gone(p, p.x - x));
+  seps = seps.filter(l => gone(l, l.x - x));
   letters = letters.filter(l => gone(l, l.to - x));
   showWord();
   $("#score").textContent = marks;
@@ -467,7 +535,7 @@ function load() {
   cancelAnimationFrame(frame);
   layer.replaceChildren();
   lettersLayer.replaceChildren();
-  obstacles = []; points = []; letters = []; laidWords = [];
+  obstacles = []; points = []; letters = []; laidWords = []; seps = [];
   /* the text, drawn once for the run (random's draw too): what a link
      shares; when it runs out it comes round again */
   words = texts.words();

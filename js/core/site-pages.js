@@ -1,0 +1,43 @@
+/*
+ * The site's pages, as the bar's menu lists them: one list, two ways
+ * out.
+ *
+ *   SITE (here) ──▶ npm run nav (tools/site-menu.cjs) ──▶ every page's HTML,
+ *                   as plain links in its bar (#site-pages, hidden):
+ *                   what a search engine, a link preview or a reader
+ *                   with no script finds
+ *               └─▶ js/shared/nav.js opens the page's own list as the
+ *                   menu (and this one, on a page that hasn't got it)
+ *
+ * So the order is kept here, and a check (tests/site-menu.cjs) says
+ * when a page's list has fallen behind it: run npm run nav.
+ *
+ * In the owner's order: the station, its manual, print and the
+ * reference; the games (not a folder: they sit beside the station,
+ * /cross/, /dash/, /hero/ and the rest, by name); the other ways in
+ * (the app, the extension, the bookmarklet: not shown in the app,
+ * which is already one); and last
+ * the notes and privacy. null is a rule between groups.
+ *
+ * Pure data, no page (so core/: Node reads it too, the tool).
+ */
+
+/* a row: [href, label, flags]; flags "aside" (a part of another
+   page: that page, but not where you are on it), "web" (not in the
+   app) */
+export const SITE = [
+  ["/", "STATION"], ["/manual/", "MANUAL"], ["/print/", "PRINT"], ["/ref/", "REF"], null,
+  ["/cross/", "KEY CROSS"], ["/dash/", "KEY DASH"], ["/hero/", "KEY HERO"], ["/stack/", "KEY STACK"], ["/monkey/", "MONKEY"], ["/nibble/", "NIBBLE"], null,
+  ["/app/", "APP", "web"], ["/extension/", "EXTENSION", "web"], ["/bookmarklet/", "BOOKMARKLET", "web"], [null, null, "web"],
+  ["/design/", "DESIGN NOTES"], ["/privacy/", "PRIVACY"],
+];
+
+/* the rows for here: in the app, without the other ways in */
+export function siteRows(app) {
+  return SITE.filter(r => !(app && r?.[2]?.split(" ").includes("web"))).map(r => (!r || r[0] === null) ? null : r);
+}
+
+/* the reference: its six tables in its own order, a rule, then the pages that gather */
+export const REF = [["alphabet", "ALPHABET"], ["numbers", "NUMBERS"], ["symbols", "SYMBOLS"], ["prosigns", "PROSIGNS"],
+  ["q-codes", "Q CODES"], ["abbreviations", "ABBREVIATIONS"], null,
+  ["chart", "CHART"], ["tree", "TREE"], ["phrases", "PHRASES"], ["how-it-works", "HOW IT WORKS"]].map(r => r && [`/ref/${r[0]}/`, r[1]]);

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1c1916">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>lamp · dot-da.sh</title>
+  <link rel="canonical" href="https://dot-da.sh/lamp/">
+  <meta name="description" content="A signal lamp that listens: open it on a laptop, play Morse from a phone nearby, and the screen lights with every mark. Nothing goes over a network.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dot-da.sh/lamp/">
+  <meta property="og:title" content="lamp · dot-da.sh">
+  <meta property="og:description" content="A signal lamp that listens: the screen lights with the Morse it hears.">
+  <meta property="og:image" content="https://dot-da.sh/preview.png">
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/lamp.css">
+  <script type="module" src="/js/shared/nav.js"></script>
+  <script type="module" src="/js/lamp/main.js"></script>
+</head>
+
+<body class="lamp-page" data-state="ready">
+  <!-- the bar (js/shared/nav.js): home, and this page's name -->
+  <header class="top">
+    <nav class="crumbs" aria-label="where you are">
+      <ol>
+        <li><a href="/" class="home">dot-da.sh</a></li>
+        <li><h1 data-crumb="top"><span class="crumb-name">LAMP</span><span class="visually-hidden">: a signal lamp that listens</span></h1></li>
+      </ol>
+    </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
+    <div class="top-right"><span class="profile" title="profiles: coming soon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></span></div>
+  </header>
+
+  <main>
+    <!--
+      The lamp: black, lit paper with each mark it hears (js/lamp/main.js).
+      Tap it for full screen; Esc leaves full screen.
+
+        ┌ lamp ─────────────────────────────┐
+        │                                   │
+        │              C Q                  │   what it heard, faint
+        │                                   │
+        │   listening · 700 Hz · 18 wpm     │
+        └───────────────────────────────────┘
+    -->
+    <section class="frame field-frame">
+      <span class="frame-label">lamp</span>
+      <div id="field" class="field" aria-label="the lamp">
+        <div class="intro">
+          <p class="what">This screen lights with the Morse it hears. Play
+          Morse from a phone nearby (the station, sound on), and every mark
+          lights the screen here.</p>
+          <p class="how">It listens with this device's microphone. What
+          it hears stays here: nothing goes over a network.</p>
+          <p class="warn">It flashes. If flashing light could affect you (for
+          example photosensitive epilepsy), please don't use it. The lamp
+          starts small; it fills the screen only when you ask.</p>
+          <button type="button" id="listen">listen</button>
+          <p class="note" role="status"></p>
+        </div>
+
+        <p class="heard" aria-live="off"></p>
+
+        <div class="fast" hidden>
+          <p>Morse flashes faster than 3 times a second, the safety
+          guideline for flashing light, so the lamp starts small.</p>
+          <button type="button" id="whole">whole screen anyway</button>
+        </div>
+
+        <p class="status">
+          <span class="said" role="status"></span>
+          <button type="button" id="stop" class="quiet">stop</button>
+        </p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

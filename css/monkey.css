@@ -1,0 +1,104 @@
+/*
+ * monKey (/monkey, js/monkey/main.js). The page is Key hero's
+ * (hero.css: its top, settings down the right, card, share menu),
+ * with the body .hero.monkey; this is the ear, where Key hero has its
+ * road, and the answers, where its keys are.
+ *
+ *   ┌───────────────────────────┐
+ *   │ dot-da.sh / MONKEY   share│
+ *   │                           │
+ *   │            ◉          ⚙   │   the ear: lit while a letter sounds
+ *   │        ━━━━━━━──      12  │   the time to answer, running out
+ *   │    K M R S K  r  A    ▭▭▭ │   heard; r missed
+ *   │ ┌───┬───┬───┬───┬───┐     │
+ *   │ │ A │ D │ E │ G │ I │     │   the answers: the set's letters,
+ *   │ ├───┼───┼───┼───┼───┤     │   in order, always where they were
+ *   └───────────────────────────┘
+ */
+
+.monkey .stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.2rem;
+  padding-right: 20%;
+}
+
+/* the ear: a ring, lit while a letter sounds; nothing of its marks */
+.monkey .ear {
+  width: 4.5rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--wire);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition: border-color 80ms;
+}
+.monkey .ear i {
+  width: 45%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--wire);
+  transition: background 80ms;
+}
+.monkey .ear.on { border-color: var(--brass); }
+.monkey .ear.on i { background: var(--brass); }
+
+/* the time to answer: full, then running out */
+.monkey .clock {
+  width: min(14rem, 70%);
+  height: 4px;
+  background: var(--wire);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.monkey .clock i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--paper);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.monkey .clock.running i { animation: wait var(--wait, 1s) linear forwards; }
+@keyframes wait { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+.monkey .tip {
+  min-height: 2.6em;
+  max-width: 30ch;
+  text-align: center;
+  color: var(--graphite);
+  font-size: var(--fs-s);
+}
+.monkey .tip b { color: var(--paper); }
+
+/* the letters heard, the latest at the right; a miss small and red */
+.monkey .heard {
+  min-height: 1.4em;
+  font-size: 1.3rem;
+  letter-spacing: 0.4ch;
+  color: var(--paper);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.monkey .heard .miss { color: var(--dot); text-decoration: underline; }
+
+/* the answers: the set's letters, in the keys' place */
+.monkey .answers {
+  grid-template-columns: repeat(var(--cols, 5), 1fr);
+  gap: 4px;
+}
+.monkey .answer {
+  border: 1px solid var(--wire);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 4%, var(--bakelite));
+  color: var(--paper);
+  font-size: 1.15rem;
+  touch-action: none;
+}
+@media (hover: hover) {
+  .monkey .answer:hover { border-color: var(--brass); }
+}
+.monkey .answer.down { background: var(--paper); color: var(--bakelite); border-color: var(--paper); }
+body.monkey:not([data-state="running"]) .answer { color: var(--graphite); }

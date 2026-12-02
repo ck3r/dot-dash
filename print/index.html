@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1c1916">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>Morse code art and tattoo maker · print · dot-da.sh</title>
+  <link rel="canonical" href="https://dot-da.sh/print/">
+  <meta name="description" content="Make Morse code art from any message, for a tattoo, a print or a poster: lines, rings, a spiral or a sunburst of dots and dashes, in your colours. Checked to read back right; saved as SVG or PNG. Free.">
+  <meta name="title" content="Morse code art and tattoo maker · print · dot-da.sh">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dot-da.sh/print/">
+  <meta property="og:title" content="Morse code art and tattoo maker · dot-da.sh">
+  <meta property="og:description" content="A name, a date or a message as Morse code art: for a tattoo, a print or a poster. Read back to check, saved as SVG or PNG.">
+  <!-- the default design, drawn as a link's is (npm run print-page); a
+       link with a design in it gets its own, from the worker -->
+  <meta property="og:image" content="https://dot-da.sh/print/preview.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://dot-da.sh/print/">
+  <meta property="twitter:title" content="Morse code art and tattoo maker · dot-da.sh">
+  <meta property="twitter:description" content="A name, a date or a message as Morse code art: for a tattoo, a print or a poster. Read back to check, saved as SVG or PNG.">
+  <meta property="twitter:image" content="https://dot-da.sh/print/preview.png">
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/print.css">
+  <script type="module" src="/js/shared/nav.js"></script>
+  <!-- what this is, for search engines and AI answers, in their own
+       format: the app, and the questions below as they're written -->
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Morse code art and tattoo maker",
+      "url": "https://dot-da.sh/print/",
+      "description": "Make Morse code art from any message, for a tattoo, a print or a poster: lines, rings, a spiral or a sunburst of dots and dashes, in your colours. Checked to read back right; saved as SVG or PNG. Free.",
+      "applicationCategory": "DesignApplication",
+      "image": "https://dot-da.sh/print/preview.png",
+      "operatingSystem": "Any",
+      "browserRequirements": "A modern browser with JavaScript",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "dot-da.sh",
+        "url": "https://dot-da.sh/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "ck3r"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I get a Morse code tattoo right?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Mind the gaps. A message in Morse is only readable if the space between letters is clearly wider than the space inside one, and the space between words wider again. Keep true timing on (gaps of 1, 3 and 7) and check the line under the picture: it reads the design back as drawn, and says if a word was split across lines or the gaps are too close to tell apart. Save it as SVG for your artist: it stays sharp at any size."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which layout suits a tattoo or a print?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lines or a column run along a wrist, a forearm or a spine, or down a tall poster; a column with the letters beside it reads like the classic Morse prints. Rings, a spiral or spokes (a sunburst, a letter to each ray) make a round piece: a shoulder, a coaster, a record sleeve, a square frame."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do people put in Morse code?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Names and initials, a date, coordinates of a place, a short line: I love you, be safe, a song title, a last word between two people. Some short ones are written out on common phrases; anything else you type here."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I make Morse code look prettier than dots and hyphens?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes: round dots and pill dashes, blocks, outlines, the middle dot and en dash (· –) printers use, binary, or your own symbols (press a key for the dot, the dash and each gap, an emoji too). Add a line through or under the marks, and colour the dots and dashes apart, or each letter or word in turn."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it free, and is my message kept?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Free, no account, nothing to install. Nothing is stored: the design lives in its link. The link holds the text, so opening it sends it to the site to draw its preview; Morse is an encoding, not encryption."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+
+<body class="print">
+  <!-- the bar (js/shared/nav.js): home, and this page's name, its heading -->
+  <header class="top">
+    <nav class="crumbs" aria-label="where you are">
+      <ol>
+        <li><a href="/" class="home">dot-da.sh</a></li>
+        <li><h1 data-crumb="top"><span class="crumb-name">PRINT</span><span class="visually-hidden">: a Morse code art and tattoo maker</span></h1></li>
+      </ol>
+    </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
+    <div class="top-right"><span class="profile" title="profiles: coming soon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></span></div>
+  </header>
+
+  <!--
+    the choices down the left, the picture at the right (on a phone,
+    the picture first, the choices under it); each choice where it
+    was whatever the layout, struck through when it doesn't apply
+
+      ┌ text ─────────┐   ┌ preview ───────────────┐
+      ┌ layout ───────┐   │                        │
+      ┌ marks ────────┐   │                        │
+      ┌ spacing ──────┐   └────────────────────────┘
+      ┌ colour ───────┐    reads  HELLO WORLD  ✓
+                           svg  png  print  link
+  -->
+  <main class="press">
+    <!-- the choices and the picture side by side; the picture sticks
+         only as far as the bench goes, so it stops above the words -->
+    <div class="bench">
+    <section class="frame look" aria-labelledby="l-preview">
+      <h2 class="frame-label" id="l-preview">preview</h2>
+      <!-- the default design, drawn into the page for whoever reads it
+           without its script (npm run print-page: don't edit by hand);
+           the script draws the design over it as it starts -->
+      <div class="paper" id="paper"><!-- print-default svg --><svg xmlns="http://www.w3.org/2000/svg" viewBox="-19.5 -19.5 39 39" role="img" aria-label="HELLO WORLD in Morse code"><rect x="-19.5" y="-19.5" width="39" height="39" fill="#1c1916"/><g font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" text-anchor="middle" dominant-baseline="central"><polygon points="0.117 -12.406 0.916 -12.373 0.883 -11.573 0.084 -11.607" fill="#e9e3d5"/><polygon points="2.173 -12.215 2.956 -12.049 2.791 -11.266 2.008 -11.432" fill="#e9e3d5"/><polygon points="4.17 -11.685 4.914 -11.392 4.621 -10.647 3.877 -10.94" fill="#e9e3d5"/><polygon points="6.05 -10.831 6.736 -10.419 6.323 -9.733 5.638 -10.146" fill="#e9e3d5"/><polygon points="9.261 -8.255 9.774 -7.641 9.16 -7.129 8.647 -7.743" fill="#e9e3d5"/><polygon points="11.452 -4.771 11.736 -4.023 10.988 -3.739 10.704 -4.487" fill="#e9e3d5"/><polygon points="11.274 -2.733 11.329 -2.493 11.378 -2.257 11.423 -2.019 11.462 -1.781 11.497 -1.542 11.527 -1.302 11.551 -1.061 11.571 -0.821 11.586 -0.579 11.595 -0.338 11.6 -0.096 11.599 0.15 12.399 0.151 12.4 -0.103 12.395 -0.361 12.385 -0.619 12.369 -0.877 12.348 -1.135 12.322 -1.392 12.29 -1.648 12.253 -1.904 12.211 -2.158 12.163 -2.412 12.11 -2.665 12.053 -2.913" fill="#e9e3d5"/><polygon points="12.338 1.304 12.228 2.096 11.436 1.987 11.545 1.194" fill="#e9e3d5"/><polygon points="11.95 3.333 11.711 4.096 10.948 3.856 11.187 3.093" fill="#e9e3d5"/><polygon points="10.202 7.059 9.726 7.702 9.083 7.226 9.559 6.583" fill="#e9e3d5"/><polygon points="8.391 8.01 8.219 8.186 8.047 8.355 7.871 8.521 7.692 8.683 7.509 8.842 7.323 8.996 7.134 9.147 6.942 9.293 6.747 9.436 6.549 9.574 6.348 9.709 6.141 9.841 6.572 10.515 6.786 10.378 7.001 10.235 7.212 10.087 7.421 9.934 7.626 9.777 7.828 9.616 8.027 9.451 8.222 9.282 8.414 9.109 8.602 8.931 8.786 8.75 8.963 8.568" fill="#e9e3d5"/><polygon points="5.569 11.086 4.843 11.422 4.507 10.696 5.233 10.36" fill="#e9e3d5"/><polygon points="3.653 11.857 2.881 12.067 2.67 11.296 3.442 11.085" fill="#e9e3d5"/><polygon points="-0.287 11.596 -0.532 11.588 -0.774 11.574 -1.015 11.556 -1.255 11.532 -1.495 11.503 -1.734 11.47 -1.973 11.431 -2.211 11.387 -2.447 11.339 -2.683 11.285 -2.918 11.227 -3.155 11.163 -3.364 11.935 -3.119 12.001 -2.868 12.064 -2.616 12.121 -2.363 12.173 -2.109 12.219 -1.854 12.261 -1.598 12.297 -1.342 12.327 -1.085 12.352 -0.827 12.372 -0.569 12.387 -0.315 12.396" fill="#e9e3d5"/><polygon points="-4.065 10.864 -4.294 10.776 -4.518 10.684 -4.74 10.588 -4.959 10.487 -5.177 10.381 -5.392 10.271 -5.604 10.156 -5.815 10.037 -6.023 9.914 -6.228 9.786 -6.43 9.655 -6.634 9.516 -7.084 10.177 -6.874 10.32 -6.657 10.461 -6.438 10.598 -6.216 10.73 -5.991 10.857 -5.764 10.979 -5.534 11.097 -5.301 11.21 -5.067 11.318 -4.83 11.421 -4.591 11.519 -4.354 11.611" fill="#e9e3d5"/><polygon points="-7.396 8.936 -7.584 8.778 -7.765 8.618 -7.943 8.454 -8.117 8.287 -8.288 8.116 -8.455 7.941 -8.619 7.764 -8.779 7.582 -8.935 7.398 -9.087 7.21 -9.235 7.019 -9.382 6.822 -10.024 7.299 -9.872 7.503 -9.714 7.707 -9.551 7.908 -9.384 8.105 -9.213 8.299 -9.039 8.489 -8.86 8.675 -8.677 8.858 -8.491 9.037 -8.301 9.212 -8.107 9.383 -7.913 9.547" fill="#e9e3d5"/><polygon points="0.113 -16.404 0.912 -16.379 0.887 -15.58 0.088 -15.605" fill="#e9e3d5"/><polygon points="1.942 -15.479 2.187 -15.446 2.428 -15.41 2.668 -15.37 2.908 -15.327 3.147 -15.279 3.385 -15.228 3.623 -15.173 3.86 -15.115 4.095 -15.053 4.33 -14.987 4.564 -14.918 4.799 -14.844 5.039 -15.607 4.798 -15.683 4.552 -15.756 4.305 -15.825 4.057 -15.89 3.809 -15.952 3.559 -16.009 3.308 -16.063 3.057 -16.113 2.805 -16.158 2.552 -16.2 2.299 -16.238 2.048 -16.272" fill="#e9e3d5"/><polygon points="5.711 -14.517 5.94 -14.425 6.165 -14.33 6.388 -14.232 6.609 -14.131 6.829 -14.026 7.048 -13.917 7.264 -13.805 7.479 -13.69 7.692 -13.572 7.903 -13.45 8.112 -13.325 8.322 -13.195 8.744 -13.875 8.528 -14.008 8.308 -14.14 8.086 -14.268 7.863 -14.392 7.637 -14.513 7.409 -14.631 7.18 -14.745 6.948 -14.855 6.715 -14.962 6.481 -15.065 6.245 -15.165 6.01 -15.259" fill="#e9e3d5"/><polygon points="10.631 -11.416 10.811 -11.247 10.985 -11.077 11.157 -10.904 11.326 -10.728 11.492 -10.55 11.655 -10.369 11.816 -10.185 11.974 -10 12.128 -9.811 12.28 -9.621 12.429 -9.428 12.577 -9.23 13.218 -9.708 13.066 -9.911 12.91 -10.114 12.75 -10.314 12.588 -10.512 12.422 -10.708 12.253 -10.901 12.081 -11.091 11.907 -11.278 11.729 -11.463 11.548 -11.645 11.365 -11.824 11.181 -11.998" fill="#e9e3d5"/><polygon points="13.125 -8.431 13.257 -8.223 13.384 -8.014 13.507 -7.804 13.628 -7.592 13.745 -7.379 13.858 -7.163 13.969 -6.945 14.075 -6.726 14.179 -6.506 14.279 -6.283 14.375 -6.059 14.469 -5.831 15.209 -6.136 15.112 -6.37 15.011 -6.606 14.906 -6.839 14.797 -7.071 14.685 -7.302 14.569 -7.53 14.45 -7.757 14.327 -7.982 14.2 -8.205 14.07 -8.425 13.937 -8.644 13.802 -8.858" fill="#e9e3d5"/><polygon points="14.803 -4.922 14.879 -4.687 14.951 -4.454 15.018 -4.22 15.082 -3.985 15.143 -3.749 15.2 -3.512 15.253 -3.274 15.302 -3.035 15.347 -2.795 15.389 -2.555 15.427 -2.315 15.462 -2.07 16.254 -2.183 16.218 -2.433 16.178 -2.686 16.135 -2.939 16.087 -3.191 16.035 -3.442 15.979 -3.692 15.919 -3.941 15.856 -4.189 15.789 -4.436 15.717 -4.682 15.642 -4.927 15.564 -5.168" fill="#e9e3d5"/><polygon points="16.374 1.001 16.306 1.798 15.509 1.73 15.577 0.933" fill="#e9e3d5"/><polygon points="15.351 2.778 15.305 3.02 15.256 3.259 15.203 3.497 15.147 3.734 15.086 3.97 15.022 4.205 14.955 4.44 14.884 4.673 14.809 4.905 14.73 5.135 14.648 5.365 14.562 5.596 15.311 5.877 15.4 5.64 15.486 5.399 15.568 5.156 15.647 4.912 15.722 4.667 15.793 4.421 15.86 4.174 15.923 3.925 15.983 3.676 16.038 3.426 16.09 3.175 16.137 2.926" fill="#e9e3d5"/><polygon points="14.87 6.929 14.514 7.646 13.798 7.29 14.153 6.574" fill="#e9e3d5"/><polygon points="12.693 10.392 12.171 10.999 11.565 10.477 12.087 9.871" fill="#e9e3d5"/><polygon points="10.824 11.234 10.645 11.404 10.465 11.569 10.283 11.731 10.099 11.89 9.912 12.047 9.722 12.2 9.53 12.35 9.336 12.498 9.14 12.642 8.941 12.783 8.74 12.922 8.535 13.058 8.978 13.724 9.189 13.584 9.4 13.439 9.608 13.291 9.815 13.139 10.019 12.984 10.221 12.826 10.42 12.664 10.616 12.5 10.81 12.333 11.002 12.162 11.19 11.989 11.374 11.815" fill="#e9e3d5"/><polygon points="8.005 14.319 7.297 14.693 6.924 13.985 7.631 13.612" fill="#e9e3d5"/><polygon points="6.157 15.206 5.408 15.488 5.126 14.739 5.875 14.457" fill="#e9e3d5"/><polygon points="2.205 15.443 1.96 15.476 1.718 15.505 1.475 15.53 1.233 15.551 0.989 15.569 0.746 15.582 0.503 15.592 0.259 15.598 0.015 15.6 -0.229 15.598 -0.472 15.593 -0.719 15.583 -0.749 16.383 -0.497 16.392 -0.24 16.398 0.016 16.4 0.272 16.398 0.528 16.391 0.784 16.381 1.04 16.367 1.296 16.349 1.551 16.326 1.806 16.3 2.06 16.27 2.311 16.236" fill="#e9e3d5"/><polygon points="-1.887 16.296 -2.679 16.185 -2.568 15.392 -1.775 15.504" fill="#e9e3d5"/><polygon points="-3.904 15.934 -4.676 15.724 -4.467 14.952 -3.695 15.161" fill="#e9e3d5"/></g></svg><!-- /print-default svg --></div>
+      <p class="reads" aria-live="polite"><span class="key">reads</span> <b id="reads"><!-- print-default reads -->HELLO WORLD<!-- /print-default reads --></b> <span id="verdict"></span></p>
+      <!-- a link's design, or the one kept from last time, is drawn in a
+           moment (js/print/main.js): the default isn't shown first -->
+      <script>try { if (location.search.length > 1 || location.hash.length > 1 || localStorage.getItem("dot-dash:print")) { document.getElementById("paper").replaceChildren(); document.getElementById("reads").replaceChildren(); } } catch { }</script>
+      <ul class="notes" id="notes"></ul>
+      <div class="out">
+        <button type="button" id="save-svg" title="vectors: for a printer or a tattoo artist">svg</button>
+        <span class="png"><button type="button" id="save-png">png</button><label class="pick"><span class="visually-hidden">width in pixels</span><select id="png-w"><option value="1000">1000</option><option value="2000" selected>2000</option><option value="4000">4000</option></select></label></span>
+        <button type="button" id="print" title="the picture alone on the page">print</button>
+        <button type="button" id="copy-link" title="every choice in a link; pasted in a chat, its preview is the picture">copy link</button>
+      </div>
+      <p class="privacy">The link holds the text, so opening it sends it to the site (to draw its preview). Morse is an encoding, not encryption.</p>
+    </section>
+
+    <div class="choices">
+      <section class="frame" aria-labelledby="l-text">
+        <h2 class="frame-label" id="l-text">text</h2>
+        <label class="visually-hidden" for="text">the message</label>
+        <textarea id="text" rows="2" spellcheck="false" autocomplete="off">HELLO WORLD</textarea>
+      </section>
+
+      <section class="frame" aria-labelledby="l-layout">
+        <h2 class="frame-label" id="l-layout">layout</h2>
+        <div class="seg" role="radiogroup" aria-label="layout" data-key="kind">
+          <button type="button" data-v="lines">lines</button><button type="button" data-v="column">column</button><button type="button" data-v="rings">rings</button><button type="button" data-v="spokes">spokes</button><button type="button" data-v="spiral">spiral</button>
+        </div>
+        <fieldset class="row" data-for="lines column rings">
+          <legend>align</legend>
+          <div class="seg" role="radiogroup" aria-label="align" data-key="align">
+            <button type="button" data-v="left">left</button><button type="button" data-v="center">centre</button><button type="button" data-v="right">right</button><button type="button" data-v="justify" data-for="lines rings">justify</button>
+          </div>
+        </fieldset>
+        <fieldset class="row" data-for="column">
+          <legend>a row each</legend>
+          <div class="seg" role="radiogroup" aria-label="a row each" data-key="per">
+            <button type="button" data-v="letter">letter</button><button type="button" data-v="word">word</button>
+          </div>
+        </fieldset>
+        <div class="faders">
+          <fieldset class="slide" data-for="lines"><label><span>width</span><input type="range" id="width" data-key="width" min="20" max="200" step="1"><output></output></label></fieldset>
+          <fieldset class="slide" data-for="lines column rings spiral"><label><span>apart</span><input type="range" id="pitch" data-key="pitch" min="2" max="10" step="0.5"><output></output></label></fieldset>
+          <fieldset class="slide" data-for="rings spokes spiral"><label><span>middle</span><input type="range" id="radius" data-key="radius" min="2" max="40" step="1"><output></output></label></fieldset>
+          <!-- the arch: where round starts and how far it goes (the
+               preview's two handles say the same, js/print/main.js) -->
+          <fieldset class="slide" data-for="rings spokes"><label><span>from</span><input type="range" id="from" data-key="from" min="-180" max="180" step="5"><output></output></label></fieldset>
+          <fieldset class="slide" data-for="rings spokes"><label><span>arc</span><input type="range" id="arc" data-key="arc" min="10" max="360" step="5"><output></output></label></fieldset>
+        </div>
+        <div class="flags">
+          <fieldset data-for="rings spokes spiral"><label class="check" title="rings from the outside in, spokes from the rim, the spiral from the rim to the middle"><input type="checkbox" id="inward" data-key="inward"><span>inward</span></label></fieldset>
+          <fieldset data-for="lines column rings spokes"><label class="check" title="each letter's name: under its marks, inside its ring, or by the hub"><input type="checkbox" id="labels" data-key="labels"><span>letters</span></label></fieldset>
+        </div>
+        <!-- the letters' names, styled apart from the marks: their size
+             (the room made for them grows with it) and their colour
+             (unset, the ink's) -->
+        <fieldset class="row letters" data-labels="lines column rings spokes">
+          <legend>letters</legend>
+          <div class="faders">
+            <div class="slide"><label><span>size</span><input type="range" id="textSize" data-key="textSize" min="1" max="5" step="0.1"><output></output></label></div>
+          </div>
+          <label class="ink"><input type="color" list="site-inks" data-key="textInk"><span>colour</span></label>
+        </fieldset>
+      </section>
+
+      <section class="frame" aria-labelledby="l-marks">
+        <h2 class="frame-label" id="l-marks">marks</h2>
+        <div class="seg wrap" role="radiogroup" aria-label="marks" data-key="marks">
+          <button type="button" data-v="blocks">blocks</button><button type="button" data-v="round">round</button><button type="button" data-v="outline">outline</button><button type="button" data-v="typed">.-</button><button type="button" data-v="pretty">· –</button><button type="button" data-v="binary">binary</button><button type="button" data-v="custom">custom</button>
+        </div>
+        <div class="faders">
+          <fieldset class="slide"><label><span>weight</span><input type="range" id="weight" data-key="weight" min="0.2" max="1" step="0.05"><output></output></label></fieldset>
+        </div>
+        <div class="flags">
+          <fieldset data-for-marks="blocks round outline typed pretty"><label class="check" title="a / where one word ends and the next begins"><input type="checkbox" id="delims" data-key="delims"><span>word /</span></label></fieldset>
+          <!-- the /'s colour: unset, the ink's -->
+          <fieldset data-delims><label class="ink"><input type="color" list="site-inks" data-key="delimInk"><span>its colour</span></label></fieldset>
+        </div>
+        <!-- custom: press one, then a key; it stands for that part -->
+        <fieldset class="glyphs" data-for-marks="custom">
+          <legend>press, then a key</legend>
+          <button type="button" class="glyph" data-glyph="dot" title="the dot"><span class="g"></span><span class="n">dot</span></button>
+          <button type="button" class="glyph" data-glyph="dash" title="the dash"><span class="g"></span><span class="n">dash</span></button>
+          <button type="button" class="glyph" data-glyph="letter" title="between letters (backspace: none)"><span class="g"></span><span class="n">letter gap</span></button>
+          <button type="button" class="glyph" data-glyph="word" title="between words (backspace: none)"><span class="g"></span><span class="n">word gap</span></button>
+        </fieldset>
+      </section>
+
+      <!-- the timeline: a line the message runs along, through the
+           marks' middles or under them, whatever the marks are
+
+             midline   ━━●━━━▬▬▬━━●━━     baseline   ● ▬▬▬ ●
+                                                     ━━━━━━━━━━   -->
+      <section class="frame" aria-labelledby="l-line">
+        <h2 class="frame-label" id="l-line">timeline</h2>
+        <div class="seg" role="radiogroup" aria-label="timeline" data-key="line">
+          <button type="button" data-v="off">off</button><button type="button" data-v="mid">midline</button><button type="button" data-v="base">baseline</button>
+        </div>
+        <fieldset class="row" data-line>
+          <legend>style</legend>
+          <div class="seg" role="radiogroup" aria-label="line style" data-key="lineStyle">
+            <button type="button" data-v="solid">solid</button><button type="button" data-v="dashed">dashed</button><button type="button" data-v="dotted">dotted</button>
+          </div>
+        </fieldset>
+        <div class="faders">
+          <fieldset class="slide" data-line><label><span>weight</span><input type="range" id="line-w" data-key="lineW" min="0.05" max="0.8" step="0.05"><output></output></label></fieldset>
+        </div>
+        <div class="inks">
+          <fieldset data-line><label class="ink"><input type="color" list="site-inks" data-key="lineInk"><span>line</span></label></fieldset>
+        </div>
+      </section>
+
+      <section class="frame" aria-labelledby="l-spacing">
+        <h2 class="frame-label" id="l-spacing">spacing</h2>
+        <div class="flags">
+          <label class="check" title="a dash three dots; gaps of 1, 3 and 7"><input type="checkbox" id="true" data-key="true"><span>true timing</span></label>
+        </div>
+        <div class="faders">
+          <fieldset class="slide" data-untrue><label><span>dash</span><input type="range" data-key="dash" min="1.5" max="6" step="0.5"><output></output></label></fieldset>
+          <fieldset class="slide" data-untrue><label><span>in a letter</span><input type="range" data-key="mark" min="0.5" max="4" step="0.5"><output></output></label></fieldset>
+          <fieldset class="slide" data-untrue><label><span>letters</span><input type="range" data-key="letter" min="1" max="8" step="0.5"><output></output></label></fieldset>
+          <fieldset class="slide" data-untrue><label><span>words</span><input type="range" data-key="word" min="2" max="16" step="0.5"><output></output></label></fieldset>
+        </div>
+      </section>
+
+      <section class="frame" aria-labelledby="l-colour">
+        <h2 class="frame-label" id="l-colour">colour</h2>
+        <fieldset class="row">
+          <legend>by</legend>
+          <div class="seg" role="radiogroup" aria-label="colour by" data-key="by">
+            <button type="button" data-v="one">one</button><button type="button" data-v="mark">mark</button><button type="button" data-v="letter">letter</button><button type="button" data-v="word">word</button>
+          </div>
+        </fieldset>
+        <div class="inks">
+          <label class="ink"><input type="color" list="site-inks" data-key="ink"><span>ink</span></label>
+          <fieldset data-for-by="mark letter word"><label class="ink"><input type="color" list="site-inks" data-key="ink2"><span>second</span></label></fieldset>
+          <fieldset data-opaque><label class="ink"><input type="color" list="site-inks" data-key="bg"><span>paper</span></label></fieldset>
+          <label class="check" title="no background: for stencils, shirts, screens"><input type="checkbox" data-key="clear"><span>clear</span></label>
+        </div>
+        <!-- the site's own colours, for reference: the station's dot
+             and dash, and its grey (the paper and the bakelite are
+             the ink's and the paper's to start). The pickers offer
+             them too (the list, where the browser shows one) -->
+        <p class="palette" aria-label="the site's colours">
+          <span class="chip"><i style="background:#e2604f"></i>dot <code>#e2604f</code></span>
+          <span class="chip"><i style="background:#6ea8e0"></i>dash <code>#6ea8e0</code></span>
+          <span class="chip"><i style="background:#8c857a"></i>grey <code>#8c857a</code></span>
+        </p>
+        <datalist id="site-inks"><option value="#e9e3d5"></option><option value="#1c1916"></option><option value="#e2604f"></option><option value="#6ea8e0"></option><option value="#8c857a"></option><option value="#d6a650"></option></datalist>
+      </section>
+      <!-- every frame at once, so under them all, not in any one -->
+      <p class="reset"><button type="button" id="reset" title="every choice as it was to start; the text stays">start over</button></p>
+    </div>
+    </div>
+    <!-- what the page is for, in words: for someone who lands here from
+         a search ("morse code tattoo", "morse code art"), and for the
+         search engine that sent them -->
+    <section class="frame about" aria-labelledby="l-about">
+      <h2 class="frame-label" id="l-about">morse code art</h2>
+      <p class="lead">Turn a name, a date or a message into Morse code art: a tattoo, a framed print, a poster, a card, a shirt. Type it, choose how the dots and dashes are laid out (lines, a column, rings, spokes or a spiral), what they look like and their colours, and save it as SVG or PNG, or print it. Every design is read back as drawn, so it says what you meant.</p>
+        <section class="qa" aria-labelledby="q1">
+          <h3 id="q1">How do I get a Morse code tattoo right?</h3>
+          <p>Mind the gaps. A message in Morse is only readable if the space between letters is clearly wider than the space inside one, and the space between words wider again. Keep true timing on (gaps of 1, 3 and 7) and check the line under the picture: it reads the design back as drawn, and says if a word was split across lines or the gaps are too close to tell apart. Save it as SVG for your artist: it stays sharp at any size.</p>
+        </section>
+        <section class="qa" aria-labelledby="q2">
+          <h3 id="q2">Which layout suits a tattoo or a print?</h3>
+          <p>Lines or a column run along a wrist, a forearm or a spine, or down a tall poster; a column with the letters beside it reads like the classic Morse prints. Rings, a spiral or spokes (a sunburst, a letter to each ray) make a round piece: a shoulder, a coaster, a record sleeve, a square frame.</p>
+        </section>
+        <section class="qa" aria-labelledby="q3">
+          <h3 id="q3">What do people put in Morse code?</h3>
+          <p>Names and initials, a date, coordinates of a place, a short line: I love you, be safe, a song title, a last word between two people. Some short ones are written out on <a href="/ref/phrases/">common phrases</a>; anything else you type here.</p>
+        </section>
+        <section class="qa" aria-labelledby="q4">
+          <h3 id="q4">Can I make Morse code look prettier than dots and hyphens?</h3>
+          <p>Yes: round dots and pill dashes, blocks, outlines, the middle dot and en dash (· –) printers use, binary, or your own symbols (press a key for the dot, the dash and each gap, an emoji too). Add a line through or under the marks, and colour the dots and dashes apart, or each letter or word in turn.</p>
+        </section>
+        <section class="qa" aria-labelledby="q5">
+          <h3 id="q5">Is it free, and is my message kept?</h3>
+          <p>Free, no account, nothing to install. Nothing is stored: the design lives in its link. The link holds the text, so opening it sends it to the site to draw its preview; Morse is an encoding, not encryption.</p>
+        </section>
+      <p class="more">To hear a message, key it or share it as a link, use <a href="/">the station</a>; every letter's code is in <a href="/ref/">the reference</a>.</p>
+    </section>
+  </main>
+
+  <!-- a short note (shared/dom.js toast): copied -->
+  <p id="toast" class="toast" aria-live="polite" hidden></p>
+
+  <script type="module" src="/js/print/main.js"></script>
+</body>
+</html>

@@ -26,6 +26,9 @@
  *   │ most     E T A I N            │
  *   │ slowest  Q Y X                │
  *   │          [x] color [ ] invert │   how it looks: preferences, every page's
+ *   │ marks           ▬ ▪ ▬  ▪ ▬ ▪  │   how dits and dahs are drawn (below),
+ *   │ style blocks ▾   draw solid ▾ │   a sample in the look chosen
+ *   │ dits square ▾    dahs wedge ▾ │
  *   │ wear                          │
  *   │ ┌──────────┐ ┌──────────────┐ │   dit and dah as on the pad,
  *   │ │   ▒▓  •  │ │      ━  ░▒   │ │   worn where the finger lands
@@ -45,6 +48,7 @@
 import { $, toast } from "./dom.js";
 import { createStats } from "./stats.js";
 import { createWear } from "./wear.js";
+import { DITS, DAHS, DRAWS, STYLES, lookOf, styleOf } from "../core/marks.js";
 
 const KEY = "dot-dash:profile";
 
@@ -62,6 +66,9 @@ const DATE = { day: "numeric", month: "short", year: "numeric" };
 
 const RING = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg>`;
 const X = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>`;
+
+const options = (names, labels = {}) => names.map(n => `<option value="${n}">${labels[n] ?? n}</option>`).join("");
+const sampleOf = code => [...code].map(m => `<span class="${m === "." ? "dot" : "dash"}">${m}</span>`).join("");
 
 const POPUP = `
   <span class="frame-label" id="profile-title">profile</span>
@@ -85,6 +92,15 @@ const POPUP = `
     <label class="check" title="dits red, dahs blue; off, one colour (every page)"><input type="checkbox" id="opt-color" checked><span>color</span></label>
     <label class="check" title="the light theme: dark on paper (every page)"><input type="checkbox" id="opt-theme"><span>invert</span></label>
   </p>
+  <div class="profile-marks">
+    <p class="profile-since">marks <span class="marks-sample" aria-hidden="true">${sampleOf("-.-")}  ${sampleOf(".-.")}</span></p>
+    <div class="marks-picks">
+      <label class="pick">style<select id="marks-style">${options([...Object.keys(STYLES), "custom"])}</select></label>
+      <label class="pick">draw<select id="marks-draw">${options(DRAWS, { typed: "·– typed" })}</select></label>
+      <label class="pick">dits<select id="marks-dits">${options(DITS)}</select></label>
+      <label class="pick">dahs<select id="marks-dahs">${options(DAHS)}</select></label>
+    </div>
+  </div>
   <div class="profile-wear">
     <p class="profile-since">wear</p>
     <p class="profile-note" id="wear-note"></p>
@@ -276,6 +292,46 @@ export function mountProfile() {
     if (!pop.hidden) drawWear();   // the wear's brass and wire are the theme's
     theme.blur();
   });
+
+  /*
+   * Marks: how dits and dahs are drawn (js/core/marks.js), kept as
+   * "dot-dash:marks" and set on the page's root, where the CSS draws
+   * them (base.css, "the marks look"):
+   *
+   *   <html data-marks="solid" data-dits="circle" data-dahs="rounded">
+   *
+   * Typed, the first and the site as it always was, draws nothing over
+   * the characters. Choosing a shape while typed means you'd like to
+   * see shapes: draw goes to solid. A style sets both; picking dits or
+   * dahs apart from one makes the style custom (custom itself picks
+   * nothing: it's only what a pair of your own is called).
+   */
+  const MARKS = "dot-dash:marks", pickOf = name => $(`#marks-${name}`);
+  let look = lookOf();
+  try { look = lookOf(JSON.parse(localStorage.getItem(MARKS)) ?? {}); } catch { }
+  function applyMarks() {
+    const root = document.documentElement.dataset;
+    root.marks = look.draw;
+    root.dits = look.dits;
+    root.dahs = look.dahs;
+    pickOf("style").value = styleOf(look);
+    for (const k of ["draw", "dits", "dahs"]) pickOf(k).value = look[k];
+  }
+  function setMarks(change) {
+    const shaped = "dits" in change || "dahs" in change;
+    look = lookOf({ ...look, ...(shaped && look.draw === "typed" ? { draw: "solid" } : {}), ...change });
+    try { localStorage.setItem(MARKS, JSON.stringify(look)); } catch { }
+    applyMarks();
+  }
+  pickOf("style").addEventListener("change", event => {
+    const pair = STYLES[event.target.value];
+    if (pair) setMarks({ dits: pair[0], dahs: pair[1] });
+    else applyMarks();   // custom: back to what the pair is
+  });
+  for (const k of ["draw", "dits", "dahs"]) pickOf(k).addEventListener("change", event => setMarks({ [k]: event.target.value }));
+  /* (a game's keys aren't these menus' arrows) */
+  pop.querySelector(".marks-picks").addEventListener("keydown", event => event.stopPropagation());
+  applyMarks();
 
   for (const ring of rings) ring.addEventListener("click", () => { opener = ring; openProfile(pop.hidden); });
   $("#profile-pop .close").addEventListener("click", () => openProfile(false));

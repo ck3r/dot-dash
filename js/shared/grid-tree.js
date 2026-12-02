@@ -24,7 +24,14 @@
  *                 (dashes), rows down
  * drawGrid(svg, { codes, labels, path, ... })
  *                 the tree into an svg, the path (a code) lit; hands
- *                 back each code's place on screen, for a tap
+ *                 back each code's place on screen, for a tap. Room
+ *                 being short, the root can go up over the top row
+ *                 (rootUp) and the halves close in under it (pull, a
+ *                 column's share each), E and T either side of it:
+ *
+ *                          (o)
+ *                         ╱   ╲
+ *                H ─ S ─ I ─ E   T ━ M ━ O
  */
 const NS = "http://www.w3.org/2000/svg";
 
@@ -52,9 +59,13 @@ export function gridOf(codes) {
   return at;
 }
 
-export function drawGrid(svg, { codes, labels = {}, path = "", size = 240, sx = 22, sy = 24, top = 46, rootR = 8 }) {
+export function drawGrid(svg, { codes, labels = {}, path = "", size = 240, sx = 22, sy = 24, top = 46, rootR = 8, rootUp = 0, pull = 0 }) {
   const at = gridOf(codes), c = size / 2;
-  const xy = code => { const [x, y] = at.get(code); return [c + x * sx, top + y * sy]; };
+  const xy = code => {
+    if (!code) return [c, top - rootUp];
+    const [x, y] = at.get(code);
+    return [c + (x - Math.sign(x) * pull) * sx, top + y * sy];
+  };
   const lit = code => code && path.startsWith(code);
   const places = new Map();
   /* the steps: the faint ones first, the lit path over them */
@@ -62,12 +73,21 @@ export function drawGrid(svg, { codes, labels = {}, path = "", size = 240, sx = 
   for (const code of steps) {
     let [x0, y0] = xy(code.slice(0, -1));
     const [x1, y1] = xy(code);
-    if (code.length === 1) x0 += Math.sign(x1 - x0) * rootR;
-    const on = lit(code), m = code.at(-1), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, level = y0 === y1;
+    /* off the root's rim, towards the first mark; that step's mark
+       midway along what shows of it (the letter's disc, 7, at the
+       other end), and set along it */
+    let mx = (x0 + x1) / 2, my = (y0 + y1) / 2, angle = y0 === y1 ? 0 : 90;
+    if (code.length === 1) {
+      const d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d;
+      x0 += ux * rootR; y0 += uy * rootR;
+      mx = (x0 + x1 - ux * 7) / 2; my = (y0 + y1 - uy * 7) / 2;
+      angle = Math.atan2(uy, ux) * 180 / Math.PI;
+    }
+    const on = lit(code), m = code.at(-1);
     const g = node("g", { class: on ? "step on" : "step" }, svg);
     node("path", { d: `M${x0} ${y0} L${x1} ${y1}`, class: "line" }, g);
     if (m === ".") node("circle", { cx: mx, cy: my, r: on ? 2.6 : 2, class: "mark dot" }, g);
-    else node("rect", level ? { x: mx - 4.5, y: my - 1.3, width: 9, height: 2.6, class: "mark dash" } : { x: mx - 1.3, y: my - 4.5, width: 2.6, height: 9, class: "mark dash" }, g);
+    else node("rect", { x: mx - 4.5, y: my - 1.3, width: 9, height: 2.6, class: "mark dash", transform: `rotate(${+angle.toFixed(1)} ${mx} ${my})` }, g);
   }
   /* the places: a letter on a disc of the screen's colour, so the
      lines stop short of it; where the path ends, ringed in brass */
@@ -80,6 +100,6 @@ export function drawGrid(svg, { codes, labels = {}, path = "", size = 240, sx = 
     t.textContent = labels[code] ?? "";
     places.set(code, [x, y]);
   }
-  node("circle", { cx: c, cy: top, r: rootR, class: `root${path ? "" : " here"}` }, svg);
+  node("circle", { cx: c, cy: top - rootUp, r: rootR, class: `root${path ? "" : " here"}` }, svg);
   return places;
 }

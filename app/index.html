@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1c1916">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>The Morse code app, on every device · dot-da.sh</title>
+  <link rel="canonical" href="https://dot-da.sh/app/">
+  <meta name="description" content="dot-da.sh as an app: install it from the browser on a computer, an Android phone, an iPhone or an iPad, and it works offline; the Android app adds vibration strength and opening links; iPhone and watch apps are on the way.">
+  <meta name="title" content="The Morse code app, on every device · dot-da.sh">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dot-da.sh/app/">
+  <meta property="og:title" content="The Morse code app, on every device · dot-da.sh">
+  <meta property="og:description" content="Install the Morse code station on a computer, a phone or a tablet; it works offline. Android, iPhone and watch apps: what's here and what's coming.">
+  <meta property="og:image" content="https://dot-da.sh/preview.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://dot-da.sh/app/">
+  <meta property="twitter:title" content="The Morse code app, on every device · dot-da.sh">
+  <meta property="twitter:description" content="Install the Morse code station on a computer, a phone or a tablet; it works offline. Android, iPhone and watch apps: what's here and what's coming.">
+  <meta property="twitter:image" content="https://dot-da.sh/preview.png">
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/prose.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/shared/nav.js"></script>
+  <script type="module" src="/js/app/main.js"></script>
+</head>
+
+<body class="notes app-page">
+  <!-- the bar (js/shared/nav.js): home, and this page's name, its heading -->
+  <header class="top">
+    <nav class="crumbs" aria-label="where you are">
+      <ol>
+        <li><a href="/" class="home">dot-da.sh</a></li>
+        <li><h1 data-crumb="top"><span class="crumb-name">APP</span><span class="visually-hidden">: the Morse code app, on every device</span></h1></li>
+      </ol>
+    </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
+    <div class="top-right"><span class="profile" title="profiles: coming soon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></span></div>
+  </header>
+
+  <!--
+    every way to have the station, one page: what each is, where it
+    stands, and how to get it. A way not yet here says so, with no
+    link (add it when it is), as the extension's stores do.
+
+      at a glance   the table: device, how, where it stands
+      install       the web app, browser by browser (the one for this
+                    browser marked, js/app/main.js)
+      android       the app, and what it adds
+      iphone        what's coming, and till then
+      watches       Garmin, Wear OS, Apple Watch
+      in a browser  the extension, the bookmarklet
+      later         a keyboard, widgets, a watch of its own
+  -->
+  <main>
+    <p class="lead">The station is an app already: open <a href="/">dot-da.sh</a> in any browser and it keys, plays and shares Morse. Install it and it has its own window and icon, and works with no connection at all. Here's every way to have it, on every device, and where each stands.</p>
+
+    <section class="frame" id="devices" aria-labelledby="l-devices">
+      <h2 class="frame-label" id="l-devices">at a glance</h2>
+      <table class="devices">
+        <thead><tr><th scope="col">device</th><th scope="col">how</th><th scope="col">now</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">computer</th><td>the web app, from Chrome, Edge or Safari (<a href="#install">install</a>)</td><td class="here">here</td></tr>
+          <tr><th scope="row">Android phone, tablet</th><td>the web app, from Chrome (<a href="#install">install</a>); the app (<a href="#android">Android</a>)</td><td class="here">web app here; the app soon</td></tr>
+          <tr><th scope="row">iPhone, iPad</th><td>the web app, from Safari (<a href="#install">install</a>); an app (<a href="#iphone">iPhone</a>)</td><td class="here">web app here; the app planned</td></tr>
+          <tr><th scope="row">watch</th><td>Garmin, Wear OS, Apple Watch (<a href="#watches">watches</a>)</td><td>Garmin being designed; the others planned</td></tr>
+          <tr><th scope="row">any page, in a browser</th><td>the <a href="/extension/">extension</a> (Chrome, Edge, Firefox); the <a href="/bookmarklet/">bookmarklet</a></td><td class="here">here</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="frame" id="install" aria-labelledby="l-install">
+      <h2 class="frame-label" id="l-install">install the web app</h2>
+      <p>One station for every device, kept by the browser: an icon and a window of its own, and every page of it saved the first time, so it opens and keys with no connection. It updates itself when there's a connection.</p>
+      <p class="this-browser" hidden></p>
+      <dl class="how">
+        <div data-browser="chrome-desktop edge-desktop"><dt>Chrome or Edge, on a computer</dt><dd>The install icon at the right of the address bar, or the menu (⋮ or …) › <em>Install dot-da.sh</em> (in Edge: Apps › Install).</dd></div>
+        <div data-browser="chrome-android"><dt>Chrome, on Android</dt><dd>The menu (⋮) › <em>Add to home screen</em> › <em>Install</em>. Installed, it's in the phone's share sheet too: share text from any app to dot-da.sh and it's on the line as Morse.</dd></div>
+        <div data-browser="safari-ios"><dt>Safari, on an iPhone or iPad</dt><dd>The share button (□↑) › <em>Add to Home Screen</em>. (Other browsers on an iPhone have it in their share menu too, on recent iOS.)</dd></div>
+        <div data-browser="safari-mac"><dt>Safari, on a Mac</dt><dd>File › <em>Add to Dock</em> (Safari 17 and on).</dd></div>
+        <div data-browser="firefox"><dt>Firefox</dt><dd>On Android, the menu › <em>Add app to Home screen</em>. On a computer Firefox doesn't install sites; it works in a tab just the same, offline too once visited.</dd></div>
+      </dl>
+      <p>Hold the installed icon for its shortcuts: the station, and the reference. What a browser can't do, the apps below do: vibration at a strength you choose (an iPhone's browser can't vibrate at all), links that open in the app, and more.</p>
+    </section>
+
+    <section class="frame" id="android" aria-labelledby="l-android">
+      <h2 class="frame-label" id="l-android">android</h2>
+      <!-- one item per store; not yet live: says so, no link -->
+      <ul class="stores">
+        <li>Google Play: not yet. Built and being tried on real phones first; the link goes here when it's out.</li>
+      </ul>
+      <p>The same station, kept on the phone, so it works with no connection at all. What it adds:</p>
+      <ul>
+        <li><strong>Vibration</strong> at a strength you choose (soft, medium, strong), sharp on each dit, and keeping time while a message plays with the app put away.</li>
+        <li><strong>Links open in the app</strong>: a <code>dot-da.sh</code> link tapped in a chat or scanned from a QR code opens there, not in the browser, even offline.</li>
+        <li><strong>A player on the lock screen</strong>: a message playing has its card in the notifications, its picture the character being sent, with play, pause, stop and repeat.</li>
+        <li><strong>The pop-out</strong>: the station goes small over other apps (picture-in-picture) and keeps playing.</li>
+        <li><strong>Shortcuts</strong>: hold the icon for the station, the chart, the reference or Key hero; the phone's search finds them too.</li>
+      </ul>
+      <p>It asks for the microphone and the camera only when you first use rx (hearing and seeing Morse) or the flashlight; nothing is asked at install. How it works: the <a href="/manual/#app">manual</a>.</p>
+    </section>
+
+    <section class="frame" id="iphone" aria-labelledby="l-iphone">
+      <h2 class="frame-label" id="l-iphone">iphone and ipad</h2>
+      <ul class="stores">
+        <li>App Store: planned, after Android.</li>
+      </ul>
+      <p>The same station as the Android app, with what an iPhone's browser holds back: a tap you feel on each mark (the Taptic Engine), links that open in the app, and the player on the lock screen. Till then, <a href="#install">install the web app from Safari</a>: everything but vibration is there, offline too.</p>
+    </section>
+
+    <section class="frame" id="watches" aria-labelledby="l-watches">
+      <h2 class="frame-label" id="l-watches">watches</h2>
+      <p>Morse suits a wrist: a buzz to read without looking, a button or a tap to key.</p>
+      <ul>
+        <li><strong>Garmin</strong> (Connect IQ): being designed. An app to key on the buttons, play saved messages, buzz the time as Morse, walk the tree and practise; and watch faces with the time in dots and dashes. The faces and the app are drawn in the browser first: <a href="/design/watch/">the sheets</a>.</li>
+        <li><strong>Wear OS</strong> and <strong>Apple Watch</strong>: planned, after the phone apps they'd pair with.</li>
+      </ul>
+    </section>
+
+    <section class="frame" id="browser" aria-labelledby="l-browser">
+      <h2 class="frame-label" id="l-browser">on any page</h2>
+      <ul>
+        <li>The <a href="/extension/">browser extension</a> (Chrome, Edge, Firefox): text on any page as Morse, played and copied there, or sent to the station.</li>
+        <li>The <a href="/bookmarklet/">bookmarklet</a>: nothing to install, any browser, a phone's too; it sends a selection to the station.</li>
+      </ul>
+    </section>
+
+    <section class="frame" id="later" aria-labelledby="l-later">
+      <h2 class="frame-label" id="l-later">later</h2>
+      <ul>
+        <li><strong>A Morse keyboard</strong> for every app on a phone (Android, then iPhone): key in a chat with a dit and a dah.</li>
+        <li><strong>Widgets</strong> on the home screen (a character of the day, a streak) and <strong>notifications in Morse</strong>, felt.</li>
+        <li><strong>A watch of its own</strong>, an idea for now: no face, it taps the time on your wrist when you ask it.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p><a href="/">the station</a> · <a href="/ref/">the reference</a> · made by ck3r</p>
+    </footer>
+  </main>
+</body>
+</html>

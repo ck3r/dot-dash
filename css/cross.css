@@ -1,0 +1,91 @@
+/*
+ * Key cross (/cross, js/cross/main.js). The page is Key hero's
+ * (hero.css: its top, card, share menu and keys), with the body
+ * .hero.cross; this is the grid, where Key hero has its road.
+ *
+ *   ┌───────────────────────────┐
+ *   │ dot-da.sh / KEY CROSS share│
+ *   │ today's what a ham talks on│   the clue
+ *   │   ● ▬ ●   R               │   a row right: its letter, green
+ *   │   ● ▬             1 dah ? │   the row here, brass-edged
+ *   │   □ □ □                 ? │   a row to come
+ *   │      ⌫ back    check ⏎    │
+ *   │ ┌──────────┐┌──────────┐  │
+ *   │ │    ●     ││    ▬     │  │   the keys: a mark into the row
+ *   └───────────────────────────┘
+ */
+
+.cross {
+  --right: #7fa865;
+}
+:root.light .cross { --right: #4d7d34; }
+
+.cross .stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.cross .clue-line { text-align: center; max-width: 32ch; }
+.cross .which { display: block; color: var(--graphite); font-size: var(--fs-s); }
+.cross .clue { color: var(--paper); font-size: 1.1rem; }
+
+.cross .grid { display: grid; gap: 6px; width: min(100%, 22rem); }
+
+/* a row: its cells, its letter once right, its hints, and ? for another */
+.cross .row {
+  display: grid;
+  grid-template-columns: 8.5rem 1.4rem 1fr 1.8rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cross .row.here { border-color: var(--brass); }
+.cross .cells { display: flex; gap: 4px; align-items: center; }
+.cross .cells i {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid var(--wire);
+  border-radius: 2px;
+}
+.cross .cells i.dot { background: var(--paper); border-color: var(--paper); }
+.cross .cells i.dash { width: 2.2rem; background: var(--paper); border-color: var(--paper); }
+body.signal.cross .cells i.dot { background: var(--dot); border-color: var(--dot); }
+body.signal.cross .cells i.dash { background: var(--dash); border-color: var(--dash); }
+body.cross .row.right .cells i { background: var(--right); border-color: var(--right); }
+.cross .found { color: var(--right); font-size: 1.1rem; text-align: center; }
+.cross .hints { color: var(--graphite); font-size: var(--fs-xs); line-height: 1.25; }
+.cross .hint {
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--wire);
+  border-radius: 50%;
+  color: var(--graphite);
+  padding: 0;
+}
+@media (hover: hover) {
+  .cross .row:not(.right):hover { border-color: var(--wire); }
+  .cross .row.here:hover { border-color: var(--brass); }
+  .cross .hint:hover { border-color: var(--brass); color: var(--brass); }
+}
+
+.cross .grid.nope .row:not(.right) { animation: nope 300ms; }
+@keyframes nope {
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) { .cross .grid.nope .row { animation: none; } }
+
+.cross .say { min-height: 2.6em; max-width: 34ch; text-align: center; color: var(--graphite); font-size: var(--fs-s); }
+.cross .say b { color: var(--paper); }
+
+.cross .row-keys { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-bottom: var(--gap); }
+.cross .row-keys button { padding: 0.55rem 0; border: 1px solid var(--wire); border-radius: 6px; color: var(--paper); }
+@media (hover: hover) { .cross .row-keys button:hover { border-color: var(--brass); } }
+.cross .keybox { height: min(var(--input-h), 9rem); }
+.cross .result .percent span { max-width: 24ch; }

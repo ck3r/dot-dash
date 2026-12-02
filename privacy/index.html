@@ -34,6 +34,28 @@
         <li><h1 data-crumb="top"><span class="crumb-name">PRIVACY</span></h1></li>
       </ol>
     </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
     <div class="top-right"><span class="profile" title="profiles: coming soon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></span></div>
   </header>
 
@@ -68,8 +90,10 @@
       <h2 class="frame-label" id="l-site">the site</h2>
       <ul>
         <li>Your settings, history and stats are kept in your browser (local storage) and never uploaded. Clearing the site's data in your browser removes them.</li>
+        <li>The microphone and the camera (the station's receiving, and <a href="/lamp/">the lamp</a> that listens) are asked for only when you press listen or watch. What they pick up is read in your browser and never uploaded.</li>
         <li>The profile can save your settings and stats to a file, and load one, to move them to another device. The file goes where you put it; the site never sees it. It never holds your messages.</li>
         <li>Everything the site needs, fonts included, comes from dot-da.sh. Nothing is loaded from anyone else.</li>
+        <li>A print's link (<code>/print/?t=…</code>) holds its text and choices after the <code>?</code>, so the picture can be drawn for its preview: opening it sends them to the site, as a station link (<code>/?/…</code>) does.</li>
         <li>The site is hosted by GitHub Pages, with link previews made by a Cloudflare Worker. Like any web host, they may keep ordinary request logs (address, time, browser). We don't add any tracking of our own.</li>
       </ul>
     </section>
@@ -93,7 +117,7 @@
 
     <section class="frame" id="changes" aria-labelledby="l-changes">
       <h2 class="frame-label" id="l-changes">changes</h2>
-      <p>If any of this changes, this page will say so first. Last changed 24 November 2026 (the report, sent by email; the profile as a file).</p>
+      <p>If any of this changes, this page will say so first. Last changed 26 November 2026 (the microphone and the camera, and the lamp).</p>
     </section>
 
     <footer>

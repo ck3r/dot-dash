@@ -1,5 +1,5 @@
 /*
- * The microphone's samples, handed to the page (js/station/rx.js).
+ * The microphone's samples, handed to the page (js/station/rx.js, js/lamp/main.js).
  *
  * The browser runs this beside the sound itself, 128 samples at a
  * time; four of those go across together (about 10 ms), so the page

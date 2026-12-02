@@ -44,6 +44,28 @@
         <li><h1 data-crumb="top"><span class="crumb-name">MANUAL</span></h1></li>
       </ol>
     </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
     <div class="top-right"><span class="profile" title="profiles: coming soon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></span></div>
   </header>
 
@@ -61,7 +83,7 @@
         <li><a href="#settings">settings</a></li>
         <li><a href="#receiving">receiving</a></li>
         <li><a href="#sharing">sharing</a></li>
-        <li><a href="#more">key hero, the reference</a></li>
+        <li><a href="#more">key hero, print, the reference</a></li>
         <li><a href="#app">the app</a></li>
         <li><a href="#troubleshooting">troubleshooting</a></li>
       </ol>
@@ -191,10 +213,15 @@
     </section>
 
     <section class="frame" id="more" aria-labelledby="l-more">
-      <h2 class="frame-label" id="l-more">key hero, the reference</h2>
+      <h2 class="frame-label" id="l-more">key hero, print, the reference</h2>
       <ul>
         <li><a href="/hero/">Key hero</a> is a game for the sending hand: Morse comes down a road, and you key each mark as it reaches the line.</li>
         <li><a href="/dash/">Key dash</a> is a runner: each letter comes at it a mark at a time. Jump a dot with the dit key, duck a dash with the dah key held, and let go as each dash ends for the brass crumbs.</li>
+        <li><a href="/nibble/">Nibble</a> is Wordle in Morse time: a letter hidden in thirteen units of time. Key a guess (it has to read as a letter); each unit you filled lights green where the letter sounds too, yellow where it's silent. Five guesses.</li>
+        <li><a href="/monkey/">monKey</a> is a game for the ear: a letter sounds at full speed, nothing drawn, and you type or tap it before the next one comes. A miss is a strike; the card lists the letters you heard as others.</li>
+        <li><a href="/stack/">Key stack</a> builds a text as a tower of tiles, a mark to each. Press a dit as its tile lines up with the brass square; press a dah as it comes in, hold, and let go as it lines up.</li>
+        <li><a href="/cross/">Key cross</a> is a crossword in Morse: a clue for a word, a row for each of its letters, each row keyed with its letter's marks from memory. Hints on asking; a puzzle a day.</li>
+        <li><a href="/print/">Print</a> makes Morse code art from a message, for a tattoo, a print or a poster: lines, rings, spokes or a spiral, in your colours, read back to check and saved as SVG or PNG.</li>
         <li><a href="/ref/">The reference</a> has every character, prosign, Q code and abbreviation, each with its own page, sound and pictures, and <a href="/ref/how-it-works/">how Morse works</a> in short answers.</li>
         <li>The <a href="/extension/">browser extension</a> and the <a href="/bookmarklet/">bookmarklet</a> bring text from any page to the station.</li>
       </ul>
@@ -209,6 +236,7 @@
         <li><strong>Shortcuts</strong>: hold the app's icon for the station, the chart, the reference or Key hero. The phone's search finds them too.</li>
       </ul>
       <p>It asks for the microphone and the camera only when you first use rx, or the flashlight; nothing is asked at install.</p>
+      <p>Every way to have the station (the web app installed from a browser, the iPhone and watch apps to come): <a href="/app/">the app page</a>.</p>
     </section>
 
     <section class="frame" id="troubleshooting" aria-labelledby="l-troubleshooting">

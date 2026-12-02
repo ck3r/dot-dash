@@ -1,0 +1,243 @@
+/*
+ * ============================================================
+ * PRINT (/print/) — the choices at the left, the picture at the right
+ * ============================================================
+ *
+ *   ┌ text ─────────┐   ┌ preview ───────────────┐
+ *   ┌ layout ───────┐   │                        │   sticks as the
+ *   ┌ marks ────────┐   │                        │   choices scroll
+ *   ┌ spacing ──────┐   └────────────────────────┘
+ *   ┌ colour ───────┐    reads  HELLO WORLD  ✓
+ *
+ * On a phone, one column: the picture first, the choices under it.
+ * The site's language: grey idle, brass to the pointer or the focus,
+ * paper when chosen; a choice that doesn't apply struck through in
+ * wire, where it was.
+ */
+
+body.print { max-width: calc(1040px + 2 * var(--safe-x)); }
+
+/* the bench: the choices and the picture, side by side. The picture
+   sticks in its own grid, so it scrolls away with the bench's end and
+   never rides over the words under it (.about) */
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-areas: "choices look";
+  gap: 0 1.5rem;
+  align-items: start;
+}
+.press .look { grid-area: look; position: sticky; top: calc(4.25rem + var(--safe-top)); }
+.press .choices { grid-area: choices; }
+.choices .frame:first-child { margin-top: 2.5rem; }
+.choices .frame { padding: 1.4rem 1rem 1rem; }
+
+@media (max-width: 759.98px) {
+  .bench { grid-template-columns: minmax(0, 1fr); grid-template-areas: "look" "choices"; }
+  .press .look { position: static; }
+}
+
+/* ---------- the picture ---------- */
+
+/* the picture as wide as it may be, as tall as its shape makes it
+   (a line is flat, rings are round), never past most of the screen */
+.paper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.paper svg { display: block; width: 100%; height: auto; max-height: 70vh; max-width: 100%; }
+/* the arch's two handles (js/print/main.js handles): a radial line
+   from the middle to a knob, grey; brass under the pointer and while
+   dragged. Drawn in the preview only, a hair wide whatever the scale */
+.paper .arch line { stroke: var(--graphite); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; }
+.paper .arch circle { fill: var(--bakelite); stroke: var(--graphite); stroke-width: 1.5px; vector-effect: non-scaling-stroke; cursor: grab; touch-action: none; }
+.paper .arch .on line, .paper .arch .on circle { stroke: var(--brass); }
+.paper .arch .on circle { cursor: grabbing; }
+@media (hover: hover) {
+  .paper .arch .end:hover line, .paper .arch .end:hover circle { stroke: var(--brass); }
+}
+/* clear: the page's own squares behind, so what's see-through shows */
+.paper.clear {
+  background: repeating-conic-gradient(var(--wire) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+}
+
+.reads { margin: 1rem 0 0; overflow-wrap: anywhere; }
+.reads .key { color: var(--graphite); }
+.reads b { font-weight: 400; letter-spacing: 0.05em; }
+.reads .ok { color: var(--graphite); }
+.reads .bad { color: var(--dot); }
+.notes { margin: 0.25rem 0 0; padding-left: 1.2rem; color: var(--dot); font-size: 0.9rem; }
+.notes:empty { display: none; }
+
+.out { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.out .png { display: inline-flex; align-items: center; }
+.out .pick select { margin-left: 0.25ch; }
+.look .privacy { margin: 0.75rem 0 0; color: var(--graphite); font-size: 0.8rem; }
+
+/* ---------- the choices ---------- */
+
+#text {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--paper);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dotted var(--graphite);
+  resize: vertical;
+  padding: 0.2rem 0;
+  text-transform: uppercase;
+}
+#text:focus-visible { outline: none; border-bottom-color: var(--brass); }
+
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; color: var(--graphite); font-size: 0.9rem; }
+
+.row { margin-top: 0.75rem; }
+
+/* a choice of one: plain words in a row, the chosen one paper and
+   underlined, the rest grey */
+.seg { display: flex; flex-wrap: wrap; gap: 0.15rem 0.2rem; }
+.seg button {
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 0.1rem 0.45rem;
+  color: var(--graphite);
+}
+.seg button[aria-checked="true"] { color: var(--paper); border-bottom-color: var(--paper); }
+@media (hover: hover) {
+  :where(body.print) .seg button:hover { background: transparent; color: var(--brass); }
+}
+.seg button:focus-visible { outline: 1px dashed var(--brass); outline-offset: 1px; }
+
+/* the faders, lying down: name, track, value */
+.faders { display: grid; gap: 0.35rem; margin-top: 0.75rem; }
+.slide label {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 3ch;
+  align-items: center;
+  gap: 0.75rem;
+}
+.slide span { color: var(--graphite); font-size: 0.9rem; }
+.slide output { color: var(--paper); font-size: 0.9rem; text-align: right; }
+.slide input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: linear-gradient(var(--wire), var(--wire)) center / 100% 1px no-repeat;
+  cursor: pointer;
+}
+.slide input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px; height: 20px; border: 0;
+  background: linear-gradient(var(--paper), var(--paper)) center / 3px 100% no-repeat;
+}
+.slide input[type="range"]::-moz-range-thumb {
+  width: 10px; height: 20px; border: 0; border-radius: 0;
+  background: linear-gradient(var(--paper), var(--paper)) center / 3px 100% no-repeat;
+}
+.slide input[type="range"]:focus-visible { outline: 1px dashed var(--brass); outline-offset: 2px; }
+@media (hover: hover) {
+  .slide input[type="range"]:hover::-webkit-slider-thumb { background-image: linear-gradient(var(--brass), var(--brass)); }
+  .slide input[type="range"]:hover::-moz-range-thumb { background-image: linear-gradient(var(--brass), var(--brass)); }
+}
+
+.flags { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-top: 0.75rem; }
+/* the letters' size and colour, under the switch that shows them */
+.letters .faders { margin-top: 0.35rem; }
+.letters .ink { margin-top: 0.6rem; }
+
+/* doesn't apply here: struck through, in wire, out of reach */
+fieldset:disabled legend,
+fieldset:disabled .slide span,
+fieldset:disabled output,
+fieldset:disabled .ink span,
+.seg button:disabled,
+fieldset:disabled .seg button { color: var(--wire); text-decoration: line-through; cursor: default; }
+fieldset:disabled .seg button[aria-checked="true"] { border-bottom-color: var(--wire); }
+fieldset:disabled input[type="range"] { cursor: default; }
+fieldset:disabled input[type="range"]::-webkit-slider-thumb { background-image: linear-gradient(var(--wire), var(--wire)); }
+fieldset:disabled input[type="range"]::-moz-range-thumb { background-image: linear-gradient(var(--wire), var(--wire)); }
+fieldset:disabled input[type="color"] { opacity: 0.3; cursor: default; }
+
+/* custom: four keys to press, each showing what it stands for */
+.glyphs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.glyphs legend { width: 100%; margin-bottom: 0.35rem; }
+.glyph {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.5rem;
+  border-color: var(--graphite);
+  padding: 0.3rem 0.5rem;
+}
+.glyph .g { font-size: 1.3rem; line-height: 1.3; color: var(--paper); }
+.glyph.none .g { font-size: 0.8rem; line-height: 2.1; color: var(--graphite); }
+.glyph .n { font-size: 0.75rem; color: var(--graphite); }
+.glyph.armed { border-color: var(--brass); }
+.glyph.armed .g { color: var(--brass); }
+.glyph:focus-visible { outline: 1px dashed var(--brass); outline-offset: 2px; }
+@media (hover: hover) {
+  :where(body.print) .glyph:hover .g,
+  :where(body.print) .glyph:hover .n { color: inherit; }
+}
+fieldset:disabled .glyph { border-color: var(--wire); cursor: default; }
+fieldset:disabled .glyph .g,
+fieldset:disabled .glyph .n { color: var(--wire); }
+fieldset:disabled legend { text-decoration: line-through; }
+
+/* the inks: a swatch and its name */
+.inks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; margin-top: 0.9rem; }
+.ink { display: inline-flex; align-items: center; gap: 0.5ch; cursor: pointer; }
+.ink span { color: var(--graphite); font-size: 0.9rem; }
+.ink input[type="color"] {
+  width: 1.6rem; height: 1.6rem; padding: 0;
+  border: 1px solid var(--wire); background: transparent; cursor: pointer;
+}
+.ink input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+.ink input[type="color"]::-webkit-color-swatch { border: 0; }
+.ink input[type="color"]:focus-visible { outline: 1px dashed var(--brass); outline-offset: 2px; }
+
+/* the site's colours, for reference: a swatch, a name, its hex */
+.palette { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.9rem 0 0; font-size: 0.85rem; color: var(--graphite); }
+.palette .chip { display: inline-flex; align-items: center; gap: 0.5ch; }
+.palette i { width: 0.8rem; height: 0.8rem; border: 1px solid var(--wire); }
+.palette code { font: inherit; color: var(--paper); user-select: all; }
+
+/* each frame's reset, on its top edge at the right (base.css
+   .frame-corner): its own choices as they were to start. Wire when
+   they already are */
+.frame-corner.undo { border: 0; font: inherit; font-size: 15px; cursor: pointer; }
+.frame-corner.undo:disabled { color: var(--wire); cursor: default; }
+@media (hover: hover) { .frame-corner.undo:disabled:hover { color: var(--wire); } }
+
+/* start over: every frame at once, so under them all, by itself */
+.reset { margin: 1.25rem 0 0; }
+.reset button { border-color: var(--wire); color: var(--graphite); font-size: 0.85rem; }
+
+/* ---------- about: what it's for, in words, under it all ---------- */
+.about .lead { margin: 0 0 1rem; max-width: 72ch; }
+.about .qa { margin-top: 1.1rem; max-width: 72ch; }
+.about h3 { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 400; color: var(--paper); }
+.about h3::before { content: "› "; color: var(--graphite); }
+.about .qa p { margin: 0; color: var(--graphite); }
+.about .qa a, .about .more a { color: var(--paper); }
+.about .more { margin: 1.4rem 0 0; color: var(--graphite); font-size: 0.9rem; }
+
+/* ---------- print: the picture alone on the page ---------- */
+@media print {
+  body.print { padding: 0; max-width: none; background: none; }
+  body.print > :not(main),
+  .press .choices,
+  .press > .about,
+  .look > :not(.paper),
+  #glyph-in,
+  .paper .arch { display: none !important; }
+  .bench { display: block; }
+  .press .look { position: static; border: 0; padding: 0; margin: 0; }
+  .paper { max-height: none; height: 100vh; aspect-ratio: auto; background: none !important; }
+}

@@ -1,0 +1,130 @@
+/*
+ * Nibble (/nibble, js/nibble/main.js). The page is Key hero's
+ * (hero.css: its top, card, share menu and keys), with the body
+ * .hero.nibble; this is the board, where Key hero has its road.
+ *
+ *   ┌───────────────────────────┐
+ *   │ dot-da.sh / NIBBLE   share│
+ *   │  ▮ ▮▮▮ ▮▮▮ □ □ □ □ □ □  W  │   a guess told: green, yellow,
+ *   │  ▮ ▮ □ □ □ □ □ □ □ □ □  I  │   and empty, never told
+ *   │  ▮▮▮ ▮ ▮▮▮ □ □ □ □ □ □  K  │   the row being keyed, brass-edged
+ *   │  □ □ □ □ □ □ □ □ □ □ □     │
+ *   │  □ □ □ □ □ □ □ □ □ □ □     │
+ *   │        ⌫ back   guess ⏎   │
+ *   │ ┌──────────┐┌──────────┐  │
+ *   │ │    ●     ││    ▬     │  │   the keys: a unit, three
+ *   └───────────────────────────┘
+ *
+ * Green and yellow are Wordle's, said plainly: the site has no other
+ * colour for "here" and "not here". Muted to sit with the brass.
+ */
+
+.nibble {
+  --right: #7fa865;
+  --wrong: #c9b04a;
+}
+:root.light .nibble {
+  --right: #4d7d34;
+  --wrong: #a08414;
+}
+
+.nibble .stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* thirteen units and what the row reads as, each unit square */
+.nibble .board {
+  --u: min(1.9rem, calc((100cqw - 2.5rem) / 13 - 3px));
+  display: grid;
+  gap: 6px;
+}
+
+.nibble .row {
+  display: grid;
+  grid-template-columns: repeat(13, var(--u)) 2.2rem;
+  gap: 3px;
+  align-items: center;
+}
+
+.nibble .unit {
+  width: var(--u);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--wire);
+  border-radius: 2px;
+  background: none;
+  cursor: default;
+}
+.nibble .row.here .unit { cursor: pointer; border-color: var(--graphite); }
+.nibble .unit.on { background: var(--paper); border-color: var(--paper); }
+.nibble .unit.right { background: var(--right); border-color: var(--right); }
+.nibble .unit.wrong { background: var(--wrong); border-color: var(--wrong); }
+
+@media (hover: hover) {
+  .nibble .row.here .unit:hover { border-color: var(--brass); }
+}
+
+/* the row being keyed: what it reads as, brass; told, paper */
+.nibble .reads {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--paper);
+}
+.nibble .row.here .reads { color: var(--brass); }
+
+/* a guess that isn't one: the row shakes, the reason under the board */
+.nibble .row.nope { animation: nope 300ms; }
+@keyframes nope {
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nibble .row.nope { animation: none; }
+}
+
+.nibble .say {
+  min-height: 2.6em;
+  max-width: 34ch;
+  text-align: center;
+  color: var(--graphite);
+  font-size: var(--fs-s);
+}
+
+/* back and guess, a row of their own over the keys, never moving */
+.nibble .row-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.nibble .row-keys button {
+  padding: 0.55rem 0;
+  border: 1px solid var(--wire);
+  border-radius: 6px;
+  color: var(--paper);
+}
+@media (hover: hover) {
+  .nibble .row-keys button:hover { border-color: var(--brass); }
+}
+body.nibble[data-state="done"] #back { color: var(--wire); }
+
+/* the keys not quite as tall as Key hero's: the board wants the room */
+.nibble .keybox { height: min(var(--input-h), 9rem); }
+
+/* the card: the letter's marks, in their colours, lit as it sounds */
+.nibble .answer {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.4rem;
+  cursor: pointer;
+}
+.nibble .answer i { height: 0.7rem; border-radius: 2px; opacity: 0.55; }
+.nibble .answer i.dot { width: 0.7rem; background: var(--dot); }
+.nibble .answer i.dash { width: 2.1rem; background: var(--dash); }
+.nibble .answer i.sounding { opacity: 1; }
