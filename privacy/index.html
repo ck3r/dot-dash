@@ -61,7 +61,7 @@
   </header>
 
   <main>
-    <p class="lead">In short: what you key, type or select stays in your browser. No accounts, no analytics, no ads, no cookies, nothing sold or shared. The one exception is a link you choose to share, below.</p>
+    <p class="lead">In short: what you key, type or select stays in your browser. No accounts, no tracking scripts, no ads, no cookies, nothing sold or shared. The one exception is a link you choose to share, below.</p>
 
     <section class="frame" id="extension" aria-labelledby="l-extension">
       <h2 class="frame-label" id="l-extension">the extension</h2>
@@ -93,9 +93,10 @@
         <li>Your settings, history and stats are kept in your browser (local storage) and never uploaded. Clearing the site's data in your browser removes them.</li>
         <li>The microphone and the camera (the station's receiving, and <a href="/lamp/">the lamp</a> that listens) are asked for only when you press listen or watch. What they pick up is read in your browser and never uploaded.</li>
         <li>The profile can save your settings and stats to a file, and load one, to move them to another device. The file goes where you put it; the site never sees it. It never holds your messages.</li>
-        <li>Everything the site needs, fonts included, comes from dot-da.sh. Nothing is loaded from anyone else.</li>
+        <li>Everything the site needs, fonts included, comes from dot-da.sh. Nothing is loaded from anyone else, and each page tells your browser to refuse any script from anywhere else.</li>
         <li>A print's link (<code>/print/?t=…</code>) holds its text and choices after the <code>?</code>, so the picture can be drawn for its preview: opening it sends them to the site, as a station link (<code>/?/…</code>) does.</li>
-        <li>The site is hosted by GitHub Pages, with link previews made by a Cloudflare Worker. Like any web host, they may keep ordinary request logs (address, time, browser). We don't add any tracking of our own.</li>
+        <li>The site is hosted by GitHub Pages, with Cloudflare in front of it (and making the link previews). Like any web host, they may keep ordinary request logs (address, time, browser).</li>
+        <li>How many people visit, and how they find the site: Cloudflare counts the requests it serves (pages, countries, totals), and Google Search Console and Bing Webmaster Tools tell us what was searched to find dot-da.sh. Both come from what those services already see; neither puts anything in your browser, and neither knows who you are.</li>
       </ul>
     </section>
 
@@ -118,7 +119,7 @@
 
     <section class="frame" id="changes" aria-labelledby="l-changes">
       <h2 class="frame-label" id="l-changes">changes</h2>
-      <p>If any of this changes, this page will say so first. Last changed 26 November 2026 (the microphone and the camera, and the lamp).</p>
+      <p>If any of this changes, this page will say so first. Last changed 9 December 2026 (how visits are counted: Cloudflare's request counts, Google Search Console and Bing Webmaster Tools, nothing in your browser).</p>
     </section>
   </main>
 

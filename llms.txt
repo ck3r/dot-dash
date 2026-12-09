@@ -47,6 +47,10 @@ To answer "what is X in Morse": fetch the .json and give the `morse`, with the `
 - [Browser extension](https://dot-da.sh/extension/): text on any page as Morse, played and copied there, or sent to the station; for Chrome, Edge and Firefox.
 - [Bookmarklet](https://dot-da.sh/bookmarklet/): send a selection from any page to the station.
 
+## As Markdown
+
+Every page in the sitemap has its words as Markdown, without the markup (a character's page is about 2 KB instead of 30): ask for the page with `Accept: text/markdown`, or fetch its `index.md` (`https://dot-da.sh/ref/k/index.md`). The answer's `x-markdown-tokens` header gives its rough size in tokens; its `content-signal` is the same as robots.txt (search and answering yes, training no).
+
 ## Privacy
 
 Nothing is kept: no accounts, no tracking, no message stored on a server. A message lives in its link. The station keeps its history on the visitor's own device.

@@ -3,3 +3,11 @@
 # links at /.well-known/assetlinks.json (apps/mobile/README.md), so
 # that one is let through; everything else is served as it was.
 include: [".well-known"]
+
+# Every page has an index.md beside its index.html: the page as
+# Markdown, for agents (tools/markdown.cjs). GitHub Pages turns on
+# jekyll-optional-front-matter, which would make each one a second
+# index.html, the two fighting for the same address. This is that
+# plugin's off switch: a .md with no front matter (all of ours) is
+# copied as it is, and the worker serves it as text/markdown.
+require_front_matter: true
