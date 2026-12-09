@@ -303,9 +303,25 @@ document.addEventListener("animationend", event => {
   if (event.animationName === "tile-landed") event.target.classList.remove("landed");
 });
 
-/* the CSS animations in a part, from the start again */
-function replay(part) {
-  for (const a of part.getAnimations({ subtree: true })) { a.cancel(); a.play(); }
+/* a tap shows itself first (a tile pressed prints the other way
+   round, base.css .tile-grid a:active; a phone lights what's tapped),
+   and what the tap plays waited for none of it: its first marks went
+   by under the press, unseen. So what a tap plays holds at its start
+   a moment, then goes
+
+     press ▔▔▔▔╲___________
+     play  ·····|▬ ▬▬▬ ▬ ...
+           PRESS              */
+const PRESS = 200;
+
+/* the CSS animations in a part, from the start again: held there a
+   press's moment (`late`, ms), then going */
+const replays = new WeakMap();
+function replay(part, late = PRESS) {
+  clearTimeout(replays.get(part));
+  const all = part.getAnimations({ subtree: true });
+  for (const a of all) { a.pause(); a.currentTime = 0; }
+  replays.set(part, setTimeout(() => all.forEach(a => a.play()), late));
 }
 
 /* the reading dial's ˄ ˅, drawn (the typed ones sit high in their line) */
@@ -360,9 +376,9 @@ const tileFrames = new WeakMap();
 export function playTile(letter, code) {
   cancelAnimationFrame(tileFrames.get(letter));
   if (still(true)) { letter.at(Infinity); return; }
-  const end = played(code).at(-1).end, t0 = performance.now();
+  const end = played(code).at(-1).end, t0 = performance.now() + PRESS;   // (blank through the press)
   const tick = now => {
-    letter.at(now - t0);
+    letter.at(Math.max(0, now - t0));
     if (now - t0 < end + UNIT) tileFrames.set(letter, requestAnimationFrame(tick));
   };
   letter.at(0);
@@ -489,7 +505,8 @@ export function renderCard(element, code, { say: speak, openCut, openHeard, flas
     if (still(asked)) { whole?.(code); return drawTree(code); }
     drawTree("");
     whole?.("");
-    steps = marksAt.map(({ start }, k) => setTimeout(() => { drawTree(code.slice(0, k + 1)); whole?.(code.slice(0, k + 1)); }, start));
+    const late = asked ? PRESS : 0;   // a tap's: at the root a moment first
+    steps = marksAt.map(({ start }, k) => setTimeout(() => { drawTree(code.slice(0, k + 1)); whole?.(code.slice(0, k + 1)); }, late + start));
   }
 
   const place = make("dl", "card-place");
@@ -641,9 +658,9 @@ export function renderCard(element, code, { say: speak, openCut, openHeard, flas
     if (!letter) return;
     cancelAnimationFrame(frame);
     if (still(asked)) { letter.at(Infinity); return; }
-    const t0 = performance.now();
+    const t0 = performance.now() + (asked ? PRESS : 0);   // a tap's: blank a moment first
     const tick = now => {
-      letter.at(now - t0);
+      letter.at(Math.max(0, now - t0));
       if (now - t0 < end + UNIT) frame = requestAnimationFrame(tick);
     };
     letter.at(0);
@@ -651,7 +668,7 @@ export function renderCard(element, code, { say: speak, openCut, openHeard, flas
   }
   drawGlyph();
   walkTree();
-  element._stop = () => { cancelAnimationFrame(frame); steps.forEach(clearTimeout); };
+  element._stop = () => { cancelAnimationFrame(frame); steps.forEach(clearTimeout); clearTimeout(replays.get(element)); };
 }
 
 
