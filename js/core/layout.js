@@ -24,7 +24,64 @@
  */
 import { codeOf, DECODE } from "./morse.js";
 
+/**
+ * The shapes (all lengths in units, a dot's length one):
+ *
+ * @typedef {{ ch: string, code: string }} Letter      "K", "-.-"
+ * @typedef {Letter[]} LetterWord
+ * @typedef {{ dash: number, mark: number, letter: number, word: number }} Spacing
+ * @typedef {[number, number]} Pt                     x, y
+ * @typedef {"dot" | "dash" | "mark" | "letter" | "word"} CellType   a mark, or the gap after one
+ * @typedef {{ type: CellType, len: number, base?: number }} Token
+ *
+ * A letter placed in a row; before: the gap in front of it, if any.
+ * @typedef {{ l: Letter, word: number, letter: number, before?: "letter" | "word" | null, first?: boolean }} Placed
+ * @typedef {Placed[] & { wordStart?: boolean | number }} Row
+ *
+ * @typedef {object} Cell
+ * @property {CellType} type
+ * @property {number} len
+ * @property {number} [base]
+ * @property {number} row
+ * @property {number} s0          where along its row it starts…
+ * @property {number} s1          …and ends
+ * @property {Pt[]} pts
+ * @property {Pt} mid
+ * @property {number} angle       degrees
+ * @property {{ at: Pt, angle: number }[]} units
+ * @property {number} word
+ * @property {number} letter
+ * @property {string} ch
+ *
+ * @typedef {{ ch: string, x: number, y: number, angle: number, anchor?: "start" | "end" }} Label
+ * @typedef {{ at: Pt, angle: number }} Delim
+ *
+ * @typedef {object} Laid         what layout() gives (below)
+ * @property {Cell[]} cells
+ * @property {Label[]} labels
+ * @property {Pt[][]} rows
+ * @property {Record<number, "letter" | "word">} breaks
+ * @property {{ x0: number, y0: number, x1: number, y1: number }} bbox
+ * @property {number[]} split
+ * @property {Delim[]} [delims]
+ *
+ * @typedef {object} LayoutOptions  (layout, below, says what each is)
+ * @property {string} [kind]
+ * @property {Partial<Spacing>} [spacing]
+ * @property {string} [align]
+ * @property {number} [width]
+ * @property {string} [per]
+ * @property {number} [pitch]
+ * @property {number} [radius]
+ * @property {boolean} [inward]
+ * @property {boolean} [labels]
+ * @property {number} [from]
+ * @property {number} [arc]
+ * @property {number} [labelSize]
+ */
+
 /* the code's own spacing: a dash three dots, gaps of 1, 3 and 7 */
+/** @type {Readonly<Spacing>} */
 export const TRUE_TIMING = Object.freeze({ dash: 3, mark: 1, letter: 3, word: 7 });
 
 export const LAYOUTS = ["lines", "column", "rings", "spokes", "spiral", "rain", "stack"];
@@ -34,14 +91,17 @@ const LETTERS = /<[A-Z]+>|./g;
 
 /* the text as words of letters, each with its code; what has no code
    (an emoji, a stray mark) is left out, as the station's encode does */
+/** @param {string} text @param {import("./morse.js").Reading} [reading] @returns {LetterWord[]} */
 export function lettersOf(text, reading) {
   return text.toUpperCase().trim().split(/\s+/)
-    .map(w => (w.match(LETTERS) ?? []).map(ch => ({ ch, code: codeOf(ch, reading) })).filter(l => l.code))
+    .map(w => /** @type {LetterWord} */ ((w.match(LETTERS) ?? []).map(ch => ({ ch, code: codeOf(ch, reading) })).filter(l => l.code)))
     .filter(w => w.length);
 }
 
 /* a letter's stream: its marks, a mark's gap between them */
+/** @param {Letter} l @param {Spacing} sp @returns {Token[]} */
 function letterTokens(l, sp) {
+  /** @type {Token[]} */
   const out = [];
   [...l.code].forEach((m, k) => {
     if (k) out.push({ type: "mark", len: sp.mark });
@@ -49,7 +109,9 @@ function letterTokens(l, sp) {
   });
   return out;
 }
+/** @type {(l: Letter, sp: Spacing) => number} */
 const letterLen = (l, sp) => [...l.code].reduce((s, m, k) => s + (k ? sp.mark : 0) + (m === "." ? 1 : sp.dash), 0);
+/** @type {(w: LetterWord, sp: Spacing) => number} */
 const wordLen = (w, sp) => w.reduce((s, l, j) => s + (j ? sp.letter : 0) + letterLen(l, sp), 0);
 
 /*
@@ -60,14 +122,23 @@ const wordLen = (w, sp) => w.reduce((s, l, j) => s + (j ? sp.letter : 0) + lette
  *
  *   row: [{ l, word, letter, before: null | "letter" | "word" }, …]
  */
+/**
+ * @param {LetterWord[]} words @param {Spacing} sp @param {(i: number) => number} cap
+ * @param {number} [maxRows] @returns {{ rows: Row[], split: number[] } | null}
+ */
 function fill(words, sp, cap, maxRows = Infinity) {
+  /** @type {Row[]} */
   const rows = [[]];
-  let len = 0, li = 0, split = [];
+  let len = 0, li = 0;
+  /** @type {number[]} */
+  const split = [];
+  /* (the last row: there's always one) */
+  const last = () => rows[rows.length - 1];
   const newRow = () => { rows.push([]); len = 0; };
   words.forEach((w, wi) => {
     const wl = wordLen(w, sp);
-    if (rows.at(-1).length && len + sp.word + wl > cap(rows.length - 1)) newRow();
-    const fits = len + (rows.at(-1).length ? sp.word : 0) + wl <= cap(rows.length - 1);
+    if (last().length && len + sp.word + wl > cap(rows.length - 1)) newRow();
+    const fits = len + (last().length ? sp.word : 0) + wl <= cap(rows.length - 1);
     w.forEach((l, j) => {
       const ll = letterLen(l, sp);
       /* breaking inside the word: only when it never fitted a row whole */
@@ -75,7 +146,8 @@ function fill(words, sp, cap, maxRows = Infinity) {
         if (!split.includes(wi)) split.push(wi);
         newRow();
       }
-      const r = rows.at(-1);
+      const r = last();
+      /** @type {Placed["before"]} */
       const before = !r.length ? null : j ? "letter" : "word";
       len += (before ? sp[before] : 0) + ll;
       r.push({ l, word: wi, letter: li++, before });
@@ -86,11 +158,14 @@ function fill(words, sp, cap, maxRows = Infinity) {
 }
 
 /* a row's length, and how many word gaps in it (what justify stretches) */
+/** @type {(row: Placed[], sp: Spacing) => number} */
 const rowLen = (row, sp) => row.reduce((s, x) => s + (x.before ? sp[x.before] : 0) + letterLen(x.l, sp), 0);
+/** @param {Placed[]} row */
 const wordGaps = row => row.filter(x => x.before === "word").length;
 
 /* which way a path runs at s, in degrees (0 along +x, clockwise, as
    the screen's y runs down) */
+/** @param {(s: number) => Pt} at @param {number} s */
 function tangent(at, s) {
   const e = 0.05, a = at(s - e), b = at(s + e);
   return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
@@ -100,7 +175,13 @@ function tangent(at, s) {
  * One row's letters laid along its path from s, word gaps stretched
  * by extra (justify), into cells.
  */
+/**
+ * @param {Cell[]} out @param {number} rowIndex @param {Placed[]} row @param {(s: number) => Pt} at
+ * @param {number} s @param {Spacing} sp @param {{ extra?: number, curved?: boolean }} [options]
+ * @returns {number} where the row ends
+ */
 function lay(out, rowIndex, row, at, s, sp, { extra = 0, curved = false } = {}) {
+  /** @param {Token} tok @param {Placed} x */
   const push = (tok, x) => {
     const len = tok.len, s1 = s + len;
     const n = curved ? Math.max(1, Math.ceil(len / 0.25)) : 1;
@@ -126,6 +207,7 @@ function lay(out, rowIndex, row, at, s, sp, { extra = 0, curved = false } = {}) 
 
 /* where a row starts, set left, centre or right in a width; justify
    starts at the left and stretches the word gaps to fill it */
+/** @param {Placed[]} row @param {Spacing} sp @param {number} width @param {string} align @param {boolean} last */
 function aligned(row, sp, width, align, last) {
   const len = rowLen(row, sp), g = wordGaps(row);
   if (align === "justify" && g && !last) return { s: 0, extra: (width - len) / g };
@@ -135,7 +217,12 @@ function aligned(row, sp, width, align, last) {
 }
 
 /* the middle of each letter's marks, for its name under it or by it */
+/**
+ * @typedef {{ ch: string, letter: number, row: number, s0: number, s1: number }} Span  a letter's marks along its row
+ * @param {Cell[]} cells @param {(b: Span) => { x: number, y: number, angle: number }} at @returns {Label[]}
+ */
 function labelsOf(cells, at) {
+  /** @type {Map<number, Span>} */
   const by = new Map();
   for (const c of cells) {
     if (c.type !== "dot" && c.type !== "dash") continue;
@@ -176,20 +263,32 @@ function labelsOf(cells, at) {
  *   delims  { at, angle } where words part inside a row (a word gap's
  *           middle, a bare spoke): for a / there, when it's wanted
  */
+/** @param {LetterWord[]} words @param {LayoutOptions} [options] @returns {Laid} */
 export function layout(words, {
   kind = "lines", spacing = TRUE_TIMING, align = "left", width = 60, per = "letter",
   pitch = 4, radius = 12, inward = false, labels = false, from = 0, arc = 360, labelSize = 1.8,
 } = {}) {
   const sp = { ...TRUE_TIMING, ...spacing };
-  const cells = [], rows = [], breaks = {};
-  let labelAt = null, split = [];
+  /** @type {Cell[]} */
+  const cells = [];
+  /** @type {Pt[][]} */
+  const rows = [];
+  /** @type {Record<number, "letter" | "word">} */
+  const breaks = {};
+  /** @type {((b: Span) => { x: number, y: number, angle: number }) | null} */
+  let labelAt = null;
+  /** @type {number[]} */
+  let split = [];
+  /** @type {Label[]} */
   const sideLabels = [];
   /* where a word ends and the next begins, for a mark there (a /) when
      wanted: a word gap's middle, or a spoke left bare between words */
+  /** @type {Delim[]} */
   const bare = [];
   /* a name's room, at its size (made for 1.8 first: under its row 2.2
      down, the rows 2.5 further apart, 1.6 off a side or the hub) */
   const under = 0.4 + labelSize, room = 0.7 + labelSize, off = 0.7 + labelSize / 2;
+  /** @param {(s: number) => Pt} at @param {number} s0 @param {number} s1 @param {boolean} curved */
   const rowLine = (at, s0, s1, curved) => {
     const n = curved ? Math.max(1, Math.ceil((s1 - s0) / 0.5)) : 1;
     rows.push(Array.from({ length: n + 1 }, (_, i) => at(s0 + (s1 - s0) * i / n)));
@@ -211,8 +310,10 @@ export function layout(words, {
   if (kind === "lines" || kind === "column") {
     /* lines: words wrapped at the width. column: a row each letter (a
        row left bare between words) or each word, the width the widest */
+    /** @type {Row[]} */
     let list;
-    if (kind === "lines") ({ rows: list, split } = fill(words, sp, () => width));
+    /* (fill with no row limit always fits) */
+    if (kind === "lines") ({ rows: list, split } = /** @type {{ rows: Row[], split: number[] }} */ (fill(words, sp, () => width)));
     else {
       list = [];
       let li = 0;
@@ -240,13 +341,14 @@ export function layout(words, {
         breaks[i] = kind === "column" && per === "letter" && !bare ? "letter" : "word";
       }
       const yy = y;
+      /** @type {(s: number) => Pt} */
       const at = s => [s, yy];
       const { s, extra } = aligned(row, sp, w, kind === "column" && align === "justify" ? "left" : align, i === list.length - 1);
       const end = lay(cells, i, row, at, s, sp, { extra });
       rowLine(at, s, end, false);
       if (side) sideLabels.push({ ch: row.map(x => x.l.ch).join(""), x: side === "left" ? -off : w + off, y: yy, angle: 0, anchor: side === "left" ? "end" : "start" });
     });
-    labelAt = b => ({ x: (b.s0 + b.s1) / 2, y: cells.find(c => c.row === b.row).mid[1] + under, angle: 0 });
+    labelAt = b => ({ x: (b.s0 + b.s1) / 2, y: /** @type {Cell} */ (cells.find(c => c.row === b.row)).mid[1] + under, angle: 0 });
   }
 
   else if (kind === "rings") {
@@ -254,10 +356,14 @@ export function layout(words, {
        less a word's gap, so its end doesn't run into its start; an
        arch's, the arc. The letters' names on the inside of their ring,
        so the rings open up to make them room (as the lines do) */
+    /** @param {number} i */
     const r = i => radius + i * (pitch + (labels ? room : 0));
+    /** @param {number} R */
     const cap = R => whole ? 2 * Math.PI * R - sp.word : R * sweep;
-    let res, n;
-    if (!inward) res = fill(words, sp, i => cap(r(i)));
+    /** @type {{ rows: Row[], split: number[] } | null} */
+    let res = null;
+    let n = 0;
+    if (!inward) res = /** @type {{ rows: Row[], split: number[] }} */ (fill(words, sp, i => cap(r(i))));
     else {
       /* outside in: as many rings as it takes, the first the outermost
          (counted as tried: the outermost is that many rings out, even
@@ -269,6 +375,7 @@ export function layout(words, {
     res.rows.forEach((row, i) => {
       const R = r(inward ? n - 1 - i : i);
       if (i) breaks[i] = "word";
+      /** @type {(s: number) => Pt} */
       const at = s => [R * Math.sin(a0 + s / R), -R * Math.cos(a0 + s / R)];
       const len = rowLen(row, sp), g = wordGaps(row);
       /* a whole ring set from the start: starting there, centred on it,
@@ -289,8 +396,9 @@ export function layout(words, {
             ▬▬▬ ● ▬▬▬            K: under its dot
                 K                                    */
     if (labels) {
+      /** @type {Map<number, Cell[]>} */
       const by = new Map();
-      for (const c of cells) if (c.type === "dot" || c.type === "dash") (by.get(c.letter) ?? by.set(c.letter, []).get(c.letter)).push(c);
+      for (const c of cells) if (c.type === "dot" || c.type === "dash") (by.get(c.letter) ?? /** @type {Cell[]} */ (by.set(c.letter, []).get(c.letter))).push(c);
       for (const marks of by.values()) {
         const c = marks[1] ?? marks[0];
         const [x, y] = c.mid, R = Math.hypot(x, y), k = (R - under) / (R || 1);
@@ -303,6 +411,7 @@ export function layout(words, {
     /* a ray to a letter, clockwise from the top, a bare one between
        words (and after the last); the middle at least wide enough that the spokes don't
        touch at their inner ends */
+    /** @type {(Placed | null)[]} */
     const list = [];
     let li = 0;
     words.forEach((w, wi) => {
@@ -316,7 +425,7 @@ export function layout(words, {
     const n = list.length;
     const step = whole ? sweep / n : n > 1 ? sweep / (n - 1) : 0;
     const r0 = Math.max(radius, 1.8 / (step || 2 * Math.PI));
-    const longest = Math.max(...list.filter(Boolean).map(x => letterLen(x.l, sp)));
+    const longest = Math.max(...list.flatMap(x => x ? [letterLen(x.l, sp)] : []));
     let row = 0;
     list.forEach((x, i) => {
       if (!x) {
@@ -326,6 +435,7 @@ export function layout(words, {
       }
       const a = a0 + step * i;
       /* inward: the first mark at the rim, read toward the middle */
+      /** @type {(s: number) => Pt} */
       const at = s => { const R = inward ? r0 + longest - s : r0 + s; return [R * Math.sin(a), -R * Math.cos(a)]; };
       if (row) breaks[row] = list[i - 1] ? "letter" : "word";
       const end = lay(cells, row, [x], at, 0, sp);
@@ -343,26 +453,29 @@ export function layout(words, {
        steps, each point with the length so far; inward, the same
        spiral walked back from its outer end, mirrored, so it still
        turns clockwise */
-    const all = words.map((w, wi) => w.map((l, j) => ({ l, word: wi, before: j ? "letter" : wi ? "word" : null })));
+    const all = words.map((w, wi) => w.map((l, j) => ({ l, word: wi, before: /** @type {Placed["before"]} */ (j ? "letter" : wi ? "word" : null) })));
     const row = all.flat().map((x, li) => ({ ...x, letter: li }));
     const L = rowLen(row, sp) + 1;
+    /** @type {[number, number, number][]} x, y, and the length so far */
     const pts = [[0, -radius, 0]];
     for (let th = 0, s = 0; s < L;) {
       const R = radius + pitch * th / (2 * Math.PI);
       th += 0.05 / Math.max(R, 0.5);
       const R2 = radius + pitch * th / (2 * Math.PI);
       const p = [R2 * Math.sin(th), -R2 * Math.cos(th)];
-      const q = pts.at(-1);
+      const q = pts[pts.length - 1];
       s += Math.hypot(p[0] - q[0], p[1] - q[1]);
       pts.push([p[0], p[1], s]);
     }
-    const total = pts.at(-1)[2];
+    const total = pts[pts.length - 1][2];
+    /** @type {(s: number) => Pt} */
     const walk = s => {
       let lo = 0, hi = pts.length - 1;
       while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m][2] < s) lo = m; else hi = m; }
       const a = pts[lo], b = pts[hi], t = b[2] > a[2] ? (s - a[2]) / (b[2] - a[2]) : 0;
       return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     };
+    /** @type {(s: number) => Pt} */
     const at = inward
       ? s => { const p = walk(Math.max(0, total - s)); return [-p[0], p[1]]; }
       : s => walk(Math.min(total, Math.max(0, s)));
@@ -392,14 +505,16 @@ export function layout(words, {
     const rain = kind === "rain";
     const colW = rain ? 2 : sp.dash + 1;           // a column, and the room beside it
     const step = 1 + sp.mark;                       // stack: a mark and the gap under it
+    /** @param {Letter} l */
     const tall = l => rain ? letterLen(l, sp) : l.code.length * step - sp.mark;
     const per = Math.max(1, Math.floor((width + colW - 1) / colW));
     /* words into bands of columns: a band breaks between words, a word
        wider than a band between letters (and is said split) */
+    /** @type {(Placed | null)[][]} */
     const bands = [[]];
     let li = 0;
     words.forEach((w, wi) => {
-      let band = bands.at(-1);
+      let band = bands[bands.length - 1];
       if (band.length && band.length + 1 + w.length > per) bands.push(band = []);
       w.forEach((l, j) => {
         if (band.length >= per) { if (!split.includes(wi)) split.push(wi); bands.push(band = []); }
@@ -410,13 +525,14 @@ export function layout(words, {
     const head = labels ? room : 0;
     let y = head, row = 0;
     bands.forEach(band => {
-      const depth = Math.max(...band.filter(Boolean).map(x => tall(x.l)));
+      const depth = Math.max(...band.flatMap(x => x ? [tall(x.l)] : []));
       band.forEach((x, k) => {
         const cx = k * colW + 0.5;
         if (!x) { bare.push({ at: [cx, y + depth / 2], angle: rain ? 90 : 0 }); return; }
         /* a band's first column reads as a word's start, as a line's does */
         if (row) breaks[row] = x.first || !k ? "word" : "letter";
         if (rain) {
+          /** @type {(s: number) => Pt} */
           const at = s => [cx, y + s];
           const end = lay(cells, row, [{ ...x, before: null }], at, 0, sp);
           rowLine(at, 0, end, false);
@@ -445,6 +561,7 @@ export function layout(words, {
 
   /* the box round what's drawn: the marks' lines, the names */
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  /** @param {Pt} p @param {number} [r] */
   const grow = ([x, y], r = 0.5) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
   for (const c of cells) if (c.type === "dot" || c.type === "dash") c.pts.forEach(p => grow(p));
   /* a name's room: a monospace letter about 0.6 of its size wide,
@@ -479,11 +596,17 @@ export function layout(words, {
  * → { text, want, ok, notes }: what it reads as, what was meant, and
  *   what's wrong with it, in words.
  */
+/**
+ * @param {Laid} res @param {LetterWord[]} words @param {Partial<Spacing>} [spacing]
+ * @returns {{ text: string, want: string, ok: boolean, notes: string[] }}
+ */
 export function readBack(res, words, spacing = TRUE_TIMING) {
   const sp = { ...TRUE_TIMING, ...spacing };
   const t1 = (sp.mark + sp.letter) / 2, t2 = (sp.letter + sp.word) / 2;
   const marks = res.cells.filter(c => c.type === "dot" || c.type === "dash");
+  /** @type {string[][][]} words of letters of marks */
   const read = [[[]]];
+  const lastWord = () => read[read.length - 1];
   marks.forEach((m, i) => {
     if (i) {
       const p = marks[i - 1];
@@ -491,13 +614,16 @@ export function readBack(res, words, spacing = TRUE_TIMING) {
       if (m.row === p.row) { const g = m.s0 - p.s1; kind = g < t1 ? "mark" : g < t2 ? "letter" : "word"; }
       else kind = res.breaks[m.row] ?? "word";
       if (kind === "word") read.push([[]]);
-      else if (kind === "letter") read.at(-1).push([]);
+      else if (kind === "letter") lastWord().push([]);
     }
-    read.at(-1).at(-1).push(m.type === "dot" ? "." : "-");
+    const word = lastWord();
+    word[word.length - 1].push(m.type === "dot" ? "." : "-");
   });
+  /** @param {string} code */
   const name = code => DECODE[code] ?? "?";
   const text = marks.length ? read.map(w => w.map(l => name(l.join(""))).join("")).join(" ") : "";
   const want = words.map(w => w.map(l => name(l.code)).join("")).join(" ");
+  /** @type {string[]} */
   const notes = [];
   if (!(sp.mark < sp.letter && sp.letter < sp.word)) notes.push("the gaps have to grow: inside a letter, then between letters, then between words");
   else if (sp.letter < 2 * sp.mark || sp.word < 1.6 * sp.letter) notes.push("the gaps are close: hard to tell a letter's end by eye");

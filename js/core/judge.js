@@ -36,12 +36,27 @@
  * the judge writes grade and err onto it, so a road can read them).
  */
 
+/**
+ * @typedef {"." | "-"} Lane
+ * @typedef {"landed" | "close" | "missed"} Grade
+ * @typedef {{ start: number, length: number }} Err  ms off: + late or long
+ * @typedef {object} Note
+ * @property {Lane} lane
+ * @property {number} t0          ms from the chart's start
+ * @property {number} t1
+ * @property {boolean} [taken]    a key went down for it
+ * @property {Grade} [grade]      written by the judge
+ * @property {Err | null} [err]
+ * @typedef {{ landed: number, close: number, missed: number, stray: number, streak: number, best: number }} Tally
+ */
+
 export const LANDED = 0.25;   // units, either side
 export const REACH = 0.5;     // units: how far off a start can be and still take its note
 const LANDED_MIN = 30;        // ms
 const REACH_MIN = 90;         // ms
 const REACH_MAX = 0.9;        // units: at speed, the note's own stretch of road and no more
 
+/** @param {Note[]} notes @param {{ unit: number }} timing ms a unit */
 export function createJudge(notes, { unit }) {
   const landed = Math.max(LANDED * unit, LANDED_MIN);
   /*
@@ -56,11 +71,13 @@ export function createJudge(notes, { unit }) {
   const reach = Math.min(Math.max(REACH * unit, REACH_MIN), REACH_MAX * unit);
   const dahAt = 2 * unit;
 
+  /** @type {Record<Lane, { note: Note, at: number } | null>} */
   const held = { ".": null, "-": null };     // the note each key is on, and when it went down
   const count = { landed: 0, close: 0, missed: 0, stray: 0 };
   let streak = 0, best = 0;
   let swept = 0;                             // notes before this one are settled
 
+  /** @param {Note} note @param {Grade} grade @param {Err | null} [err] */
   function settle(note, grade, err = null) {
     note.grade = grade;
     note.err = err;
@@ -70,7 +87,9 @@ export function createJudge(notes, { unit }) {
     return note;
   }
 
+  /** @param {Lane} lane @param {number} at @returns {Note | null} */
   function down(lane, at) {
+    /** @type {Note | null} */
     let nearest = null;
     for (let i = swept; i < notes.length; i++) {
       const note = notes[i];
@@ -89,6 +108,7 @@ export function createJudge(notes, { unit }) {
     return nearest;
   }
 
+  /** @param {Lane} lane @param {number} at @returns {Note | null} */
   function up(lane, at) {
     const h = held[lane];
     held[lane] = null;
@@ -103,7 +123,9 @@ export function createJudge(notes, { unit }) {
   }
 
   /* a note nobody took, once a key-down could no longer reach it */
+  /** @param {number} at @returns {Note[]} */
   function sweep(at) {
+    /** @type {Note[]} */
     const gone = [];
     while (swept < notes.length) {
       const note = notes[swept];
@@ -118,6 +140,7 @@ export function createJudge(notes, { unit }) {
 
   return {
     down, up, sweep,
+    /** @returns {Tally} */
     tally: () => ({ ...count, streak, best }),
     windows: { landed, reach }
   };

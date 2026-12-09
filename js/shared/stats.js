@@ -33,6 +33,32 @@
  */
 import { DECODE } from "../core/morse.js";
 
+/**
+ * The station's event log (station/state.js record): what happened,
+ * when, and whatever else that kind of event carries.
+ * @typedef {object} LogEvent
+ * @property {string} type          "mark", "letter", "word", "undo", "send", …
+ * @property {number} at            performance.now()
+ * @property {"." | "-"} [mark]
+ * @property {(import("../core/keyer.js").Took & { unit?: number }) | null} [timing]
+ * @property {boolean} [heard]      RX: someone else's keying
+ * @typedef {{ on: (fn: (event: LogEvent) => void) => () => unknown }} EventLog
+ *
+ * @typedef {{ dit: number, dah: number, inside: number, n: number }} Fist   ms, and marks heard
+ * @typedef {object} Totals
+ * @property {string} since
+ * @property {number} marks
+ * @property {number} letters
+ * @property {number} words
+ * @property {number} lines
+ * @property {number} fixes
+ * @property {number} ms
+ * @property {Record<string, number>} chars
+ * @property {Record<string, [number, number, number]>} timed    units, ms, times
+ * @property {number[]} recent
+ * @property {Fist} [fist]
+ */
+
 const KEY = "dot-dash:stats";
 
 /* the last this many timed letters make "your speed" */
@@ -44,21 +70,27 @@ const PAUSE_UNITS = 7;
 /* the fist follows the last few dozen marks: each new one counts a tenth */
 const FIST = 0.1;
 
+/** @returns {Totals} */
 const fresh = () => ({ since: new Date().toISOString(), marks: 0, letters: 0, words: 0, lines: 0, fixes: 0, ms: 0, chars: {}, timed: {}, recent: [] });
 
+/** @returns {Totals} */
 function load() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    const saved = JSON.parse(/** @type {string} */ (localStorage.getItem(KEY)));   // (none: null)
     return saved && typeof saved.marks === "number" ? { ...fresh(), ...saved } : fresh();
   } catch { return fresh(); }
 }
 
 /* the units a code takes, its own gaps included: K -.- is 9 */
+/** @param {string} code */
 const unitsOf = code => [...code].reduce((n, m) => n + (m === "-" ? 3 : 1), 0) + code.length - 1;
 
+/** @param {{ state?: EventLog }} [options] */
 export function createStats({ state } = {}) {
   let s = load();
-  let path = "", times = [], inWord = 0, onLine = 0;
+  let path = "", inWord = 0, onLine = 0;
+  /** @type {(LogEvent["timing"])[]} */
+  let times = [];
 
   const save = () => {
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked */ }
@@ -73,7 +105,8 @@ export function createStats({ state } = {}) {
     if (ch) s.chars[ch] = (s.chars[ch] ?? 0) + 1;
     if (times.length === path.length && times.every(Boolean)) {
       /* the first mark's gap is the space before the letter: not its own */
-      const ms = times.reduce((n, t, i) => n + t.on + (i ? t.gap : 0), 0);
+      /* (every one there, checked just above) */
+      const ms = /** @type {import("../core/keyer.js").Took[]} */ (times).reduce((n, t, i) => n + t.on + (i ? /** @type {number} */ (t.gap) : 0), 0);
       const units = unitsOf(path);
       if (ms > 0) {
         s.recent.push(Math.round(1200 * units / ms));
@@ -101,10 +134,11 @@ export function createStats({ state } = {}) {
         if (t) {
           s.ms += t.on + Math.min(t.gap ?? 0, PAUSE_UNITS * (t.unit || 60));
           const f = s.fist ??= { dit: 0, dah: 0, inside: 0, n: 0 };
+          /** @param {"dit" | "dah" | "inside"} k @param {number} ms */
           const follow = (k, ms) => { f[k] = f[k] ? f[k] + (ms - f[k]) * FIST : ms; };
           follow(event.mark === "." ? "dit" : "dah", t.on);
           /* (the gap before a letter's first mark is a space, not the hand) */
-          if (path.length > 1 && t.gap > 0 && t.gap < 3 * (t.unit || 60)) follow("inside", t.gap);
+          if (path.length > 1 && t.gap != null && t.gap > 0 && t.gap < 3 * (t.unit || 60)) follow("inside", t.gap);
           f.n++;
         }
         break;
@@ -142,11 +176,11 @@ export function createStats({ state } = {}) {
        least three times (fewer is luck, not a habit) */
     const slowest = Object.entries(s.timed)
       .filter(([, [, , n]]) => n >= 3)
-      .map(([ch, [u, m]]) => [ch, m / u])
+      .map(([ch, [u, m]]) => /** @type {[string, number]} */ ([ch, m / u]))
       .sort((a, b) => b[1] - a[1])
       .map(([ch]) => ch);
     /* a fist is a habit: both marks, and a few dozen of them */
-    const fist = s.fist?.n >= 30 && s.fist.dit && s.fist.dah && s.fist.inside ? s.fist : null;
+    const fist = s.fist && s.fist.n >= 30 && s.fist.dit && s.fist.dah && s.fist.inside ? s.fist : null;
     return { ...s, speed, most, slowest, fist };
   }
 

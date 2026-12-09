@@ -42,8 +42,41 @@
  *   timing()           current { unit, letterAt, wordAt, ... } in ms
  */
 
+/**
+ * @typedef {"." | "-"} Mark
+ * @typedef {"letter" | "word"} Gap
+ * @typedef {{ on: number, gap: number | null }} Took   how a mark was keyed, ms
+ * @typedef {object} Timing                             all in ms
+ * @property {number} unit
+ * @property {number} letter
+ * @property {number} word
+ * @property {number} dahAt
+ * @property {number} letterAt
+ * @property {number} wordAt
+ * @typedef {object} Train                              for the timing bar
+ * @property {"gap" | "hold" | "send" | null} phase
+ * @property {number} [t0]
+ * @property {Mark} [mark]
+ * @property {number} [length]
+ * @typedef {object} KeyerCallbacks
+ * @property {(m: Mark, took: Took) => void} mark
+ * @property {(kind: Gap) => void} gap
+ * @property {(down: boolean) => void} signal
+ * @property {(event: Train) => void} train
+ * @property {() => Timing} timing
+ *
+ * A clock: the page's, or a test's that it moves by hand. A timer's
+ * id is whatever its own set returns (a number in the browser, an
+ * object in Node), so it's any.
+ * @typedef {object} Clock
+ * @property {() => number} now
+ * @property {(fn: () => void, ms: number) => any} set
+ * @property {(id: any) => void} clear
+ */
+
 /* Farnsworth: letters at `wpm`, gaps stretched so the overall
    speed is `fwpm` (ARRL formula). Returns ms. */
+/** @param {number} wpm @param {number} [fwpm] @returns {Timing} */
 export function timing(wpm, fwpm = wpm) {
   const unit = 1200 / wpm;
   let letter = 3 * unit;
@@ -65,35 +98,45 @@ export function timing(wpm, fwpm = wpm) {
 
 export const MODES = ["tap", "straight", "bug", "iambic-a", "iambic-b", "ultimatic"];
 
+/** @param {Mark | null} m @returns {Mark} */
 const other = m => (m === "." ? "-" : ".");
 
 
+/** @type {Clock} */
 const realClock = {
   now: () => performance.now(),
   set: (fn, ms) => setTimeout(fn, ms),   // wrapped: the browser's timers must be called unbound
   clear: id => clearTimeout(id)
 };
 
+/** @param {KeyerCallbacks} cb @param {Clock} [clock] */
 export function createKeyer(cb, clock = realClock) {
   let mode = "tap";
 
   const held = { ".": false, "-": false };
+  /** @type {Mark | null} */
   let lastPressed = null;
 
   /* straight key (and the bug's dah side) */
+  /** @type {number | null} */
   let downAt = null;
 
   /* paddle / bug element loop */
   let busy = false;
+  /** @type {Mark | null} */
   let current = null;
   let squeezed = false;
   const memory = { ".": false, "-": false };
 
+  /** @type {any[]} */
   let gapTimers = [];
+  /** @type {any} */
   let loopTimer = null;
 
   /* when the last mark ended (to measure the gap before the next) */
+  /** @type {number | null} */
   let lastEnd = null;
+  /** @param {number} start */
   const gapFrom = start => (lastEnd === null ? null : Math.round(start - lastEnd));
 
   function clearGaps() {
@@ -102,6 +145,7 @@ export function createKeyer(cb, clock = realClock) {
   }
 
   /* after the last mark ends: wait to see if it's a letter or word space */
+  /** @param {number} from */
   function startGaps(from) {
     const t = cb.timing();
     const elapsed = clock.now() - from;
@@ -132,6 +176,7 @@ export function createKeyer(cb, clock = realClock) {
 
   /* ---------- generated marks (bug dits, paddles) ---------- */
 
+  /** @param {Mark} m */
   function element(m) {
     busy = true;
     current = m;
@@ -154,8 +199,10 @@ export function createKeyer(cb, clock = realClock) {
     }, on);
   }
 
+  /** @param {number} markEnd */
   function next(markEnd) {
     const both = held["."] && held["-"];
+    /** @type {Mark | null} */
     let n = null;
 
     if (mode === "bug") {
@@ -192,6 +239,7 @@ export function createKeyer(cb, clock = realClock) {
 
   /* ---------- presses ---------- */
 
+  /** @param {Mark} side */
   function down(side) {
     if (held[side]) return;
     held[side] = true;
@@ -217,6 +265,7 @@ export function createKeyer(cb, clock = realClock) {
     element(side);
   }
 
+  /** @param {Mark} side */
   function up(side) {
     if (!held[side]) return;
     held[side] = false;
@@ -250,6 +299,7 @@ export function createKeyer(cb, clock = realClock) {
     cb.train({ phase: null });
   }
 
+  /** @param {string} next one of MODES */
   function setMode(next) {
     reset();
     mode = next;

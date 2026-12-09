@@ -35,18 +35,22 @@
  */
 const NS = "http://www.w3.org/2000/svg";
 
+/** @param {string} tag @param {Record<string, string | number>} attrs @param {Element} [parent] @returns {SVGElement} */
 function node(tag, attrs, parent) {
   const el = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
   parent?.append(el);
   return el;
 }
 
+/** @param {Iterable<string>} codes @returns {Map<string, [number, number]>} each code's column and row */
 export function gridOf(codes) {
   const has = new Set();
   for (const c of codes) for (let k = 1; k <= c.length; k++) has.add(c.slice(0, k));
+  /** @type {Map<string, [number, number]>} */
   const at = new Map([["", [0, 0]]]);
   /* place a code and what hangs from it; hand back the rows it took */
+  /** @type {(code: string, x: number, y: number, dir: number) => number} */
   const place = (code, x, y, dir) => {
     at.set(code, [x, y]);
     const along = code + code[0], down = code + (code[0] === "." ? "-" : ".");
@@ -59,17 +63,26 @@ export function gridOf(codes) {
   return at;
 }
 
+/**
+ * @param {SVGElement} svg
+ * @param {{ codes: Iterable<string>, labels?: Record<string, string>, path?: string, size?: number, sx?: number, sy?: number,
+ *   top?: number, rootR?: number, rootUp?: number, pull?: number }} options
+ * @returns {Map<string, [number, number]>} where each place was drawn
+ */
 export function drawGrid(svg, { codes, labels = {}, path = "", size = 240, sx = 22, sy = 24, top = 46, rootR = 8, rootUp = 0, pull = 0 }) {
   const at = gridOf(codes), c = size / 2;
+  /** @type {(code: string) => [number, number]} */
   const xy = code => {
     if (!code) return [c, top - rootUp];
-    const [x, y] = at.get(code);
+    const [x, y] = /** @type {[number, number]} */ (at.get(code));
     return [c + (x - Math.sign(x) * pull) * sx, top + y * sy];
   };
-  const lit = code => code && path.startsWith(code);
+  /** @param {string} code */
+  const lit = code => !!code && path.startsWith(code);
+  /** @type {Map<string, [number, number]>} */
   const places = new Map();
   /* the steps: the faint ones first, the lit path over them */
-  const steps = [...at.keys()].filter(Boolean).sort((a, b) => lit(a) - lit(b));
+  const steps = [...at.keys()].filter(Boolean).sort((a, b) => Number(lit(a)) - Number(lit(b)));
   for (const code of steps) {
     let [x0, y0] = xy(code.slice(0, -1));
     const [x1, y1] = xy(code);

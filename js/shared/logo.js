@@ -50,8 +50,15 @@ export const ANGLE = { open: -30, closed: 0 };
 
 /* maskable as adaptive: both are a launcher's whole layer, cropped to
    its shape, so the switch is the same size in the PWA's and the app's */
+/** @type {Record<string, number>} */
 export const FILL = { disc: 1.42, square: 1.1, maskable: 0.72, adaptive: 0.72 };
 
+/**
+ * closed: the switch down; shape: disc, square, maskable, adaptive or
+ * none (no ground); fill: how much of it the switch takes
+ * @typedef {{ closed?: boolean, shape?: string, fill?: number }} LogoOptions
+ * @param {LogoOptions} [options]
+ */
 function parts({ closed = false, shape = "disc", fill } = {}) {
   return {
     back: closed ? PAPER : BAKELITE,
@@ -64,6 +71,7 @@ function parts({ closed = false, shape = "disc", fill } = {}) {
 }
 
 /* the icon as SVG text; the id says which way the switch is */
+/** @param {LogoOptions} [options] @returns {string} */
 export function logoSVG(options) {
   const { back, ink, angle, round, bare, fill } = parts(options);
   const ground = bare ? "" : round ? `<circle cx="64" cy="64" r="64" fill="${back}"/>` : `<rect width="128" height="128" fill="${back}"/>`;
@@ -79,6 +87,10 @@ export function logoSVG(options) {
 
 /* the same, on a canvas `size` px square (the extension's service
    worker can't decode an SVG) */
+/**
+ * @param {CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D} g @param {number} size
+ * @param {LogoOptions} [options]
+ */
 export function drawLogo(g, size, options) {
   const { back, ink, angle, round, bare, fill } = parts(options);
   g.save();

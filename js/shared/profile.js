@@ -54,22 +54,27 @@ import { DITS, DAHS, DRAWS, STYLES, lookOf, styleOf } from "../core/marks.js";
 
 const KEY = "dot-dash:profile";
 
+/** @returns {{ callsign: string }} */
 function loadProfile() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    const saved = JSON.parse(/** @type {string} */ (localStorage.getItem(KEY)));   // (none: null)
     return { callsign: typeof saved?.callsign === "string" ? saved.callsign : "" };
   } catch { return { callsign: "" }; }
 }
 
 /* letters, digits and /, as callsigns are written: W1AW, VE3/G4ABC */
+/** @param {string} text */
 const tidy = text => text.toUpperCase().replace(/[^A-Z0-9/]/g, "").slice(0, 12);
 
+/** @type {Intl.DateTimeFormatOptions} */
 const DATE = { day: "numeric", month: "short", year: "numeric" };
 
 const RING = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg>`;
 const X = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>`;
 
+/** @type {(names: string[], labels?: Record<string, string>) => string} */
 const options = (names, labels = {}) => names.map(n => `<option value="${n}">${labels[n] ?? n}</option>`).join("");
+/** @param {string} code */
 const sampleOf = code => [...code].map(m => `<span class="${m === "." ? "dot" : "dash"}">${m}</span>`).join("");
 
 const POPUP = `
@@ -130,8 +135,17 @@ const POPUP = `
 
 /* the station's live counts, once it says so (useProfile); anywhere
    else, the kept ones, read when the popup opens */
-let sources = null, layered = false, api = null;
+/**
+ * @typedef {{ stats: ReturnType<typeof createStats>, wear: ReturnType<typeof createWear> }} Sources
+ * @typedef {{ openProfile: (open: boolean) => void }} ProfileApi
+ */
+/** @type {Sources | null} */
+let sources = null;
+let layered = false;
+/** @type {ProfileApi | null} */
+let api = null;
 
+/** @param {Sources} sources @returns {ProfileApi} */
 export function useProfile({ stats, wear }) {
   sources = { stats, wear };
   layered = true;
@@ -139,11 +153,17 @@ export function useProfile({ stats, wear }) {
 }
 
 /* a page with no toast of its own (the reference, the manual): one, made the first time it's needed */
+/** @param {string} msg @param {{ ms?: number }} [options] */
 function say(msg, options) {
   if (!$("#toast")) document.body.append(Object.assign(document.createElement("div"), { id: "toast", className: "toast", hidden: true, role: "status" }));
   toast(msg, options);
 }
 
+/*
+ * (Past the ring, every part is found in POPUP, just written into the
+ * page, so $ finds it: $ answers any, the page's own.)
+ */
+/** @returns {ProfileApi} */
 export function mountProfile() {
   if (api) return api;
   /* the ring: whatever the page wrote (a placeholder, a greyed
@@ -170,6 +190,7 @@ export function mountProfile() {
 
   let profile = loadProfile();
   const call = $("#profile-call");
+  /** @returns {Sources} */
   const src = () => (sources ??= { stats: createStats(), wear: createWear({ record: false }) });
 
   const saveProfile = () => {
@@ -181,7 +202,7 @@ export function mountProfile() {
     const initial = profile.callsign[0] ?? "";
     const name = profile.callsign ? `profile: ${profile.callsign}` : "profile";
     for (const ring of rings) {
-      ring.querySelector(".initial").textContent = initial;
+      /** @type {HTMLElement} */ (ring.querySelector(".initial")).textContent = initial;
       ring.classList.toggle("signed", !!initial);
       ring.title = name;
       ring.setAttribute("aria-label", name);
@@ -190,7 +211,9 @@ export function mountProfile() {
 
   function draw() {
     const s = src().stats.read();
+    /** @param {number} x */
     const n = x => x.toLocaleString("en");
+    /** @param {string} id @param {string} text */
     const set = (id, text) => { $(id).textContent = text; };
     set("#profile-since", `since ${new Date(s.since).toLocaleDateString("en-GB", DATE)}`);
     set("#stat-letters", n(s.letters));
@@ -225,6 +248,7 @@ export function mountProfile() {
     note.textContent = worn.length
       ? worn.map(k => `${k}: ${keys[k].n.toLocaleString("en")} press${keys[k].n === 1 ? "" : "es"}`).join(", ")
       : `Touch ${layered ? "the" : "the station's"} keys (on a touch screen) and where your finger lands wears in here, key by key.`;
+    /** @param {string} k */
     const aspect = k => {
       const r = $(`#pad .key.${k}`)?.getBoundingClientRect();
       const a = r?.width && r.height ? r.width / r.height : keys[k]?.aspect || (k === "dit" ? 0.6 : 0.85);
@@ -238,9 +262,9 @@ export function mountProfile() {
     const css = getComputedStyle(document.documentElement);
     const colours = { brass: css.getPropertyValue("--brass").trim(), wire: css.getPropertyValue("--wire").trim() };
     WEAR.forEach((k, i) => {
-      const figure = row.querySelector(`[data-key="${k}"]`);
+      const figure = /** @type {HTMLElement} */ (row.querySelector(`[data-key="${k}"]`));
       figure.classList.toggle("worn", !!keys[k]?.n);
-      wear.draw(figure.querySelector("canvas"), k, colours, { width: Math.floor(height * shapes[i]), height });
+      wear.draw(/** @type {HTMLCanvasElement} */ (figure.querySelector("canvas")), k, colours, { width: Math.floor(height * shapes[i]), height });
     });
   }
 
@@ -252,6 +276,7 @@ export function mountProfile() {
     pop.style.setProperty("--profile-right", `${Math.round(Math.max(6, innerWidth - r.right))}px`);
   }
 
+  /** @param {boolean} open */
   function openProfile(open) {
     pop.hidden = !open;
     for (const ring of rings) ring.setAttribute("aria-expanded", String(open && ring === opener));
@@ -312,17 +337,20 @@ export function mountProfile() {
    * dahs apart from one makes the style custom (custom itself picks
    * nothing: it's only what a pair of your own is called).
    */
-  const MARKS = "dot-dash:marks", pickOf = name => $(`#marks-${name}`);
+  /** @param {string} name @returns {HTMLSelectElement} */
+  const pickOf = name => $(`#marks-${name}`);
+  const MARKS = "dot-dash:marks";
   let look = lookOf();
-  try { look = lookOf(JSON.parse(localStorage.getItem(MARKS)) ?? {}); } catch { }
+  try { look = lookOf(JSON.parse(/** @type {string} */ (localStorage.getItem(MARKS))) ?? {}); } catch { }
   function applyMarks() {
     const root = document.documentElement.dataset;
     root.marks = look.draw;
     root.dits = look.dits;
     root.dahs = look.dahs;
     pickOf("style").value = styleOf(look);
-    for (const k of ["draw", "dits", "dahs"]) pickOf(k).value = look[k];
+    for (const k of /** @type {const} */ (["draw", "dits", "dahs"])) pickOf(k).value = look[k];
   }
+  /** @param {Partial<import("../core/marks.js").Look>} change */
   function setMarks(change) {
     const shaped = "dits" in change || "dahs" in change;
     look = lookOf({ ...look, ...(shaped && look.draw === "typed" ? { draw: "solid" } : {}), ...change });
@@ -330,13 +358,13 @@ export function mountProfile() {
     applyMarks();
   }
   pickOf("style").addEventListener("change", event => {
-    const pair = STYLES[event.target.value];
+    const pair = STYLES[/** @type {HTMLSelectElement} */ (event.target).value];
     if (pair) setMarks({ dits: pair[0], dahs: pair[1] });
     else applyMarks();   // custom: back to what the pair is
   });
-  for (const k of ["draw", "dits", "dahs"]) pickOf(k).addEventListener("change", event => setMarks({ [k]: event.target.value }));
+  for (const k of ["draw", "dits", "dahs"]) pickOf(k).addEventListener("change", event => setMarks({ [k]: /** @type {HTMLSelectElement} */ (event.target).value }));
   /* (a game's keys aren't these menus' arrows) */
-  pop.querySelector(".marks-picks").addEventListener("keydown", event => event.stopPropagation());
+  /** @type {HTMLElement} */ (pop.querySelector(".marks-picks")).addEventListener("keydown", event => event.stopPropagation());
   applyMarks();
 
   /*
@@ -358,7 +386,7 @@ export function mountProfile() {
     drawReset();
     say("preferences reset");
   });
-  pop.querySelector(".profile-prefs").addEventListener("change", drawReset);
+  /** @type {HTMLElement} */ (pop.querySelector(".profile-prefs")).addEventListener("change", drawReset);
 
   for (const ring of rings) ring.addEventListener("click", () => { opener = ring; openProfile(pop.hidden); });
   $("#profile-pop .close").addEventListener("click", () => openProfile(false));
@@ -366,7 +394,8 @@ export function mountProfile() {
   /* away, where no page shuts it itself (the station's layer does):
      a tap outside, or Escape */
   document.addEventListener("pointerdown", event => {
-    if (layered || pop.hidden || pop.contains(event.target) || rings.some(r => r.contains(event.target))) return;
+    const target = /** @type {Node} */ (event.target);
+    if (layered || pop.hidden || pop.contains(target) || rings.some(r => r.contains(target))) return;
     openProfile(false);
   }, true);
   document.addEventListener("keydown", event => {
@@ -385,13 +414,14 @@ export function mountProfile() {
     saveProfile();
     drawButton();
   });
-  call.addEventListener("keydown", event => { if (event.key === "Enter") call.blur(); });
+  call.addEventListener("keydown", (/** @type {KeyboardEvent} */ event) => { if (event.key === "Enter") call.blur(); });
 
   /* clear: tap twice, as for the history (the privacy popup) */
   const clearButton = $("#profile-clear");
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let armed = null;
   function resetClear() {
-    clearTimeout(armed);
+    clearTimeout(armed ?? undefined);
     armed = null;
     clearButton.classList.remove("armed");
     const { stats, wear } = src();
@@ -425,11 +455,13 @@ export function mountProfile() {
    *     "keep": { "tx-settings": "{…}", "stats": "{…}", … } }
    */
   const PREFIX = "dot-dash:", MESSAGES = /^(tx-history|tx-line)$/;
+  /** @returns {Record<string, string>} */
   function kept() {
+    /** @type {Record<string, string>} */
     const keep = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(PREFIX) && !MESSAGES.test(k.slice(PREFIX.length))) keep[k.slice(PREFIX.length)] = localStorage.getItem(k);
+      if (k?.startsWith(PREFIX) && !MESSAGES.test(k.slice(PREFIX.length))) keep[k.slice(PREFIX.length)] = /** @type {string} */ (localStorage.getItem(k));
     }
     return keep;
   }
@@ -446,6 +478,7 @@ export function mountProfile() {
 
   /* load: pick a file, then a second tap to replace (as clear asks) */
   const loadButton = $("#profile-load"), picker = $("#profile-file");
+  /** @type {{ keep: Record<string, string>, from: string, timer: ReturnType<typeof setTimeout> } | null} */
   let waiting = null;
   function resetLoad() {
     clearTimeout(waiting?.timer);
@@ -467,7 +500,9 @@ export function mountProfile() {
   picker.addEventListener("change", async () => {
     const file = picker.files?.[0];
     if (!file) return;
-    let keep, saved;
+    /** @type {Record<string, string>} */
+    let keep;
+    let saved;
     try {
       const data = JSON.parse(await file.text());
       if (data?.["dot-da.sh"] !== "profile" || !data.keep || typeof data.keep !== "object") throw new Error();
@@ -477,7 +512,7 @@ export function mountProfile() {
     } catch { say("that isn't a dot-da.sh profile"); return; }
     let who = "";
     try { who = JSON.parse(keep.profile).callsign ?? ""; } catch { }
-    const from = [who, isNaN(saved) ? "" : new Date(saved).toLocaleDateString("en-GB", DATE)].filter(Boolean).join(", ") || file.name;
+    const from = [who, isNaN(/** @type {number} */ (saved)) ? "" : new Date(saved).toLocaleDateString("en-GB", DATE)].filter(Boolean).join(", ") || file.name;
     waiting = { keep, from, timer: setTimeout(resetLoad, 6000) };
     loadButton.classList.add("armed");
     loadButton.textContent = `tap again: replace with ${from}`;

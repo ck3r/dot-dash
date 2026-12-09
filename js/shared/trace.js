@@ -30,6 +30,22 @@
  *     zoom(on)             show / hide the pop-out
  */
 
+/**
+ * What's drawn: a timeline's marks and letters (shared/playback.js),
+ * a letter maybe with its label; live: the mark being held now.
+ * @typedef {{ start: number, end: number, live?: boolean }} Span
+ * @typedef {{ marks: Span[], letters: (Span & { label?: string })[], duration: number }} Drawn
+ * @typedef {object} Colours
+ * @property {string} wire
+ * @property {string} paper
+ * @property {string} toCome
+ * @property {string} [played]
+ * @property {string} [brass]
+ * @property {boolean} [sounder]
+ * @property {(mark: any) => string} [markColor]
+ * @typedef {CanvasRenderingContext2D} Ctx
+ */
+
 const MIN_MARK = 1.6;     // px: thinner than this, draw letters as blocks
 const POP_UNITS = 40;     // the pop-out's window, in units (two or three letters)
 
@@ -45,7 +61,13 @@ const POP_UNITS = 40;     // the pop-out's window, in units (two or three letter
  * m: { marks: [{ start, end, … }], letters: [{ start, end, label }],
  * duration }; c: the colours, c.markColor(mark) for each mark.
  */
+/**
+ * @param {Ctx} ctx @param {number} w @param {number} h @param {Drawn} m
+ * @param {{ from: number, windowMs: number, position: number, unit: number }} at
+ * @param {Colours & { markColor: (mark: any) => string }} c
+ */
 export function drawPreview(ctx, w, h, m, { from, windowMs, position, unit }, c) {
+  /** @param {number} t */
   const x = t => ((t - from) / windowMs) * w;
   const mid = Math.round(h * 0.36) + 0.5;
   const tall = Math.round(h * 0.3);
@@ -71,18 +93,34 @@ export function drawPreview(ctx, w, h, m, { from, windowMs, position, unit }, c)
   }
 }
 
+/*
+ * (colors() is the page's: the bar's own and the pop-out's, so both
+ * markColor and the bar's played, brass and sounder are there.)
+ */
+/**
+ * @param {object} o
+ * @param {HTMLCanvasElement} o.canvas
+ * @param {HTMLElement} o.pop
+ * @param {HTMLCanvasElement} o.popCanvas
+ * @param {number} o.thumb                    px: the range's thumb
+ * @param {() => Required<Colours>} o.colors
+ * @param {() => number} o.unit               ms
+ */
 export function createTrace({ canvas, pop, popCanvas, thumb, colors, unit }) {
+  /** @type {Drawn} */
   let line = { marks: [], letters: [], duration: 0 };
   let position = 0;
+  /** @type {{ since: number, gap: number } | null} */
   let held = null;         // live: { since, gap } while a timed key is down
   let lastUp = 0;          // when the key last opened (for the gap before the next)
   let raf = 0;
   let zoomed = false;
 
-  const ctx = canvas.getContext("2d");
-  const pctx = popCanvas.getContext("2d");
+  const ctx = /** @type {Ctx} */ (canvas.getContext("2d"));
+  const pctx = /** @type {Ctx} */ (popCanvas.getContext("2d"));
 
   /* the canvas at the screen's pixel density */
+  /** @param {HTMLCanvasElement} c */
   function fit(c) {
     const r = c.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -92,6 +130,7 @@ export function createTrace({ canvas, pop, popCanvas, thumb, colors, unit }) {
   }
 
   /* the message as drawn: with the live mark on the end, if any */
+  /** @returns {Drawn} */
   function shown() {
     if (!held) return line;
     const now = performance.now();
@@ -110,6 +149,7 @@ export function createTrace({ canvas, pop, popCanvas, thumb, colors, unit }) {
     const inset = thumb / 2;                       // the range thumb's centre travels inset … w - inset
     const span = w - thumb;
     const mid = Math.round(h / 2) + 0.5;
+    /** @param {number} t */
     const x = t => inset + (m.duration ? (t / m.duration) * span : 0);
     const playX = x(Math.min(position, m.duration));
 
@@ -128,12 +168,14 @@ export function createTrace({ canvas, pop, popCanvas, thumb, colors, unit }) {
     const pxPerUnit = span / m.duration * unit();
     const blocks = pxPerUnit < MIN_MARK;
     const lettered = m.letters.length ? m.letters[m.letters.length - 1].end : -Infinity;
+    /** @type {Span[]} */
     const items = blocks
       ? [...m.letters.map(l => ({ start: l.start, end: l.end })), ...m.marks.filter(k => k.start >= lettered)]
       : m.marks;
     const tall = blocks ? Math.round(h * 0.42) : Math.round(h * 0.62);
     const top = mid - tall / 2;
     const clicks = c.sounder && !blocks;
+    /** @type {(from: number, to: number, color: string, a: number, b: number) => void} */
     const fill = (from, to, color, a, b) => {
       if (to <= from) return;
       ctx.fillStyle = color;
@@ -160,6 +202,7 @@ export function createTrace({ canvas, pop, popCanvas, thumb, colors, unit }) {
    * The pop-out: a window of the signal around the playhead,
    * magnified, with the letters under their marks.
    */
+  /** @param {Drawn} m @param {number} playX */
   function drawPop(m, playX) {
     const { w, h, dpr } = fit(popCanvas);
     const c = colors();
@@ -186,9 +229,12 @@ export function createTrace({ canvas, pop, popCanvas, thumb, colors, unit }) {
   }
 
   return {
+    /** @param {Drawn} next */
     line(next) { line = next; draw(); },
+    /** @param {number} ms */
     at(ms) { position = ms; draw(); },
     redraw: draw,
+    /** @param {boolean} down */
     live(down) {
       const now = performance.now();
       if (down) {
@@ -202,6 +248,7 @@ export function createTrace({ canvas, pop, popCanvas, thumb, colors, unit }) {
     },
     /* a new message (sent, cleared): no gap carried over */
     rest() { held = null; lastUp = 0; draw(); },
+    /** @param {boolean} on */
     zoom(on) {
       zoomed = on;
       pop.hidden = !on;

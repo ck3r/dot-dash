@@ -11,6 +11,7 @@
  */
 export const SITE = "https://dot-da.sh";
 
+/** @returns {boolean} */
 export const inApp = () => !!globalThis.Capacitor?.isNativePlatform?.();
 
 /* where a link should point: https://localhost means nothing to

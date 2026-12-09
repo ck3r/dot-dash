@@ -44,6 +44,20 @@ import { TREE, CUT } from "./morse.js";
 export { CUT };   // (it used to live here)
 
 
+/**
+ * @typedef {"dot" | "dash" | "root"} Side
+ * @typedef {"ltr" | "num" | "sym" | "blank"} Cat
+ * What a drawn character belongs to (the list at the top).
+ * @typedef {{ kind: string, code: string, side: Side, cat?: Cat, reveal?: string | null }} Owner
+ * @typedef {Owner & { ch: string }} GridCell
+ * Rows of cells, a null a space; root: the ●'s column, when across.
+ * @typedef {(GridCell | null)[][] & { root?: number, overlaps?: number }} Grid
+ * @typedef {ReturnType<typeof buildModel>} Model
+ * @typedef {"horizontal" | "vertical" | "branches" | "branchesV"} LayoutName
+ * What the keyer's trace says (station/: the tree follows it).
+ * @typedef {{ type: string, path?: string | null }} TraceEvent
+ */
+
 const BLANK = "_";    // nothing lives here
 const HIDDEN = "*";   // something lives here, but its set is switched off
 
@@ -57,6 +71,7 @@ const HIDDEN = "*";   // something lives here, but its set is switched off
  * ============================================================
  */
 
+/** @param {number} index @param {number} depth @returns {string} */
 function codeOf(index, depth) {
   if (depth === 0) return "";
   return index
@@ -66,6 +81,7 @@ function codeOf(index, depth) {
     .replaceAll("1", "-");
 }
 
+/** @param {string} code @returns {string | null} */
 function treeChar(code) {
   const row = TREE[code.length - 1];
   if (!row) return null;
@@ -73,6 +89,7 @@ function treeChar(code) {
   return char && char !== "*" ? char : null;
 }
 
+/** @param {string} char @returns {Cat} */
 function categoryOf(char) {
   if (char === BLANK || char === HIDDEN) return "blank";
   if (/[A-Z]/.test(char)) return "ltr";
@@ -80,6 +97,7 @@ function categoryOf(char) {
   return "sym";
 }
 
+/** @type {(code: string) => Side} */
 const sideOf = code =>
   code === "" ? "root" : code.endsWith("-") ? "dash" : "dot";
 
@@ -110,7 +128,11 @@ const sideOf = code =>
  *            animation is on it — see `reveal` below)
  */
 
+/**
+ * @param {{ letters?: boolean, numbers?: string, symbols?: boolean, prune?: boolean, extra?: string[] }} [options]
+ */
 export function buildModel({ letters = true, numbers = "off", symbols = false, prune = false, extra = [] } = {}) {
+  /** @type {Map<string, string>} */
   const shown = new Map();   // code → character to display
 
   TREE.forEach((row, depth) => {
@@ -149,15 +171,16 @@ export function buildModel({ letters = true, numbers = "off", symbols = false, p
   const depth = Math.max(...[...visible].map(c => c.length));
 
   return {
-    has: code => visible.has(code),
+    has: (/** @type {string} */ code) => visible.has(code),
     /*
      * ch      what the node shows at rest
      * reveal  the real character behind a *, shown only while
      *         the animation is on this node
      */
+    /** @param {string} code @returns {{ ch: string, cat: Cat, reveal: string | null }} */
     label(code) {
       if (shown.has(code)) {
-        const ch = shown.get(code);
+        const ch = /** @type {string} */ (shown.get(code));
         return { ch, cat: categoryOf(ch), reveal: null };
       }
       const real = treeChar(code);
@@ -180,19 +203,23 @@ export function buildModel({ letters = true, numbers = "off", symbols = false, p
  * { ch, kind, code, side, cat }.
  */
 
+/** @param {number} width @param {number} height @returns {Grid} */
 function grid(width, height) {
   return Array.from({ length: height }, () => Array(width).fill(null));
 }
 
+/** @param {Model} model @param {string} code @returns {GridCell} */
 function label(model, code) {
   const { ch, cat, reveal } = model.label(code);
   return { kind: "lbl", code, side: sideOf(code), cat, ch, reveal };
 }
 
+/** @param {string} kind @param {string} code @returns {Owner} */
 function part(kind, code) {
   return { kind, code, side: sideOf(code) };
 }
 
+/** @param {Grid} g @param {number} y @param {number} x @param {string} ch @param {Owner} owner */
 function put(g, y, x, ch, owner) {
   if (y < 0 || y >= g.length || x < 0 || x >= g[0].length) return;
   g[y][x] = { ...owner, ch };
@@ -212,11 +239,17 @@ function put(g, y, x, ch, owner) {
  * left (up) and dash stays right (down).
  */
 
+/**
+ * @param {(code: string) => boolean} isUnit @param {number} pitch @param {number} offset
+ * @returns {{ pos: Map<string, number>, size: number }}
+ */
 function place(isUnit, pitch, offset) {
+  /** @type {Map<string, number>} */
   const pos = new Map();
   let slot = 0;
   const next = () => offset + pitch * slot++;
 
+  /** @param {string} code @returns {number} */
   function visit(code) {
     const hasDot = isUnit(code + ".");
     const hasDash = isUnit(code + "-");
@@ -237,6 +270,7 @@ function place(isUnit, pitch, offset) {
 }
 
 /* a junction that only goes one way */
+/** @param {string} both @param {string} dotOnly @param {string} dashOnly @param {boolean} hasDot @param {boolean} hasDash */
 function fork(both, dotOnly, dashOnly, hasDot, hasDash) {
   return hasDot && hasDash ? both : hasDot ? dotOnly : dashOnly;
 }
@@ -260,9 +294,18 @@ function fork(both, dotOnly, dashOnly, hasDot, hasDash) {
  * the branches, so every tree starts from the same dot.
  */
 
+/** @type {(model: Model) => (code: string) => boolean} */
 const pairUnit = model => code =>
   model.has(code) && (model.has(code + ".") || model.has(code + "-"));
 
+/*
+ * (A node on the map: place() put it there, so pos.get of one of its
+ * codes is never undefined; at() says so.)
+ */
+/** @param {Map<string, number>} pos @param {string} code */
+const at = (pos, code) => /** @type {number} */ (pos.get(code));
+
+/** @param {Model} model @param {boolean} compact @returns {Grid} */
 function classic(model, compact) {
   const isUnit = pairUnit(model);
   const { pos, size } = place(isUnit, compact ? 4 : 6, compact ? 1 : 2);
@@ -297,21 +340,22 @@ function classic(model, compact) {
     const gap = compact ? 2 : 1;   // compact leaves room for the marks
 
     if (hasDot) {
-      const xl = pos.get(dot);
+      const xl = at(pos, dot);
       put(g, y + 1, xl, "┌", part("arm", dot));
       for (let x2 = xl + 1; x2 <= x - gap; x2++) put(g, y + 1, x2, "─", part("arm", dot));
     }
     if (hasDash) {
-      const xr = pos.get(dash);
+      const xr = at(pos, dash);
       for (let x2 = x + gap; x2 < xr; x2++) put(g, y + 1, x2, "─", part("arm", dash));
       put(g, y + 1, xr, "┐", part("arm", dash));
     }
   }
 
-  return startOver(g, pos.get(""));
+  return startOver(g, at(pos, ""));
 }
 
 /* a row on top, the ● in it at column x (the legend centres on it) */
+/** @param {Grid} g @param {number} x @returns {Grid} */
 function startOver(g, x) {
   g.unshift(Array(g[0].length).fill(null));
   put(g, 0, x, "●", part("root", ""));
@@ -319,6 +363,7 @@ function startOver(g, x) {
   return g;
 }
 
+/** @param {Model} model */
 export const horizontal = model => classic(model, false);
 
 
@@ -347,6 +392,11 @@ export const horizontal = model => classic(model, false);
  * letter).
  */
 
+/**
+ * @typedef {{ r: number, x: number, ch: string, owner: Owner, thin: boolean }} SubCell
+ * @typedef {{ min: number, max: number, minHard: number, maxHard: number }} Reach
+ * @param {Model} model @returns {Grid}
+ */
 export function horizontalCompact(model) {
   const isUnit = pairUnit(model);
 
@@ -355,6 +405,7 @@ export function horizontalCompact(model) {
    * junction: row 0, column 0. Returns a list of cells
    * { r, x, ch, owner, thin }.
    */
+  /** @param {string} p @returns {SubCell[]} */
   function layout(p) {
     const dot = p + ".";
     const dash = p + "-";
@@ -363,7 +414,9 @@ export function horizontalCompact(model) {
       { code: dash, side: +1 }
     ].filter(k => isUnit(k.code));
 
+    /** @type {SubCell[]} */
     const cells = [];
+    /** @type {(r: number, x: number, ch: string, owner: Owner, thin?: boolean) => number} */
     const cell = (r, x, ch, owner, thin = false) => cells.push({ r, x, ch, owner, thin });
 
     /* children subtrees: merged onto our letter row unless they're bottom junctions */
@@ -374,6 +427,7 @@ export function horizontalCompact(model) {
     });
 
     /* how far each child must sit from us (or from its sibling) */
+    /** @type {(sub: SubCell[], dr: number, dx: number) => Map<number, Reach>} */
     const rowsOf = (sub, dr, dx) => {
       const m = new Map();
       for (const c of sub) {
@@ -388,6 +442,7 @@ export function horizontalCompact(model) {
     };
 
     /* our letters sit at row 1, columns -1 and +1 */
+    /** @type {(rows: Map<number, Reach>, side: number) => boolean} */
     const clearOfLetters = (rows, side) => {
       const e = rows.get(1);
       if (!e) return true;
@@ -395,6 +450,7 @@ export function horizontalCompact(model) {
       return e.minHard >= 3 && e.min >= 2;
     };
 
+    /** @type {(L: Map<number, Reach>, R: Map<number, Reach>) => boolean} */
     const apart = (L, R) => {
       for (const [r, a] of L) {
         const b = R.get(r);
@@ -403,6 +459,7 @@ export function horizontalCompact(model) {
       return true;
     };
 
+    /** @type {((typeof subs)[number] & { x: number })[]} */
     const placed = [];
     if (subs.length === 2) {
       for (let half = 2; ; half++) {
@@ -467,6 +524,7 @@ export function horizontalCompact(model) {
  *     -T│      dash child
  */
 
+/** @param {Model} model @returns {Grid} */
 export function vertical(model) {
   const isUnit = pairUnit(model);
   const { pos, size } = place(isUnit, 4, 1);
@@ -497,12 +555,12 @@ export function vertical(model) {
     if (hasDash) put(g, y + 1, c, "│", part("stem", dash));
 
     if (hasDot) {
-      const yA = pos.get(dot);
+      const yA = at(pos, dot);
       for (let y2 = yA + 1; y2 <= y - 2; y2++) put(g, y2, c, "│", part("arm", dot));
       put(g, yA, c, "┌", part("arm", dot));
     }
     if (hasDash) {
-      const yB = pos.get(dash);
+      const yB = at(pos, dash);
       for (let y2 = y + 2; y2 <= yB - 1; y2++) put(g, y2, c, "│", part("arm", dash));
       put(g, yB, c, "└", part("arm", dash));
     }
@@ -511,7 +569,7 @@ export function vertical(model) {
   /* it starts at the ●, as the across one does, before the root's "──"
 
        ●──┤      */
-  put(g, pos.get(""), 0, "●", part("root", ""));
+  put(g, at(pos, ""), 0, "●", part("root", ""));
   return g;
 }
 
@@ -532,12 +590,13 @@ export function vertical(model) {
  * Compact: 2 apart.
  */
 
+/** @param {Model} model @param {number} pitch @returns {Grid} */
 function branchLayout(model, pitch) {
   const { pos, size } = place(model.has, pitch, pitch === 4 ? 1 : 0);
   const g = grid(size, 2 * model.depth + 1);
 
-  put(g, 0, pos.get(""), "●", part("root", ""));
-  g.root = pos.get("");
+  put(g, 0, at(pos, ""), "●", part("root", ""));
+  g.root = at(pos, "");
 
   for (const [parent, px] of pos) {
     const dot = parent + ".";
@@ -552,13 +611,13 @@ function branchLayout(model, pitch) {
     put(g, yLine, px, fork("┴", "┘", "└", hasDot, hasDash), part("fork", parent));
 
     if (hasDot) {
-      const xl = pos.get(dot);
+      const xl = at(pos, dot);
       put(g, yLine, xl, "┌", part("edge", dot));
       for (let x = xl + 1; x < px; x++) put(g, yLine, x, "·", part("edge", dot));
       put(g, yNode, xl, model.label(dot).ch, label(model, dot));
     }
     if (hasDash) {
-      const xr = pos.get(dash);
+      const xr = at(pos, dash);
       for (let x = px + 1; x < xr; x++) put(g, yLine, x, "━", part("edge", dash));
       put(g, yLine, xr, "┓", part("edge", dash));
       put(g, yNode, xr, model.label(dash).ch, label(model, dash));
@@ -568,7 +627,9 @@ function branchLayout(model, pitch) {
   return g;
 }
 
+/** @param {Model} model */
 export const branches = model => branchLayout(model, 4);
+/** @param {Model} model */
 export const branchesCompact = model => branchLayout(model, 2);
 
 
@@ -589,11 +650,12 @@ export const branchesCompact = model => branchLayout(model, 2);
  * char), so even the shortest branch shows its · or ━.
  */
 
+/** @param {Model} model @param {number} pitch @returns {Grid} */
 function branchLayoutV(model, pitch) {
   const { pos, size } = place(model.has, pitch, 0);
   const g = grid(3 * model.depth + 1, size);
 
-  put(g, pos.get(""), 0, "●", part("root", ""));
+  put(g, at(pos, ""), 0, "●", part("root", ""));
 
   for (const [parent, py] of pos) {
     const dot = parent + ".";
@@ -607,14 +669,14 @@ function branchLayoutV(model, pitch) {
     put(g, py, c, fork("┤", "┘", "┐", hasDot, hasDash), part("fork", parent));
 
     if (hasDot) {
-      const yA = pos.get(dot);
+      const yA = at(pos, dot);
       for (let y = yA + 1; y < py; y++) put(g, y, c, "·", part("edge", dot));
       put(g, yA, c, "┌", part("edge", dot));
       put(g, yA, c + 1, "·", part("edge", dot));
       put(g, yA, c + 2, model.label(dot).ch, label(model, dot));
     }
     if (hasDash) {
-      const yB = pos.get(dash);
+      const yB = at(pos, dash);
       for (let y = py + 1; y < yB; y++) put(g, y, c, "┃", part("edge", dash));
       put(g, yB, c, "┗", part("edge", dash));
       put(g, yB, c + 1, "━", part("edge", dash));
@@ -625,7 +687,9 @@ function branchLayoutV(model, pitch) {
   return g;
 }
 
+/** @param {Model} model */
 export const branchesV = model => branchLayoutV(model, 4);
+/** @param {Model} model */
 export const branchesVCompact = model => branchLayoutV(model, 2);
 
 
@@ -633,6 +697,7 @@ export const branchesVCompact = model => branchLayoutV(model, 2);
  * Plain text, for tests and the docs.
  */
 
+/** @param {Grid} g @returns {string} */
 export function toText(g) {
   return g
     .map(row => row.map(cell => (cell ? cell.ch : " ")).join("").trimEnd())
@@ -648,6 +713,7 @@ export function toText(g) {
  * path = the code keyed so far, e.g. ".-" while landing on A.
  */
 
+/** @param {string} kind @param {string} code @param {string | null | undefined} path @returns {boolean} */
 export function isOn(kind, code, path) {
   if (!path || !path.startsWith(code)) return false;
   switch (kind) {
@@ -672,8 +738,10 @@ export function isOn(kind, code, path) {
 
 /* a junction's glyph, lit one way only: the arm into the step taken
    (dot left or up, dash right or down) */
+/** @type {Record<string, { dot: string, dash: string }>} */
 const ELBOW = { "┴": { dot: "┘", dash: "└" }, "┤": { dot: "┘", dash: "┐" } };
 
+/** @param {string} kind @param {string} code @param {string} path @returns {"dot" | "dash" | null} */
 export function stepSide(kind, code, path) {
   if (kind !== "bar" && kind !== "jct" && kind !== "fork") return null;
   const step = path[code.length];
@@ -687,7 +755,9 @@ export function stepSide(kind, code, path) {
  * ============================================================
  */
 
+/** @type {Record<LayoutName, (model: Model) => Grid>} */
 const LAYOUTS = { horizontal, vertical, branches, branchesV };
+/** @type {Record<LayoutName, (model: Model) => Grid>} */
 const COMPACT = {
   horizontal: horizontalCompact,
   vertical,                         // already tight
@@ -697,6 +767,7 @@ const COMPACT = {
 
 const VERTICAL = new Set(["vertical", "branchesV"]);
 
+/** @type {Record<LayoutName, [string, string, string]>} */
 const LEGEND = {
   horizontal: ["←DOT", "───", "DASH→"],   // the middle one over the ●
   vertical:   ["↑DOT", " ", "↓DASH"],
@@ -705,12 +776,20 @@ const LEGEND = {
 };
 
 
+/**
+ * @param {HTMLElement} element @param {LayoutName} initialLayout
+ * @param {{ legend?: boolean, follow?: boolean }} [options]
+ */
 export function createTree(element, initialLayout, { legend: showLegend = true, follow = false } = {}) {
   let layout = initialLayout;
+  /** @type {HTMLSpanElement[]} */
   let spans = [];
+  /** @type {HTMLSpanElement[]} */
   let lit = [];
+  /** @type {HTMLSpanElement[]} */
   let landed = [];
   let currentPath = "";
+  /** @type {string | null | undefined} */
   let currentLanded = null;
 
   /*
@@ -718,6 +797,7 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
    * compact if it doesn't. Wide trees must fit the width;
    * tall ones (vertical) must fit most of the screen height.
    */
+  /** @param {Model} model @param {boolean | "auto"} [compact] */
   function render(model, compact = "auto") {
     element.style.paddingInline = "";   // (measured without the room below)
     if (compact === "auto") {
@@ -740,6 +820,7 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
     }
   }
 
+  /** @param {Model} model @param {boolean} compact */
   function draw(model, compact) {
     const g = (compact ? COMPACT : LAYOUTS)[layout](model);
     element.dataset.compact = compact && COMPACT[layout] !== LAYOUTS[layout] ? "yes" : "no";
@@ -770,11 +851,13 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
     if (showLegend) {
       const [dot, mid, dash] = LEGEND[layout];
       const across = !VERTICAL.has(layout);
-      const off = across ? g.root - dot.length - Math.floor(mid.length / 2) : 0;
+      /* (an across layout always sets its root) */
+      const root = /** @type {number} */ (g.root);
+      const off = across ? root - dot.length - Math.floor(mid.length / 2) : 0;
       let lead = Math.max(0, off), shift = Math.max(0, -off), trail = 0;
       if (across) {
         const width = Math.max(lead + dot.length + mid.length + dash.length, shift + Math.max(0, ...g.map(row => lastFilled(row) + 1)));
-        const left = g.root + shift, right = width - 1 - left;
+        const left = root + shift, right = width - 1 - left;
         lead += Math.max(0, right - left);
         shift += Math.max(0, right - left);
         /* the legend line carries the balance on the right, out to the
@@ -810,8 +893,10 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
         /* (a ┴ or ┤ a span of its own, so its elbow can light alone) */
         let text = "";
         const key = keyOf(cell);
-        while (x <= end && row[x] && keyOf(row[x]) === key
-          && !(text && (ELBOW[row[x].ch] || ELBOW[text.at(-1)]))) { text += row[x].ch; x++; }
+        /** @type {GridCell | null} */
+        let next;
+        while (x <= end && (next = row[x]) && keyOf(next) === key
+          && !(text && (ELBOW[next.ch] || ELBOW[text[text.length - 1]]))) { text += next.ch; x++; }
 
         const classes = [cell.kind, cell.side];
         if (cell.cat) classes.push(cell.cat);
@@ -838,17 +923,18 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
   /*
    * Light up everything on the path to `path`.
    */
+  /** @param {string} path @param {boolean} [moving] */
   function show(path, moving = true) {
     currentPath = path;
     for (const s of lit) s.classList.remove("on", "elbow");
-    lit = spans.filter(s => isOn(s.dataset.kind, s.dataset.code, path));
+    lit = spans.filter(s => isOn(/** @type {string} */ (s.dataset.kind), /** @type {string} */ (s.dataset.code), path));
     for (const s of lit) {
       s.classList.add("on");
-      const side = stepSide(s.dataset.kind, s.dataset.code, path);
+      const side = stepSide(/** @type {string} */ (s.dataset.kind), /** @type {string} */ (s.dataset.code), path);
       if (side) {
         s.classList.toggle("dot", side === "dot");
         s.classList.toggle("dash", side === "dash");
-        const elbow = ELBOW[s.textContent]?.[side];
+        const elbow = ELBOW[/** @type {string} */ (s.textContent)]?.[side];
         if (elbow) { s.dataset.elbow = elbow; s.classList.add("elbow"); }
       }
     }
@@ -865,6 +951,7 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
    *   │    ●         │ ─ .-. ─────►   │      R       │
    *   └──────────────┘                └──────────────┘
    */
+  /** @param {string} path */
   function followNode(path) {
     const wide = element.scrollWidth > element.clientWidth + 1;
     const tall = element.scrollHeight > element.clientHeight + 1;
@@ -873,6 +960,7 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
       ?? spans.find(s => s.dataset.code === path);
     if (!node) return;
     const box = element.getBoundingClientRect(), at = node.getBoundingClientRect();
+    /** @type {ScrollToOptions} */
     const to = {};
     if (wide) to.left = element.scrollLeft + at.left + at.width / 2 - box.left - element.clientWidth / 2;
     if (tall) to.top = element.scrollTop + at.top + at.height / 2 - box.top - element.clientHeight / 2;
@@ -888,10 +976,11 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
     for (const s of spans) {
       if (!s.dataset.reveal) continue;
       const active = s.classList.contains("on") || s.classList.contains("landed");
-      s.textContent = active ? s.dataset.reveal : s.dataset.rest;
+      s.textContent = /** @type {string} */ (active ? s.dataset.reveal : s.dataset.rest);
     }
   }
 
+  /** @param {string | null | undefined} path */
   function land(path) {
     currentLanded = path;
     for (const s of landed) s.classList.remove("landed");
@@ -906,6 +995,7 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
   }
 
   /* the whole way to a character, lit at once (before it's traced) */
+  /** @param {string} path */
   function flash(path) {
     show(path);
     land(path);
@@ -914,10 +1004,11 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
   /*
    * Keyer events → highlight.
    */
+  /** @param {TraceEvent} event */
   function handle(event) {
     switch (event.type) {
       case "start":  clear(); element.classList.add("live"); break;
-      case "beat":   land(null); show(event.path); break;
+      case "beat":   land(null); show(/** @type {string} */ (event.path)); break;
       case "letter": land(event.path); break;
       case "word":   show(""); break;   /* keep the last letter marked */
       /* done: the way to where it ended stays lit, the rest stays
@@ -927,17 +1018,20 @@ export function createTree(element, initialLayout, { legend: showLegend = true, 
     }
   }
 
+  /** @param {LayoutName} name */
   function setLayout(name) {
     layout = name;
   }
 
   /* following on or off (the page's whole-tree popup: it all shows, nothing to follow) */
+  /** @param {boolean} on */
   const setFollow = on => { follow = on; };
 
   return { render, handle, setLayout, flash, setFollow, element };
 }
 
 
+/** @param {string} text @param {string} className */
 function span(text, className) {
   const s = document.createElement("span");
   s.className = className;
@@ -945,10 +1039,12 @@ function span(text, className) {
   return s;
 }
 
+/** @param {Owner} cell */
 function keyOf(cell) {
   return cell.kind + "|" + cell.code;
 }
 
+/** @param {(GridCell | null)[]} row */
 function lastFilled(row) {
   for (let x = row.length - 1; x >= 0; x--) if (row[x]) return x;
   return -1;

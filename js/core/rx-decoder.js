@@ -58,15 +58,53 @@
  * (noise has something at every pitch). A guess: a small speaker and
  * a microphone both colour a tone on the way.
  */
+/**
+ * What a reader says of each mark it reads (THE READER, below).
+ * @typedef {object} Heard
+ * @property {number} on            ms it was held
+ * @property {number | null} gap    ms of silence before it, null for the first
+ * @property {number} unit          the dit, then, in ms
+ * @property {boolean} sure         a clear call
+ * @property {number} dah           how likely a dah, 0..1
+ * @property {number} at            when it ended, ms
+ *
+ * A sender's timing, as a reader learned it (`known`), in ms.
+ * @typedef {{ dit: number, dah?: number, inside?: number, gaps?: number[] }} Known
+ * Your own fist, from the profile (`expect`), in ms.
+ * @typedef {{ dit: number, dah: number, inside: number }} Expect
+ *
+ * @typedef {"." | "-"} Mark
+ * @typedef {"letter" | "word"} Space
+ * @typedef {"sine" | "triangle" | "square" | "sawtooth"} Wave
+ * @typedef {{ at: number, level: number, down: boolean, ms?: number }} Level
+ *
+ * @typedef {object} ReaderOptions
+ * @property {number} [unit]                          the dit expected, ms
+ * @property {(m: Mark, heard: Heard) => void} [mark]
+ * @property {(kind: Space) => void} [space]
+ * @property {Known | null} [known]
+ * @property {Expect | null} [expect]
+ *
+ * @typedef {ReturnType<typeof createReader>} Reader
+ */
+
 const WINDOW_MS = 8;        // each look: short enough for a 40 wpm dit (30 ms)
 const HOP_MS = 4;           // looks overlap by half: edges land within 4 ms
 const SETTLE = 3;           // looks in a row before the key changes (12 ms): a crackle isn't a mark
+/** @type {number[]} */
 const PITCHES = [];
 for (let f = 300; f <= 1200; f += 50) PITCHES.push(f);
 const PURE = 0.05;          // the pitch's share of all the sound, to go down
 const STAND_OUT = 3;        // the peak over the floor, for there to be a signal at all
 const QUIET = 1e-4;         // under this, it's silence whatever the ratio
 
+/**
+ * @param {object} o
+ * @param {number} o.sampleRate
+ * @param {(down: boolean, at: number) => void} [o.key]
+ * @param {(at: number) => void} [o.tick]
+ * @param {(level: Level) => void} [o.level]
+ */
 export function createDetector({ sampleRate, key = () => { }, tick = () => { }, level = () => { } }) {
   const size = Math.max(16, Math.round(sampleRate * WINDOW_MS / 1000));
   const hop = Math.max(8, Math.round(sampleRate * HOP_MS / 1000));
@@ -85,6 +123,7 @@ export function createDetector({ sampleRate, key = () => { }, tick = () => { }, 
   const fade = Float32Array.from({ length: size }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (size - 1)));
   const partsDown = [0, 0, 0], partsUp = [0, 0, 0];
   let downLooks = 0;
+  /** @param {number[]} into */
   function parts(into) {
     for (let k = 0; k < 3; k++) {
       const f = PITCHES[pitch] * (k + 1);
@@ -148,6 +187,7 @@ export function createDetector({ sampleRate, key = () => { }, tick = () => { }, 
 
   return {
     /* a Float32Array (or anything indexed) of samples, any length */
+    /** @param {ArrayLike<number>} samples */
     feed(samples) {
       for (let i = 0; i < samples.length; i++) {
         ring[at] = samples[i];
@@ -167,9 +207,11 @@ export function createDetector({ sampleRate, key = () => { }, tick = () => { }, 
       return Math.round((PITCHES[pitch] + lean * 50) / 10) * 10;
     },
     /* "sine", "triangle", "square", "sawtooth", or null: not enough heard */
+    /** @returns {Wave | null} */
     get wave() {
       const tone = partsDown[0] - partsUp[0];
       if (downLooks < 25 || tone <= 0) return null;
+      /** @param {number} k */
       const share = k => Math.sqrt(Math.max(0, partsDown[k] - partsUp[k]) / tone);
       const second = share(1), third = share(2);
       return second > 0.25 ? "sawtooth" : third > 0.2 ? "square" : third > 0.055 ? "triangle" : "sine";
@@ -229,9 +271,11 @@ const BLIP_MS = 20;         // shorter than a 60 wpm dit: not a mark
 const RECENT = 16;          // marks the dit and the dah are worked out from
 const GAPS = 20;            // letter and word gaps remembered
 
+/** @param {number[]} list */
 const mean = list => list.reduce((n, x) => n + x, 0) / list.length;
 
 /* a sorted list cut at its biggest step: [step, lower part, upper part] */
+/** @param {number[]} sorted @returns {[number, number[], number[]]} */
 function cut(sorted) {
   let at = 0, step = 0;
   for (let i = 0; i + 1 < sorted.length; i++) {
@@ -241,16 +285,22 @@ function cut(sorted) {
   return [step, sorted.slice(0, at + 1), sorted.slice(at + 1)];
 }
 
+/** @param {ReaderOptions} [options] */
 export function createReader({ unit = 60, mark = () => { }, space = () => { }, known = null, expect = null } = {}) {
   const prior = known?.dit ?? expect?.dit ?? unit;
   const ratio = expect ? Math.max(2, Math.min(4.5, expect.dah / expect.dit)) : 3;   // a dah to a dit, when only one kind is heard
   let dit = prior, dah = known?.dah ?? prior * 3;
   let inside = known?.inside ?? prior;   // the gap inside a letter, lately
   let settled = !!known;      // a sender whose timing we hold needs no holding back
+  /** @type {{ on: number, gap: number | null, at: number }[]} */
   let held = [];              // before it's settled: { on, gap }
+  /** @type {number[]} */
   let recent = [];            // the last marks' lengths
   let gaps = [...(known?.gaps ?? [])];   // the last letter and word gaps
-  let downAt = null, lastUp = null;
+  /** @type {number | null} */
+  let downAt = null;
+  /** @type {number | null} */
+  let lastUp = null;
   let given = 0;              // spaces since the last mark: 0, 1 letter, 2 word
 
   const edge = () => (dit + dah) / 2;               // between a dit and a dah
@@ -259,7 +309,7 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
     if (gaps.length >= 6) {
       const sorted = [...gaps].sort((a, b) => a - b);
       const [step, low, high] = cut(sorted);
-      if (step >= 1.4) return Math.sqrt(low.at(-1) * high[0]);
+      if (step >= 1.4) return Math.sqrt(low[low.length - 1] * high[0]);
       /* one heap: letter gaps (a run of one-letter words is rarer
          than a long word) */
       return Math.max(letterAt() * 2, Math.exp(mean(sorted.map(Math.log))) * 1.7);
@@ -272,12 +322,13 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
   }
 
   /* the dit and the dah, from the marks heard lately */
+  /** @param {number} on @param {Mark} was */
   function learn(on, was) {
     recent.push(on);
     if (recent.length > RECENT) recent.shift();
     const sorted = [...recent].sort((a, b) => a - b);
-    const [step, low, high] = sorted.length > 1 ? cut(sorted) : [0];
-    if (step >= HEAP_GAP && sorted.at(-1) / sorted[0] >= TWO_HEAPS) {
+    const [step, low, high] = sorted.length > 1 ? cut(sorted) : [0, [], []];
+    if (step >= HEAP_GAP && sorted[sorted.length - 1] / sorted[0] >= TWO_HEAPS) {
       dit += (mean(low) - dit) * 0.5;
       dah += (mean(high) - dah) * 0.5;
     } else if (was === ".") dit += (on - dit) * 0.2;
@@ -287,6 +338,7 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
     dah = Math.max(dit * 2, Math.min(dit * 4.5, dah));
   }
 
+  /** @param {number} on @param {number | null} gap @param {number} at */
   function read(on, gap, at) {
     if (gap !== null) {
       if (given < 1 && gap >= letterAt()) { given = 1; space("letter"); }
@@ -307,11 +359,12 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
   }
 
   /* both heaps heard (or `force`: a pause, go with what there is) */
+  /** @param {boolean} force */
   function settle(force) {
     if (!held.length) return;
     const sorted = held.map(h => h.on).sort((a, b) => a - b);
-    const [step, low, high] = sorted.length > 1 ? cut(sorted) : [0];
-    if (step >= HEAP_GAP && sorted.at(-1) / sorted[0] >= TWO_HEAPS) {
+    const [step, low, high] = sorted.length > 1 ? cut(sorted) : [0, [], []];
+    if (step >= HEAP_GAP && sorted[sorted.length - 1] / sorted[0] >= TWO_HEAPS) {
       dit = mean(low);
       dah = mean(high);
     } else if (!force) return;
@@ -320,7 +373,8 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
          gaps between them are dahs; otherwise, whichever is nearer
          the speed we were told */
       const m = sorted[Math.floor(sorted.length / 2)];
-      const between = held.slice(1).map(h => h.gap);
+      /* (after the first, every held mark has a gap before it) */
+      const between = held.slice(1).map(h => /** @type {number} */ (h.gap));
       const dahs = between.length && m / Math.min(...between) > 2
         ? true
         : Math.abs(Math.log(m / 3 / prior)) < Math.abs(Math.log(m / prior));
@@ -338,7 +392,9 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
   }
 
   return {
+    /** @param {number} at */
     down(at) { downAt = at; },
+    /** @param {number} at */
     up(at) {
       if (downAt === null) return;
       const on = at - downAt, gap = lastUp === null ? null : downAt - lastUp;
@@ -354,6 +410,7 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
       read(on, gap, at);
     },
     /* time passing: silence turns into spaces */
+    /** @param {number} at */
     tick(at) {
       if (downAt !== null || lastUp === null) return;
       const quiet = at - lastUp;
@@ -390,6 +447,12 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
 }
 
 /* the detector and the reader, joined: samples in, Morse out */
+/**
+ * @param {ReaderOptions & {
+ *   sampleRate: number,
+ *   key?: (down: boolean, at: number) => void,
+ *   level?: (level: Level) => void }} options
+ */
 export function createHearing({ sampleRate, unit, known, expect, mark, space, key = () => { }, level = () => { } }) {
   const reader = createReader({ unit, known, expect, mark, space });
   const detector = createDetector({
@@ -399,7 +462,7 @@ export function createHearing({ sampleRate, unit, known, expect, mark, space, ke
     level
   });
   return {
-    feed: samples => detector.feed(samples),
+    feed: (/** @type {ArrayLike<number>} */ samples) => detector.feed(samples),
     flush() {
       if (detector.down) { reader.up(detector.now); key(false, detector.now); }
       reader.flush();
@@ -423,7 +486,13 @@ export function createHearing({ sampleRate, unit, known, expect, mark, space, ke
  * read from the start knowing it. The second time costs nothing:
  * only the key's ups and downs are gone over again, not the sound.
  */
+/**
+ * @param {ArrayLike<number>} samples @param {number} sampleRate
+ * @param {Omit<ReaderOptions, "known"> & { level?: (level: Level) => void }} [options]
+ * @returns {{ morse: string, wpm: number, fwpm: number, pitch: number, wave: Wave | null }}
+ */
 export function hear(samples, sampleRate, { unit = 60, expect = null, mark = () => { }, space = () => { }, level = () => { } } = {}) {
+  /** @type {[boolean, number][]} */
   const keyed = [];
   const first = createHearing({ sampleRate, unit, expect, level, key: (down, at) => keyed.push([down, at]) });
   first.feed(samples);

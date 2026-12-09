@@ -20,12 +20,16 @@
 import { encode, breaks, parse, readLink, format, pretty, namesFor, READING } from "./morse.js";
 import { siteOrigin } from "./where.js";
 
+/** @typedef {import("./morse.js").Words} Words */
+/** @typedef {import("./morse.js").Reading} Reading */
+
 
 /* ---------- in ---------- */
 
 const DOTS = /[•·∙●⋅]/g;
 const DASHES = /[–—−‒―]/g;
 
+/** @param {string} raw @returns {{ words: Words, morse: boolean }} */
 export function readPaste(raw) {
   const s = raw.trim();
 
@@ -44,6 +48,7 @@ export function readPaste(raw) {
 }
 
 /* keep only real marks; drop anything else that came along */
+/** @param {Words} words @returns {Words} */
 function clean(words) {
   return words
     .map(w => w.map(c => c.replace(/[^.-]/g, "")).filter(Boolean))
@@ -53,13 +58,16 @@ function clean(words) {
 
 /* ---------- out ---------- */
 
+/** @param {Words} words */
 export const morseText = words => pretty(words);
 
 /* as the reading reads it (morse.js READING: the tray's prosigns, cut) */
+/** @param {Words} words @param {Reading} [reading] @returns {string} */
 export function plainText(words, reading = READING) {
   return namesFor(words, reading).map(w => w.map(n => n ?? "�").join("")).join(" ");
 }
 
+/** @param {Words} words @param {string} [origin] @returns {string} */
 export function linkTo(words, origin = siteOrigin()) {
   return `${origin}/?/${format(words)}`;
 }

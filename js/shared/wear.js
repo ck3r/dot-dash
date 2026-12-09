@@ -35,18 +35,25 @@ const GRID = 12;
 const BOX = 72;           // px: the drawing's longer side, in the profile
 
 /* data-act → the name it's kept and shown under */
+/**
+ * @typedef {{ n: number, bins: number[], aspect: number }} Worn   presses, by cell; the key's width over height
+ * @type {Record<string, string>}
+ */
 export const KEYS = { ".": "dit", "-": "dah", letter: "˽", word: "/", undo: "⌫", send: "↵", switch: "switch" };
 
+/** @returns {Record<string, Worn>} */
 function load() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    const saved = JSON.parse(/** @type {string} */ (localStorage.getItem(KEY)));   // (none: null)
     return saved && typeof saved === "object" ? saved : {};
   } catch { return {}; }
 }
 
+/** @param {{ record?: boolean }} [options] */
 export function createWear({ record = true } = {}) {
   let wear = load();
-  let saving = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let saving;
 
   /* not on every press: a burst of keying is one write, a moment later */
   const save = () => {
@@ -60,9 +67,9 @@ export function createWear({ record = true } = {}) {
      looks, so keying feels the same */
   if (record) document.addEventListener("pointerdown", event => {
     if (event.pointerType === "mouse") return;
-    const key = event.target.closest?.("#pad .key, .station .switch");
+    const key = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest?.("#pad .key, .station .switch"));
     if (!key) return;
-    const name = key.matches(".switch") ? "switch" : KEYS[key.dataset.act];
+    const name = key.matches(".switch") ? "switch" : KEYS[/** @type {string} */ (key.dataset.act)];
     if (!name) return;
     const r = key.getBoundingClientRect();
     if (!r.width || !r.height) return;
@@ -91,6 +98,10 @@ export function createWear({ record = true } = {}) {
    * as bright as its share of the busiest cell, blurred together (the
    * canvas's own filter) so the grid doesn't show.
    */
+  /**
+   * @param {HTMLCanvasElement} canvas @param {string} name
+   * @param {{ brass: string, wire: string }} colours @param {{ width: number, height: number }} [size]
+   */
   function draw(canvas, name, { brass, wire }, size) {
     const w = wear[name];
     /* the key's shape, in a box BOX px on its longer side */
@@ -102,7 +113,7 @@ export function createWear({ record = true } = {}) {
     canvas.style.height = `${cssH}px`;
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
-    const g = canvas.getContext("2d");
+    const g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
     g.scale(dpr, dpr);
     g.clearRect(0, 0, cssW, cssH);
     if (w) {

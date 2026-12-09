@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "the reference's modules; pages.js and alias.js are read by the worker and the MCP server in plain Node, so say they're ES modules (no warning, no guessing)",
+  "type": "module"
+}

@@ -17,11 +17,15 @@ import { morseText, plainText, linkTo } from "../core/formats.js";
 import { siteOrigin } from "../core/where.js";
 import { loadVoice, wordPlace, voiceName, spokenWords, gapBetween, WORD_GAP } from "./voice.js";
 
+/** @typedef {import("../core/morse.js").Words} Words */
+
+/** @param {Words} words @param {string} [origin] @returns {string} */
 export function gifLink(words, origin = siteOrigin()) {
   return `${origin}/og/${format(words)}.gif`;
 }
 
 /* a short, file-safe name from the text */
+/** @param {Words} words @param {string} ext @returns {string} */
 export function fileName(words, ext) {
   const slug = plainText(words).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32);
   return `dot-dash${slug ? "_" + slug : ""}.${ext}`;   // no dot before the extension
@@ -45,11 +49,13 @@ export function fileName(words, ext) {
  *   MSG='.... .. / - .... . .-. .'     ← all that changes
  *   ---- the player ----               ← the same every time
  */
+/** @param {Words} words @returns {string} */
 export function scriptName(words) {
   const slug = plainText(words).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32);
   return `${slug || "message"}_dot-da.sh`;
 }
 
+/** @param {string} s */
 const quote = s => `'${s.replace(/'/g, "'\\''")}'`;   // for sh: nothing inside single quotes is special
 
 /* the table the player decodes with: every code, by length, then marks */
@@ -57,6 +63,7 @@ const TABLE = Object.entries(DECODE)
   .sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1))
   .map(([code, ch]) => `    ${quote(code).padEnd(12)}) c=${quote(ch)} ;;`);
 
+/** @param {Words} words @param {number} unitMs @returns {Blob} */
 export function scriptFile(words, unitMs) {
   const unit = (unitMs / 1000).toFixed(3);
   const name = scriptName(words);
@@ -126,11 +133,13 @@ export function scriptFile(words, unitMs) {
   return new Blob([lines.join("\n")], { type: "text/x-shellscript" });
 }
 
+/** @param {Words} words @returns {Blob} */
 export function textFile(words) {
   const body = [morseText(words), plainText(words), linkTo(words), ""].join("\n");
   return new Blob([body], { type: "text/plain" });
 }
 
+/** @param {Blob} blob @param {string} name */
 export function save(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -147,12 +156,23 @@ export function save(blob, name) {
  * code (tone or sounder, pitch, volume) and the same timeline
  * as playback, so it's your keyed timing when there is one.
  */
+/**
+ * @param {object} o
+ * @param {Words} o.words
+ * @param {import("./playback.js").Rec[]} [o.rec]
+ * @param {import("../core/keyer.js").Timing} o.timing
+ * @param {string} o.kind       tone or sounder
+ * @param {string} [o.wave]
+ * @param {number} o.pitch      Hz
+ * @param {number} o.volume     0..1
+ * @returns {Promise<Blob>}
+ */
 export async function renderWav({ words, rec, timing, kind, wave = "sine", pitch, volume }) {
   const rate = 44100;
   const line = timeline(words, timing, rec);
   const lead = 0.25, tail = 0.5;
   const seconds = lead + line.duration / 1000 + tail;
-  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const Offline = /** @type {typeof OfflineAudioContext} */ (window.OfflineAudioContext || window.webkitOfflineAudioContext);
   const ctx = new Offline(1, Math.ceil(rate * seconds), rate);
 
   const sound = createSound({ context: ctx });
@@ -170,6 +190,7 @@ export async function renderWav({ words, rec, timing, kind, wave = "sine", pitch
  * from the text, word by recorded word, at its own even pace (not
  * the Morse's timing). Null if there's nothing in it to say.
  */
+/** @param {string} text @returns {Promise<Blob | null>} */
 export async function renderSpoken(text) {
   const said = spokenWords(text);
   if (!said.length) return null;
@@ -179,14 +200,15 @@ export async function renderSpoken(text) {
   const lead = 0.25, tail = 0.5;   // s
 
   let at = lead;
-  const parts = said.map((word, i) => {
+  /** @type {{ offset: number, length: number, at: number }[]} */
+  const parts = /** @type {any} */ (said.map((word, i) => {
     if (word === null) { at += WORD_GAP; return null; }
     const place = { ...wordPlace(word, name), at };
     at += place.length + (said[i + 1] === null ? 0 : gapBetween(word, said[i + 1]));
     return place;
-  }).filter(Boolean);
+  }).filter(Boolean));     // (the nulls gone)
 
-  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const Offline = /** @type {typeof OfflineAudioContext} */ (window.OfflineAudioContext || window.webkitOfflineAudioContext);
   const ctx = new Offline(1, Math.ceil(rate * (at + tail)), rate);
   for (const { at: when, offset, length } of parts) {
     const src = ctx.createBufferSource();
@@ -198,8 +220,10 @@ export async function renderSpoken(text) {
 }
 
 /* 16-bit mono PCM */
+/** @param {Float32Array} data @param {number} rate @returns {Blob} */
 export function wavFile(data, rate) {
   const out = new DataView(new ArrayBuffer(44 + data.length * 2));
+  /** @param {number} o @param {string} s */
   const str = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
   str(0, "RIFF"); out.setUint32(4, 36 + data.length * 2, true); str(8, "WAVEfmt ");
   out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);

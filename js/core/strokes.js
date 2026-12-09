@@ -40,6 +40,17 @@
  *     at(ms)                         fill to this moment
  */
 
+/**
+ * A stroke: its path, then where each of its marks is centred.
+ * @typedef {[string, ...number[]]} Stroke
+ * A letter's strokes, maybe drawn smaller (scale) or finer (weight).
+ * @typedef {Stroke[] & { scale?: number, weight?: number }} Strokes
+ * A mark in time, as timeline() (shared/playback.js) makes them; ms.
+ * @typedef {{ mark: string, start: number, end: number }} TimedMark
+ * Where a mark lies along its stroke, in grid units.
+ * @typedef {{ d: string, mark: string, length: number, x: number, y: number, from: number, to: number }} Substroke
+ */
+
 export const WEIGHT = 22;   // a substroke's width: a dot comes out square
 export const DOT = WEIGHT;
 export const DASH = 3 * DOT;
@@ -52,16 +63,19 @@ const BOX = "-14 -14 128 128";
 /* Some codes are longer than their letter: the five dashes of 0 won't
    go round its ring at full size. Those marks all shrink together,
    so a dash is still three dots */
+/** @type {(scale: number, strokes: Stroke[]) => Strokes} */
 const tight = (scale, strokes) => Object.assign(strokes, { scale });
 
 /* The numbers run longer still, and curl tighter, so as a family they
    are drawn finer: length and width together, so a dot stays square.
    1 has the most line to fill and takes a little off its lengths too */
 const FIGURE = 15 / WEIGHT;
+/** @type {(strokes: Stroke[], scale?: number) => Strokes} */
 const figure = (strokes, scale = FIGURE) => Object.assign(strokes, { scale, weight: FIGURE * WEIGHT });
 
 /* Any other size and weight, set by eye in the editor
    (/design/strokes/edit/), which writes these lines */
+/** @type {(scale: number, weight: number, strokes: Stroke[]) => Strokes} */
 const sized = (scale, weight, strokes) => Object.assign(strokes, { scale, weight });
 
 const RING = "M50 0 A40 50 0 1 0 50 100 A40 50 0 1 0 50 0";
@@ -77,6 +91,7 @@ const EIGHT = "M50 0 C30 0 20 12 20 24 C20 38 34 44 50 50 C68 56 82 62 82 76 C82
 const NINE = "M76 30 A30 30 0 1 0 16 30 A30 30 0 1 0 76 30";
 const TAIL = "M76 30 C76 62 66 84 44 104";
 
+/** @type {Record<string, Strokes>} */
 export const STROKES = {
   A: [["M50 0 L8 100", .548], ["M50 0 L92 100", .53], ["M23 65 H77"]],
   B: [[STEM, .358, .847], [UPPER, .488], [LOWER, .507]],
@@ -149,6 +164,7 @@ export const STROKES = {
  *     Moving a stroke: change its path; TWO, THREE, … are the full
  *     forms' paths (above), shared so the two forms match.
  */
+/** @type {Record<string, Strokes>} */
 export const CUT_STROKES = {
   1: [["M50 0 L10 36", .762], ["M50 0 V100", .533], ["M6 100 H94"]], // A  .-
   2: [[TWO, .112, .362, .758], ["M12 100 H88"]],                      // U  ..-
@@ -165,9 +181,14 @@ export const CUT_STROKES = {
 
 const NS = "http://www.w3.org/2000/svg";
 
+/**
+ * @template {keyof SVGElementTagNameMap} K
+ * @param {K} tag @param {Record<string, string | number | undefined>} attrs @param {Element} [parent]
+ * @returns {SVGElementTagNameMap[K]}
+ */
 function shape(tag, attrs, parent) {
   const node = document.createElementNS(NS, tag);
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, /** @type {string} */ (value));
   parent?.append(node);
   return node;
 }
@@ -175,7 +196,9 @@ function shape(tag, attrs, parent) {
 /* Where each mark lies, in the code's order: its stroke's path and
    the stretch of it, in grid units along the pen's way (x, y: the
    stretch's middle) */
+/** @param {Strokes} strokes @param {string} code @returns {Substroke[]} */
 export function substrokes(strokes, code) {
+  /** @type {Substroke[]} */
   const out = [];
   const scale = strokes.scale ?? 1;
   for (const [d, ...middles] of strokes) {
@@ -197,6 +220,7 @@ export const ROUND = 1.12;
 
 let wipes = 0;   // each circle's mask needs an id of its own on the page
 
+/** @param {Strokes} strokes @param {TimedMark[]} marks @param {{ round?: boolean }} [options] */
 export function createLetter(strokes, marks, { round = false } = {}) {
   const el = shape("svg", { viewBox: BOX, class: "stroked", "aria-hidden": "true" });
   const scaffold = shape("g", { class: "scaffold" }, el);
@@ -225,11 +249,13 @@ export function createLetter(strokes, marks, { round = false } = {}) {
 
   /* the dash pattern is the fill: one dash as long as the mark has
      got to, slid along to where the mark starts */
+  /** @param {Element} group @param {Substroke} sub @param {string} [cls] */
   const stretch = (group, { d, from, to }, cls) => {
     const path = shape("path", { d, class: cls, "stroke-width": weight, "stroke-dashoffset": -from }, group);
     path.setAttribute("stroke-dasharray", `${to - from} 9999`);
     return path;
   };
+  /** @param {Element} group @param {Substroke} sub @param {string} [cls] */
   const disc = (group, { x, y }, cls) => shape("circle", { cx: x, cy: y, r: radius, class: cls }, group);
   const defs = round ? shape("defs", {}, el) : null;
 
@@ -242,16 +268,16 @@ export function createLetter(strokes, marks, { round = false } = {}) {
     if (round && sub.mark === ".") {
       disc(grey, sub);
       const id = `wipe-${++wipes}`;
-      const mask = shape("mask", { id, maskUnits: "userSpaceOnUse", x: -14, y: -14, width: 128, height: 128 }, defs);
+      const mask = shape("mask", { id, maskUnits: "userSpaceOnUse", x: -14, y: -14, width: 128, height: 128 }, /** @type {Element} */ (defs));
       const across = 2 * radius + 4;        // a little over: the front edge squares off a curve
       const band = shape("path", { d: sub.d, stroke: "white", "stroke-width": across, "stroke-dashoffset": -((sub.from + sub.to) / 2 - across / 2) }, mask);
       const circle = disc(fill, sub, "dot");
       circle.setAttribute("mask", `url(#${id})`);
-      return { mark: marks[i], show: done => band.setAttribute("stroke-dasharray", `${across * done} 9999`) };
+      return { mark: marks[i], show: (/** @type {number} */ done) => band.setAttribute("stroke-dasharray", `${across * done} 9999`) };
     }
     stretch(grey, sub);
     const path = stretch(fill, sub, sub.mark === "." ? "dot" : "dash");
-    return { mark: marks[i], show: done => path.setAttribute("stroke-dasharray", `${(sub.to - sub.from) * done} 9999`) };
+    return { mark: marks[i], show: (/** @type {number} */ done) => path.setAttribute("stroke-dasharray", `${(sub.to - sub.from) * done} 9999`) };
   });
 
   /*
@@ -267,6 +293,7 @@ export function createLetter(strokes, marks, { round = false } = {}) {
    *       ─          on to the dash, lit; the dash inks
    *       end        the bar, lit
    */
+  /** @type {number[]} */
   const before = [];   // where each stroke starts, along the letter
   let total = 0;
   for (const { length } of inked) { before.push(total); total += length; }
@@ -280,6 +307,7 @@ export function createLetter(strokes, marks, { round = false } = {}) {
   /* when the last mark ends, not the moment after: the letter lands on
      the end of its sound. Scrubbed back, it's unfinished again */
   const end = marks[marks.length - 1].end;
+  /** @param {number} ms */
   const pen = ms => {
     if (ms >= end) return total;
     const m = along.findLast(m => ms >= m.start);
@@ -289,9 +317,11 @@ export function createLetter(strokes, marks, { round = false } = {}) {
 
   /* played through to its end (not just drawn finished, as it's made
      or redrawn): a "keyed" event, bubbling, for the page to mark it */
+  /** @type {number | null} */
   let was = null;
   return {
     el,
+    /** @param {number} ms */
     at(ms) {
       for (const { mark, show } of parts) {
         show(Math.min(1, Math.max(0, (ms - mark.start) / (mark.end - mark.start))));
@@ -304,6 +334,7 @@ export function createLetter(strokes, marks, { round = false } = {}) {
     },
     /* one mark by itself, for a letter keyed by hand (the games): as
        full as it's been held, whatever the marks around it are */
+    /** @param {number} i @param {number} done */
     mark(i, done) { parts[i]?.show(Math.min(1, Math.max(0, done))); },
   };
 }

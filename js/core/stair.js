@@ -24,6 +24,7 @@ import { PHONETIC } from "./characters.js";
 
 /* the names in syllables, for the stair: each space starts a new
    stair; a "·" is a syllable break within one (not drawn) */
+/** @type {Record<string, string>} */
 const SYLLABLES = {
   A: "AL FA", B: "BRA VO", C: "CHAR LIE", D: "DEL TA", E: "ECH O", F: "FOX TROT",
   G: "GOLF", H: "HO TEL", I: "IN DI A", J: "JU LI ETT", K: "KI LO", L: "LI MA",
@@ -37,14 +38,18 @@ const SYLLABLES = {
 /* the stressed syllable(s), from the official ICAO / ITU spellings
    (AL fah, hoh TELL, no VEM ber, JEW lee ETT …); the first when
    not listed */
+/** @type {Record<string, number[]>} */
 export const STRESS = { H: [1], J: [0, 2], N: [1], P: [1], Q: [1], S: [1] };
 
+/** @type {Record<string, string>} */
 const SPOKEN_DIGITS = {
   0: "Zero", 1: "Wun", 2: "Too", 3: "Tree", 4: "Fower",
   5: "Fife", 6: "Six", 7: "Seven", 8: "Ait", 9: "Niner"
 };
 
+/** @type {(ch: string) => string | undefined} */
 export const spokenOf = ch => PHONETIC[ch] ?? SPOKEN_DIGITS[ch];
+/** @type {(ch: string, spoken: string) => string[]} */
 export const syllablesOf = (ch, spoken) => (SYLLABLES[ch] ?? spoken.toUpperCase()).split(" ");
 
 /*
@@ -65,10 +70,12 @@ export const syllablesOf = (ch, spoken) => (SYLLABLES[ch] ?? spoken.toUpperCase(
  */
 const ROW = 0.56, GAP = 0.3;   // em: a letter's step down, and the extra between stairs
 
+/** @param {HTMLElement} box @param {string[]} syllables @param {number[]} [stressed] */
 export function layStair(box, syllables, stressed = [0]) {
   /* a group is one stair; a "·" inside it is a syllable break that
      isn't drawn (U·NI FORM: two stairs, three syllables, U stressed) */
   const lens = syllables.map(g => g.replaceAll("·", "").length);
+  /** @param {number} n */
   const half = n => (n - 1) / 2 * ROW;   // a stair's top to its middle
   const step = Math.max(0, ...lens.slice(1).map((n, g) => ROW + GAP + half(lens[g]) + half(n)));
   let syl = 0;
@@ -80,7 +87,7 @@ export function layStair(box, syllables, stressed = [0]) {
       /* only the stressed syllable stands out */
       const e = document.createElement("span");
       if (stressed.includes(syl)) e.className = "stress";
-      e.dataset.syl = syl;
+      e.dataset.syl = String(syl);
       e.textContent = c;
       e.style.setProperty("--dx", String(k - (lens[gi] - 1) / 2));   // centred on the column
       e.style.setProperty("--y", (top + k * ROW).toFixed(3));
@@ -96,6 +103,7 @@ export function layStair(box, syllables, stressed = [0]) {
 
 /* the syllable being said, brass (U·NI·FORM: U, then NI, then FORM,
    though U and NI share a stair) */
+/** @param {HTMLElement} box @param {number} i */
 export function lightSyllable(box, i) {
-  for (const e of box.querySelectorAll("[data-syl]")) e.classList.toggle("said", Number(e.dataset.syl) === i);
+  for (const e of box.querySelectorAll(/** @type {"span"} */ ("[data-syl]"))) e.classList.toggle("said", Number(e.dataset.syl) === i);
 }

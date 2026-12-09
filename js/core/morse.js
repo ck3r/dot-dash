@@ -33,10 +33,31 @@ const EMPTY = "*";
 
 
 /*
+ * The shapes the rest of the site passes around. JSDoc, read by
+ * TypeScript (npm run types) and by nothing at run time.
+ *
+ *   Code     ".-"                  one character's dits and dahs
+ *   Word     [".-", "-"]           AT
+ *   Words    [[".-", "-"], ["."]]  AT E: a message
+ */
+/** @typedef {string} Code */
+/** @typedef {Code[]} Word */
+/** @typedef {Word[]} Words */
+/**
+ * A reading (READINGS, below): how shared nodes and cut digits read.
+ * @typedef {object} Reading
+ * @property {boolean} [pro]        <AR> rather than +
+ * @property {boolean} [cut]        digits sent cut: 5NN is 599
+ * @property {string[]} [typed]     the words as typed, if they hold cut digits
+ */
+
+
+/*
  * Prosigns whose codes aren't already a character in the tree.
  * (AR, BT, KN and AS share codes with + = ( and &.)
  */
 
+/** @type {Record<Code, string>} */
 export const PROSIGNS = {
   "...---...": "<SOS>",
   "...-.-":    "<SK>",    // end of contact
@@ -56,7 +77,9 @@ export const PROSIGNS = {
  * ============================================================
  */
 
+/** @type {Record<Code, string>} */
 export const DECODE = {};   // ".-"  → "A"
+/** @type {Record<string, Code>} */
 export const ENCODE = {};   // "A"   → ".-"
 
 TREE.forEach((row, depth) => {
@@ -91,6 +114,7 @@ ENCODE["<AS>"] = ".-...";
  * Used to walk the tree one signal at a time.
  */
 
+/** @param {Code} code @returns {string | null} */
 export function nodeAt(code) {
   return DECODE[code] ?? null;
 }
@@ -106,6 +130,7 @@ export function nodeAt(code) {
  *   [[".-", "-"], ["."]]   →   AT E
  */
 
+/** @param {Words} words @returns {string} */
 export function decode(words) {
   return words
     .map(word => word.map(code => DECODE[code] ?? "�").join(""))
@@ -141,6 +166,7 @@ export function decode(words) {
  * one it went with (station/state.js readingOf).
  */
 
+/** @type {Record<Code, string>} */
 export const SHARED = {
   ".-.-.": "<AR>",
   "-...-": "<BT>",
@@ -148,10 +174,13 @@ export const SHARED = {
   ".-...": "<AS>"
 };
 
+/** @type {Reading} */
 export const PLAIN = { pro: false, cut: false };
+/** @type {Reading} */
 export const READING = { ...PLAIN };
 
 /* a word's characters, as the reading reads them (null: no character) */
+/** @param {Word} word @param {Reading} [reading] @returns {(string | null)[]} */
 export function namesOf(word, { pro = false, cut = false } = READING) {
   const numbers = cut && word.some(code => /^\d$/.test(DECODE[code] ?? ""));
   return word.map(code =>
@@ -160,6 +189,7 @@ export function namesOf(word, { pro = false, cut = false } = READING) {
 
 /* a whole message's characters, word by word: as typed, where that's
    what these marks came from, and otherwise as namesOf reads them */
+/** @param {Words} words @param {Reading} [reading] @returns {(string | null)[][]} */
 export function namesFor(words, reading = READING) {
   return words.map((word, w) => {
     const typed = reading.typed?.[w]?.match(LETTERS) ?? [];
@@ -169,17 +199,19 @@ export function namesFor(words, reading = READING) {
 }
 
 /* a character's code, as the reading sends it (a digit may go cut) */
+/** @type {(ch: string, reading?: Reading) => Code | undefined} */
 export const codeOf = (ch, { cut = false } = READING) => (cut && CUT_OF[ch]) || ENCODE[ch];
 
 /* a prosign is written in its brackets, <SK>, one letter */
 const LETTERS = /<[A-Z]+>|./g;
 
+/** @param {string} text @param {Reading} [reading] @returns {Words} */
 export function encode(text, reading = PLAIN) {
   return text
     .toUpperCase()
     .trim()
     .split(/\s+/)
-    .map(word => (word.match(LETTERS) ?? []).map(char => codeOf(char, reading)).filter(Boolean))
+    .map(word => /** @type {Word} */ ((word.match(LETTERS) ?? []).map(char => codeOf(char, reading)).filter(Boolean)))
     .filter(word => word.length);
 }
 
@@ -198,6 +230,7 @@ export function encode(text, reading = PLAIN) {
  * in both.
  */
 
+/** @param {string} raw @returns {Words} */
 export function parse(raw) {
   let s = raw;
 
@@ -238,7 +271,9 @@ export function parse(raw) {
  * letters, so the Morse is read before it's touched.
  */
 
+/** @param {string} raw @returns {Words} */
 export function readLink(raw) {
+  /** @param {string} s */
   const unescape = s => {
     try { return decodeURIComponent(s); }
     catch { return s; }              // malformed %-escape: use as-is
@@ -254,6 +289,7 @@ export function readLink(raw) {
  * dropped by chat apps that trim punctuation from links.
  */
 
+/** @param {Words} words @returns {string} */
 export function format(words) {
   if (!words.length) return "";
   return "_" + words.map(w => w.join("_")).join("_/_") + "_";
@@ -264,11 +300,13 @@ export function format(words) {
  * Human-readable: ".. -.- / ."
  */
 
+/** @param {Words} words @returns {string} */
 export function pretty(words) {
   return words.map(w => w.join(" ")).join(" / ");
 }
 
 
+/** @param {string} str @returns {boolean} */
 export function looksLikeMorse(str) {
   return /^[.\-_/\s]+$/.test(str.trim());
 }
@@ -285,6 +323,7 @@ export function looksLikeMorse(str) {
  *   /  |  2+ spaces   between words   ".... ..  -.-"  →  HI K
  */
 
+/** @param {string} text @returns {Words | null} */
 export function morseFrom(text) {
   let s = text.trim()
     .replace(/[·•∙⋅]/g, ".")
@@ -306,6 +345,7 @@ export function morseFrom(text) {
  * browser extension both read text this way.
  */
 
+/** @param {string} text @returns {Words} */
 export function wordsFrom(text) {
   return morseFrom(text) ?? encode(breaks(text
     .replace(/\bhttps?:\/\/\S+/gi, " ")
@@ -319,6 +359,7 @@ export function wordsFrom(text) {
  *
  *   The polls say⏎⏎Democrats win⏎big   →   The polls say <BT> Democrats win <AA> big
  */
+/** @param {string} text @returns {string} */
 export function breaks(text) {
   return text.replace(/\r\n?/g, "\n").trim()
     .replace(/\s*\n\s*\n\s*/g, " <BT> ")
@@ -341,6 +382,7 @@ export function breaks(text) {
  *   PARIS = 14 + 8 + 10 + 6 + 8 = 46, + 4 (word gap) = 50 ✓
  */
 
+/** @param {Code} code @returns {number} */
 export function cost(code) {
   let units = 2;
   for (const s of code) units += s === "." ? 2 : 4;
@@ -353,6 +395,7 @@ export function cost(code) {
  * Same nodes, different reading. 4 and 6 keep their codes.
  */
 
+/** @type {Record<Code, string>} */
 export const CUT = {
   ".": "5", "-": "0",
   ".-": "1", "-.": "9",
@@ -360,6 +403,7 @@ export const CUT = {
   "...-": "3", "-...": "7",
   "....-": "4", "-....": "6"
 };
+/** @type {Record<string, Code>} */
 const CUT_OF = Object.fromEntries(Object.entries(CUT).map(([code, digit]) => [digit, code]));
 
 

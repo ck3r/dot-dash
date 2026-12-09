@@ -12,6 +12,7 @@ class Tap extends AudioWorkletProcessor {
     this.held = new Float32Array(512);
     this.n = 0;
   }
+  /** @param {Float32Array[][]} inputs */
   process(inputs) {
     const channel = inputs[0]?.[0];
     if (!channel) return true;

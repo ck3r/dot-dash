@@ -28,6 +28,7 @@ mountProfile();
 const UNIT = 60;     // ms: 20 wpm
 const LEAD = 2;      // units of quiet before the first mark
 
+/** @type {(tag: string, cls?: string, text?: string) => HTMLElement} */
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -35,7 +36,7 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-for (const holder of document.querySelectorAll(".aux-line[data-morse]")) {
+for (const holder of document.querySelectorAll(/** @type {"span"} */ (".aux-line[data-morse]"))) {
   const station = holder.closest(".station");
   const logo = station?.querySelector(".logo");
   const names = (holder.dataset.names ?? "").split(" ").filter(Boolean);
@@ -43,9 +44,10 @@ for (const holder of document.querySelectorAll(".aux-line[data-morse]")) {
   /* the line, as the tape builds it: a letter is its marks over its
      name (under the second mark), words apart with a slash */
   const line = el("span", "line live");
+  /** @type {{ c: HTMLElement, marks: { m: HTMLElement, at: number, len: number }[] }[]} */
   const letters = [];        // { c, marks: [{ m, at, len }] }
   let at = LEAD, n = 0, number = false;
-  holder.dataset.morse.trim().split(/\s+\/\s+/).forEach((word, w) => {
+  /** @type {string} */ (holder.dataset.morse).trim().split(/\s+\/\s+/).forEach((word, w) => {
     if (w) { line.append(el("span", "slash", "/")); at += 4; }   // 3 after the letter, 7 in all
     /* the status number ends its line; the answer starts the next:
          <AS> / 503 /
@@ -82,6 +84,7 @@ for (const holder of document.querySelectorAll(".aux-line[data-morse]")) {
     continue;
   }
 
+  /** @param {boolean} down */
   const key = down => {
     station?.classList.toggle("lit", down);
     logo?.classList.toggle("down", down);
@@ -93,7 +96,7 @@ for (const holder of document.querySelectorAll(".aux-line[data-morse]")) {
       setTimeout(() => { key(true); m.classList.add("keyed"); }, at * UNIT);
       setTimeout(() => key(false), (at + len) * UNIT);
     }
-    const last = marks.at(-1);
+    const last = marks[marks.length - 1];
     setTimeout(() => {
       if (i) letters[i - 1].c.classList.replace("landed", "sent");
       c.classList.add("landed");

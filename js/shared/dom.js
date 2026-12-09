@@ -9,8 +9,19 @@
  *   flash(part, word)           a moment's word over the part tapped
  *   nearest(items, x, y)        the item a held finger is on, or nearest it
  */
+/*
+ * $ is the page's own: whatever it finds is taken to be what the page
+ * put there (an input where an input is asked for), so it's any. The
+ * rest say what they take.
+ */
+/** @type {(s: string) => any} */
 export const $ = s => document.querySelector(s);
 
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag @param {string} [className] @param {string} [text]
+ * @returns {HTMLElementTagNameMap[K]}
+ */
 export function el(tag, className, text) {
   const e = document.createElement(tag);
   if (className) e.className = className;
@@ -30,8 +41,11 @@ export function el(tag, className, text) {
  *    └────┴────┴──▲──┴────┘
  *                 ● the finger, anywhere below
  */
+/** @template {Element} E @param {Iterable<E>} items @param {number} x @param {number} y @returns {E | null} */
 export function nearest(items, x, y) {
-  let best = null, bestD = Infinity;
+  /** @type {E | null} */
+  let best = null;
+  let bestD = Infinity;
   for (const i of items) {
     const r = i.getBoundingClientRect();
     const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
@@ -41,6 +55,7 @@ export function nearest(items, x, y) {
   return best;
 }
 
+/** @param {string} name */
 export const icon = name => `<svg class="ico" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
 /*
@@ -53,6 +68,7 @@ export const icon = name => `<svg class="ico" aria-hidden="true"><use href="#i-$
  *     3 words │copied│   centred on the part, over its neighbours
  *             └──────┘
  */
+/** @param {HTMLElement} part @param {string} word @param {number} [ms] */
 export function flash(part, word, ms = 1200) {
   let tip = $("#flash-tip");
   if (!tip) {
@@ -72,10 +88,10 @@ export function flash(part, word, ms = 1200) {
   const half = tip.offsetWidth / 2;
   tip.style.left = `${Math.max(half + 4, Math.min(innerWidth - half - 4, (left + right) / 2))}px`;
   part.dataset.flash = word;
-  clearTimeout(flash.timer);
-  if (flash.part && flash.part !== part) delete flash.part.dataset.flash;
-  flash.part = part;
-  flash.timer = setTimeout(() => { tip.hidden = true; delete part.dataset.flash; }, ms);
+  clearTimeout(flashing.timer);
+  if (flashing.part && flashing.part !== part) delete flashing.part.dataset.flash;
+  flashing.part = part;
+  flashing.timer = setTimeout(() => { tip.hidden = true; delete part.dataset.flash; }, ms);
 }
 
 /*
@@ -90,6 +106,14 @@ export function flash(part, word, ms = 1200) {
  *   │      └──────────┘     │
  *   └───────────────────────┘
  */
+/* the part flashing now, and the note showing now: each one's timer
+   (kept here, not on the functions, so their types can say so) */
+/** @type {{ part?: HTMLElement, timer?: ReturnType<typeof setTimeout> }} */
+const flashing = {};
+/** @type {{ timer?: ReturnType<typeof setTimeout> }} */
+const toasting = {};
+
+/** @param {string} msg @param {{ ms?: number, action?: [string, () => void] | null }} [options] */
 export function toast(msg, { ms = 1800, action = null } = {}) {
   const t = $("#toast");
   t.textContent = msg;
@@ -114,6 +138,6 @@ export function toast(msg, { ms = 1800, action = null } = {}) {
     const half = t.offsetWidth / 2, x = field.left + field.width / 2;
     t.style.left = `${Math.max(half + 8, Math.min(innerWidth - half - 8, x))}px`;
   }
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { t.hidden = true; }, ms);
+  clearTimeout(toasting.timer);
+  toasting.timer = setTimeout(() => { t.hidden = true; }, ms);
 }

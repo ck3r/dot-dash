@@ -6,6 +6,7 @@
  */
 import { DECODE } from "./morse.js";
 
+/** @type {Record<string, string>} */
 export const PHONETIC = {
   A: "Alfa", B: "Bravo", C: "Charlie", D: "Delta", E: "Echo", F: "Foxtrot",
   G: "Golf", H: "Hotel", I: "India", J: "Juliett", K: "Kilo", L: "Lima",
@@ -21,6 +22,7 @@ export const PHONETIC = {
  *
  *   code      prosign  sent as  meaning                  also
  */
+/** @type {Record<import("./morse.js").Code, [string, string, string]>} */
 export const PROSIGNS_BY_CODE = {
   "...---...": ["SOS", "S O S", "distress"],
   "...-.-":    ["SK",  "S K",   "end of contact"],
@@ -43,6 +45,7 @@ export const PROSIGNS_BY_CODE = {
  * showing is one. A Q code sent with ? asks instead; with cut
  * numbers on, 5NN reads 599, so it's here both ways.
  */
+/** @type {Record<string, string>} */
 export const TERMS = {
   QRL: "this frequency is in use", "QRL?": "is this frequency in use?",
   QRM: "man-made interference", "QRM?": "is there interference?",
@@ -73,6 +76,7 @@ export const TERMS = {
   TNX: "thanks", TU: "thank you", UR: "your, you're", WX: "weather",
   YL: "young lady: any operator"
 };
+/** @param {string} term */
 export const isQ = term => /^Q[A-Z]{2}\??$/.test(term);
 
 /*
@@ -80,9 +84,11 @@ export const isQ = term => /^Q[A-Z]{2}\??$/.test(term);
  * (what you'd hear if the gaps inside it came out too long).
  */
 
+/** @param {import("./morse.js").Code} code @returns {import("./morse.js").Word[]} */
 export function splits(code) {
+  /** @type {import("./morse.js").Word[]} */
   const out = [];
-  (function walk(rest, parts) {
+  (/** @param {string} rest @param {string[]} parts */ function walk(rest, parts) {
     if (!rest) {
       if (parts.length > 1) out.push(parts);
       return;

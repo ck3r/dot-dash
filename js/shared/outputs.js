@@ -43,7 +43,7 @@ import { inApp } from "../core/where.js";
 /* the app's motor, through Capacitor's bridge, which the app puts in
    the page with each of its plugins under Capacitor.Plugins (no
    @capacitor/core here, so no registerPlugin); null on the web */
-const motor = inApp() ? globalThis.Capacitor.Plugins?.Buzz ?? null : null;
+const motor = inApp() ? globalThis.Capacitor?.Plugins?.Buzz ?? null : null;
 
 const PULSE = 60;        // ms per on/off cycle when pulsing
 const LEAST = 25;        // ms: the shortest burst a motor shows
@@ -56,6 +56,14 @@ const TEST = 150;        // ms: the buzz that says ≋ is on, or how hard
  * most 10 s each, and cuts a longer one short (or drops it), so a
  * held key is buzzed in short stretches, re-sent while it's held.
  */
+/**
+ * What the page says of the outputs, as it is now (station/settings.js).
+ * @typedef {{ vibrate: boolean, strength: number, light: boolean, lightMode: string }} OutputSettings
+ * @param {object} o
+ * @param {() => OutputSettings} o.settings
+ * @param {Element} o.lampTarget
+ * @param {{ isOpen: () => boolean, flash: (on: boolean) => void }} o.overlay   the screen as a lamp
+ */
 export function createOutputs({ settings, lampTarget, overlay }) {
   let down = false;
 
@@ -66,14 +74,17 @@ export function createOutputs({ settings, lampTarget, overlay }) {
     if (strength >= 95) return [REISSUE + 200];
     const on = Math.round(LEAST + (PULSE - LEAST) * strength / 100);
     const off = Math.max(GAP, PULSE - on);
+    /** @type {number[]} */
     const pattern = [];
     for (let t = 0; t < REISSUE + 200 && pattern.length < 96; t += on + off) pattern.push(on, off);
     return pattern;
   }
 
   let buzzing = false;
-  let again = 0;
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  let again;
 
+  /** @param {boolean} on */
   function vibrate(on) {
     if (scripted) return;                           // playback has the motor (script)
     if (on && !settings().vibrate) return;
@@ -103,6 +114,10 @@ export function createOutputs({ settings, lampTarget, overlay }) {
      → whether the motor took it (the web's navigator.vibrate is left
      to follow the signal: Chrome cuts a long pattern short). */
   let scripted = false;
+  /**
+   * @param {number[] | null} steps @param {number} [loop]
+   * @returns {boolean}
+   */
   function script(steps, loop = -1) {
     if (!steps) {
       if (scripted) motor.off().catch(() => { });
@@ -155,6 +170,7 @@ export function createOutputs({ settings, lampTarget, overlay }) {
    * (station/main.js). Switches are sent one at a time, the latest wanted
    * state last, so none is lost if your hand outruns it.
    */
+  /** @type {MediaStreamTrack | null} */
   let torchTrack = null;
   let torchAsked = false;
   let torchLag = 0;        // ms one switch takes here (0: not measured)
@@ -163,19 +179,27 @@ export function createOutputs({ settings, lampTarget, overlay }) {
   let torchBusy = false;   // a switch is under way
 
   /* one switch; resolves with the ms it took */
+  /*
+   * (torch isn't in TypeScript's list of a camera's settings yet: a
+   * phone's own, so its constraint and capability are any)
+   */
+  /** @param {MediaStreamTrack} track @param {boolean} on @returns {Promise<number>} */
   function flip(track, on) {
     const t = performance.now();
-    return track.applyConstraints({ advanced: [{ torch: on }] }).then(() => performance.now() - t, () => 0);
+    return track.applyConstraints({ advanced: [/** @type {any} */ ({ torch: on })] }).then(() => performance.now() - t, () => 0);
   }
 
   /* asked again while it's still being measured: the same answer */
+  /** @type {Promise<MediaStreamTrack | null> | null} */
   let torchComing = null;
+  /** @returns {Promise<MediaStreamTrack | null>} */
   function torchReady() {
     if (torchComing) return torchComing;
     const coming = torchComing = findTorch().finally(() => { if (torchComing === coming) torchComing = null; });
     return coming;
   }
 
+  /** @returns {Promise<MediaStreamTrack | null>} */
   async function findTorch() {
     if (torchTrack) return torchTrack;
     if (torchAsked || !navigator.mediaDevices?.getUserMedia) return null;
@@ -183,7 +207,7 @@ export function createOutputs({ settings, lampTarget, overlay }) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
       const track = stream.getVideoTracks()[0];
-      if (!track?.getCapabilities?.().torch) {
+      if (!(/** @type {any} */ (track?.getCapabilities?.()))?.torch) {
         track?.stop();
         return null;
       }
@@ -200,6 +224,7 @@ export function createOutputs({ settings, lampTarget, overlay }) {
     }
   }
 
+  /** @param {boolean} on */
   function torch(on) {
     torchWant = on;
     if (!torchTrack || torchBusy || torchLit === on) return;
@@ -213,7 +238,7 @@ export function createOutputs({ settings, lampTarget, overlay }) {
   }
 
   function releaseTorch() {
-    if (torchTrack) { torchTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(() => { }); torchTrack.stop(); }
+    if (torchTrack) { torchTrack.applyConstraints({ advanced: [/** @type {any} */ ({ torch: false })] }).catch(() => { }); torchTrack.stop(); }
     torchTrack = null;
     torchAsked = false;
     torchLag = 0;
@@ -222,6 +247,7 @@ export function createOutputs({ settings, lampTarget, overlay }) {
 
   /* ---------- the signal ---------- */
 
+  /** @param {boolean} next */
   function signal(next) {
     if (next === down) return;
     down = next;
@@ -259,6 +285,7 @@ export function createOutputs({ settings, lampTarget, overlay }) {
  * The fastest flashing in a timeline: the shortest mark-start to
  * next mark-start, as flashes per second.
  */
+/** @param {{ marks: { start: number, end: number }[] }} line @returns {number} */
 export function flashRate(line) {
   let shortest = Infinity;
   for (let i = 1; i < line.marks.length; i++) shortest = Math.min(shortest, line.marks[i].start - line.marks[i - 1].start);

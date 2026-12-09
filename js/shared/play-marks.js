@@ -25,34 +25,45 @@
  */
 
 const SETTINGS_KEY = "dot-dash:tx-settings";
+/** @type {Record<string, number>} */
 const DEFAULTS = { "opt-wpm": 10, "opt-hz": 600, "opt-vol": 50 };
 
 /* the station's slider where there is one, else what it saved */
+/** @param {string} id @returns {number} */
 function setting(id) {
-  const input = document.getElementById(id);
+  const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
   if (input?.value) return Number(input.value);
   try {
-    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY))?.[id];
+    const saved = JSON.parse(/** @type {string} */ (localStorage.getItem(SETTINGS_KEY)))?.[id];   // (none: null)
     if (saved !== undefined && !Number.isNaN(Number(saved))) return Number(saved);
   } catch { }
   return DEFAULTS[id];
 }
 
-let ctx = null, now = null;    // now: what's sounding { gain, timers }
+/** @type {AudioContext | null} */
+let ctx = null;
+/** @type {{ osc: OscillatorNode, gain: GainNode, timers: ReturnType<typeof setTimeout>[], lights: Element[], end?: () => void } | null} */
+let now = null;    // now: what's sounding { gain, timers }
 
 function stop() {
   if (!now) return;
   now.end?.();
   now.timers.forEach(clearTimeout);
   now.lights.forEach(l => l.classList.remove("sounding"));
-  now.gain.gain.cancelScheduledValues(ctx.currentTime);
-  now.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.0015);   // soft, not a click
-  try { now.osc.stop(ctx.currentTime + 0.03); } catch { }
+  const t = /** @type {AudioContext} */ (ctx).currentTime;     // (something sounded: there's a context)
+  now.gain.gain.cancelScheduledValues(t);
+  now.gain.gain.setTargetAtTime(0, t, 0.0015);   // soft, not a click
+  try { now.osc.stop(t + 0.03); } catch { }
   now = null;
 }
 
+/**
+ * @param {string} code ".. / .-.. ---"
+ * @param {{ lights?: Element[], end?: () => void, wpm?: number | null }} [options]
+ * @returns {number} ms, to the last mark's end
+ */
 export function playMarks(code, { lights = [], end, wpm = null } = {}) {
-  ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+  ctx ??= new (/** @type {typeof AudioContext} */ (window.AudioContext || window.webkitAudioContext))();
   ctx.resume?.();
   stop();
   const unit = 1.2 / (wpm ?? setting("opt-wpm"));               // seconds (PARIS)
@@ -62,7 +73,9 @@ export function playMarks(code, { lights = [], end, wpm = null } = {}) {
   gain.gain.value = 0;
   osc.connect(gain).connect(ctx.destination);
 
-  const t0 = ctx.currentTime + 0.05, timers = [];
+  const t0 = ctx.currentTime + 0.05;
+  /** @type {ReturnType<typeof setTimeout>[]} */
+  const timers = [];
   /* each mark is followed by a unit; a space makes that three (a
      letter gap), and " / " seven (2 + 2 + 2 more: a word gap) */
   let at = 0, i = 0;

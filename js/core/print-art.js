@@ -22,7 +22,68 @@
  */
 import { lettersOf, layout, TRUE_TIMING } from "./layout.js";
 
+/**
+ * @typedef {import("./layout.js").Pt} Pt
+ * @typedef {import("./layout.js").Spacing} Spacing
+ *
+ * A print's choices (PRINT_DEFAULTS, below, has them all).
+ * @typedef {object} Style
+ * @property {string} text
+ * @property {string} kind
+ * @property {string} align
+ * @property {string} per
+ * @property {number} width
+ * @property {number} pitch
+ * @property {number} radius
+ * @property {boolean} inward
+ * @property {boolean} labels
+ * @property {number} from
+ * @property {number} arc
+ * @property {boolean} delims
+ * @property {string} delimInk
+ * @property {number} textSize
+ * @property {string} textInk
+ * @property {string} marks
+ * @property {number} weight
+ * @property {string} line
+ * @property {string} lineStyle
+ * @property {number} lineW
+ * @property {string} lineInk
+ * @property {boolean} true        the code's own spacing, or the four below
+ * @property {number} dash
+ * @property {number} mark
+ * @property {number} letter
+ * @property {number} word
+ * @property {string} by
+ * @property {string} ink
+ * @property {string} ink2
+ * @property {string} bg
+ * @property {boolean} clear
+ * @property {string} g_dot
+ * @property {string} g_dash
+ * @property {string} g_letter
+ * @property {string} g_word
+ *
+ * The shapes (the list at the top), and k says which.
+ * @typedef {{ cls?: string }} Classed
+ * @typedef {Classed & { k: "poly", pts: Pt[], fill: string }} Poly
+ * @typedef {Classed & { k: "ring", pts: Pt[], stroke: string, width: number }} Ring
+ * @typedef {Classed & { k: "circle", c: Pt, r: number, fill: string }} Circle
+ * @typedef {Classed & { k: "line", pts: Pt[], stroke: string, width: number, cap: string, dash: number[] | null }} Line
+ * @typedef {Classed & { k: "text", at: Pt, angle: number, text: string, fill: string, size: number, anchor?: string }} Text
+ * @typedef {Poly | Ring | Circle | Line | Text} Shape
+ *
+ * @typedef {object} Art
+ * @property {Shape[]} shapes
+ * @property {[number, number, number, number]} box    x, y, w, h
+ * @property {string | null} bg
+ * @property {import("./layout.js").Laid} res
+ * @property {import("./layout.js").LetterWord[]} words
+ * @property {Spacing} spacing
+ */
+
 /* as it is to start: the site's own colours */
+/** @type {Readonly<Style>} */
 export const PRINT_DEFAULTS = Object.freeze({
   text: "HELLO WORLD",
   kind: "rings", align: "left", per: "letter", width: 80, pitch: 4, radius: 12, inward: false, labels: false,
@@ -40,8 +101,10 @@ const FLAGS = ["inward", "labels", "true", "clear", "delims"];
 
 /* the choices an address holds, over base: t is the text, an ink is
    its hex without the #, a switch 1 or 0; anything else is let be */
+/** @param {Iterable<[string, string]>} params @param {Style} [base] @returns {Style} */
 export function readStyle(params, base = PRINT_DEFAULTS) {
-  const s = { ...base };
+  /* (written by name from the address: any of its keys) */
+  const s = /** @type {Style & Record<string, any>} */ ({ ...base });
   for (const [k, v] of params) {
     const key = k === "t" ? "text" : k;
     if (!(key in PRINT_DEFAULTS)) continue;
@@ -56,16 +119,18 @@ export function readStyle(params, base = PRINT_DEFAULTS) {
 }
 
 /* only what differs from the start, the text first */
+/** @param {Partial<Style>} state @returns {string} */
 export function styleQuery(state) {
   const q = new URLSearchParams();
   for (const [key, v] of Object.entries(state)) {
-    if (!(key in PRINT_DEFAULTS) || v === PRINT_DEFAULTS[key]) continue;
+    if (!(key in PRINT_DEFAULTS) || v === PRINT_DEFAULTS[/** @type {keyof Style} */ (key)]) continue;
     const k = key === "text" ? "t" : key;
     q.set(k, FLAGS.includes(key) ? (v ? "1" : "0") : typeof v === "string" && INKS.includes(key) ? v.slice(1) : String(v));
   }
   return q.toString();
 }
 
+/** @type {(s: Style) => Spacing} */
 export const spacingOf = s => s.true ? TRUE_TIMING : { dash: s.dash, mark: s.mark, letter: s.letter, word: s.word };
 
 
@@ -73,11 +138,13 @@ export const spacingOf = s => s.true ? TRUE_TIMING : { dash: s.dash, mark: s.mar
 
 /* a line's points less a stretch at each end (a round-ended dash: its
    caps then reach just as far as its time) */
+/** @param {Pt[]} pts @param {number} a @param {number} b @returns {Pt[] | null} */
 function trim(pts, a, b) {
   const len = [0];
   for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const total = len.at(-1), from = a, to = total - b;
+  const total = len[len.length - 1], from = a, to = total - b;
   if (to <= from) return null;
+  /** @type {(d: number) => Pt} */
   const at = d => {
     let i = 1;
     while (i < len.length - 1 && len[i] < d) i++;
@@ -91,6 +158,7 @@ function trim(pts, a, b) {
    side: (−dy, dx), so to the right of the way it runs on screen, which
    is under it for a line read left to right, and inward for a ring
    read clockwise */
+/** @param {Pt[]} pts @returns {Pt[]} */
 export function normals(pts) {
   return pts.map((p, i) => {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
@@ -100,6 +168,7 @@ export function normals(pts) {
 }
 
 /* a line moved d to its right (the baseline: under the marks) */
+/** @type {(pts: Pt[], d: number) => Pt[]} */
 const offset = (pts, d) => { const ns = normals(pts); return pts.map((p, i) => [p[0] + ns[i][0] * d, p[1] + ns[i][1] * d]); };
 
 /* a line thickened to a band, w wide: each side's points
@@ -107,8 +176,13 @@ const offset = (pts, d) => { const ns = normals(pts); return pts.map((p, i) => [
      ┌───────────────┐      ← the left side, forward
      •───•───•───•───•      ← the line
      └───────────────┘      ← the right side, back                */
+/** @param {Pt[]} pts @param {number} w @returns {Pt[]} */
 export function band(pts, w) {
-  const h = w / 2, ns = normals(pts), left = [], right = [];
+  const h = w / 2, ns = normals(pts);
+  /** @type {Pt[]} */
+  const left = [];
+  /** @type {Pt[]} */
+  const right = [];
   pts.forEach((p, i) => {
     const [nx, ny] = ns[i];
     left.push([p[0] + nx * h, p[1] + ny * h]);
@@ -118,12 +192,14 @@ export function band(pts, w) {
 }
 
 /* a square, w on a side, turned to run with the line */
+/** @param {Pt} mid @param {number} deg @param {number} w @returns {Pt[]} */
 function square([x, y], deg, w) {
   const r = deg * Math.PI / 180, c = Math.cos(r) * w / 2, s = Math.sin(r) * w / 2;
-  return [[-c + s, -s - c], [c + s, s - c], [c - s, s + c], [-c - s, -s + c]].map(([dx, dy]) => [x + dx, y + dy]);
+  return [[-c + s, -s - c], [c + s, s - c], [c - s, s + c], [-c - s, -s + c]].map(([dx, dy]) => /** @type {Pt} */ ([x + dx, y + dy]));
 }
 
 /* text upright along its line: turned with it, but never upside down */
+/** @param {number} deg */
 const upright = deg => { const d = ((deg % 360) + 360) % 360; return d > 90 && d < 270 ? deg + 180 : deg; };
 
 
@@ -132,6 +208,7 @@ const upright = deg => { const d = ((deg % 360) + 360) % 360; return d > 90 && d
 /*
  * → { shapes, box: [x, y, w, h], bg (null when clear), res, words, spacing }
  */
+/** @param {Style} s @returns {Art} */
 export function artOf(s) {
   const words = lettersOf(s.text);
   const spacing = spacingOf(s);
@@ -140,13 +217,17 @@ export function artOf(s) {
     pitch: s.pitch, radius: s.radius, inward: s.inward, labels: s.labels, from: s.from, arc: s.arc, labelSize: s.textSize,
   });
   const { marks, weight: w, by, ink, ink2 } = s;
+  /** @param {import("./layout.js").Cell} c */
   const colour = c => by === "mark" ? (c.type === "dash" ? ink2 : ink)
     : by === "letter" ? (c.letter % 2 ? ink2 : ink)
     : by === "word" ? (c.word % 2 ? ink2 : ink) : ink;
+  /** @type {Shape[]} */
   const shapes = [];
+  /** @param {import("./layout.js").Cell} c */
   const isMark = c => c.type === "dot" || c.type === "dash";
   const written = ["typed", "pretty", "custom"].includes(marks);
   const fs = 2.4 * w + 0.6;   // a written glyph's size, in units
+  /** @type {Partial<Record<string, string>>} */
   const glyphs = marks === "typed" ? { dot: ".", dash: "-" }
     : marks === "pretty" ? { dot: "·", dash: "–" }
     : { dot: s.g_dot, dash: s.g_dash, letter: s.g_letter, word: s.g_word };
@@ -161,7 +242,9 @@ export function artOf(s) {
     const lw = s.lineW;
     const half = marks === "binary" ? 0.45 * 1.5 : written ? 0.45 * fs : w / 2;
     const d = s.line === "base" ? half + lw / 2 : 0;
-    const dash = { dashed: [lw * 4, lw * 3], dotted: [0, Math.max(lw * 2.2, 0.3)] }[s.lineStyle] ?? null;
+    /** @type {Record<string, number[]>} */
+    const dashes = { dashed: [lw * 4, lw * 3], dotted: [0, Math.max(lw * 2.2, 0.3)] };
+    const dash = dashes[s.lineStyle] ?? null;
     for (const row of res.rows) {
       shapes.push({ k: "line", cls: "timeline", pts: d ? offset(row, d) : row, stroke: s.lineInk, width: lw,
         cap: s.lineStyle === "dotted" ? "round" : "butt", dash });
@@ -201,7 +284,7 @@ export function artOf(s) {
      as a written mark; the
      custom marks have their own word gap, and binary its zeros */
   if (s.delims && marks !== "custom" && marks !== "binary") {
-    for (const d of res.delims) shapes.push({ k: "text", cls: "delim", at: d.at, angle: upright(d.angle), text: "/", fill: s.delimInk || ink, size: fs });
+    for (const d of res.delims ?? []) shapes.push({ k: "text", cls: "delim", at: d.at, angle: upright(d.angle), text: "/", fill: s.delimInk || ink, size: fs });
   }
 
   for (const l of res.labels) {
@@ -211,6 +294,7 @@ export function artOf(s) {
   /* the box, with room round it (a written glyph overhangs its unit) */
   const m = 3 + (written ? fs / 2 : 0);
   const { x0, y0, x1, y1 } = res.cells.length ? res.bbox : { x0: 0, y0: 0, x1: 20, y1: 10 };
+  /** @type {Art["box"]} */
   const box = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m];
   return { shapes, box, bg: s.clear ? null : s.bg, res, words, spacing };
 }
@@ -223,11 +307,18 @@ export function artOf(s) {
    page itself, for whoever reads it without its script (tools/print-page.cjs) */
 const FONT = `Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace`;
 
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+/** @type {Record<string, string>} */
+const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+/** @param {unknown} s */
+const esc = s => String(s).replace(/[&<>"]/g, c => ENTITIES[c]);
+/** @param {number} x */
 const n = x => +x.toFixed(3);
+/** @param {Pt} p */
 const pt = p => `${n(p[0])} ${n(p[1])}`;
+/** @param {Pt[]} ps */
 const pts = ps => ps.map(pt).join(" ");
 
+/** @param {Shape} sh @returns {string} */
 export function shapeSvg(sh) {
   const cls = sh.cls ? ` class="${sh.cls}"` : "";
   switch (sh.k) {
@@ -240,6 +331,7 @@ export function shapeSvg(sh) {
   return "";
 }
 
+/** @param {Art} art @param {{ size?: number, label?: string, over?: string }} [options] @returns {string} */
 export function svgOf(art, { size, label = "", over = "" } = {}) {
   const vb = art.box;
   const dims = size ? ` width="${size}" height="${Math.round(size * vb[3] / vb[2])}"` : "";

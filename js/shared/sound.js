@@ -44,28 +44,47 @@ import { loadVoice, wordPlace, setVoice, gapBetween, VOICES } from "./voice.js";
 
 const RISE = 0.0015;        // setTargetAtTime constant: ~5 ms to full
 const TONE_LEVEL = 0.5;     // headroom under the master volume
+/** @type {Record<string, number>} */
 const WAVE_LEVEL = { sine: 1, triangle: 1, square: 0.55, sawtooth: 0.6 };   // square and sawtooth are louder for the same peak
 
+/*
+ * (The audio graph is built on the first sound, build() below, and
+ * everything that plays calls unlock() or checks ctx first; so past
+ * those, ctx and the nodes are there, and they're typed as if always.)
+ */
+/** @param {{ context?: BaseAudioContext }} [options] */
 export function createSound(options = {}) {
-  let ctx = options.context ?? null;
-  let master, osc, toneGain, noise;
+  /** @type {AudioContext} */
+  let ctx = /** @type {any} */ (options.context ?? null);
+  /** @type {GainNode} */
+  let master;
+  /** @type {OscillatorNode} */
+  let osc;
+  /** @type {GainNode} */
+  let toneGain;
+  /** @type {AudioBuffer} */
+  let noise;
 
   let kind = "tone";
+  /** @type {OscillatorType} */
   let wave = "sine";
   let pitch = 600;
   let volume = 0.6;
   let enabled = true;
   let toneOn = false;
   let speaks = false;          // a voice is chosen
+  /** @type {{ name: string, buffer: AudioBuffer } | null} */
   let recording = null;        // { name, buffer }: the voice, decoded
+  /** @type {Set<AudioBufferSourceNode>} */
   const saying = new Set();    // what's sounding, or scheduled to
 
   /* volume slider 0..1 → gain, on a curve that sounds even */
+  /** @param {number} v */
   const loudness = v => v * v;
 
   function build() {
     if (!ctx) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const Ctx = /** @type {typeof AudioContext} */ (window.AudioContext || window.webkitAudioContext);
       if (!Ctx) return null;
       ctx = new Ctx({ latencyHint: "interactive" });
     }
@@ -110,6 +129,7 @@ export function createSound(options = {}) {
 
   /* ---------- the sounder ---------- */
 
+  /** @param {number} t @param {{ freq: number, q: number, level: number, decay: number }} shape */
   function burst(t, { freq, q, level, decay }) {
     const src = ctx.createBufferSource();
     src.buffer = noise;
@@ -126,6 +146,7 @@ export function createSound(options = {}) {
     src.stop(t + decay + 0.02);
   }
 
+  /** @param {boolean} down @param {number} t */
   function clack(down, t) {
     if (down) {
       /* strike: a broad knock, the wooden body ringing, a low thud */
@@ -151,6 +172,7 @@ export function createSound(options = {}) {
   /* ---------- keying ---------- */
 
   /* key closed / opened, now or at a given audio time */
+  /** @param {boolean} down @param {number} [at] audio time, s */
   function key(down, at) {
     if (!enabled && down) return;
     if (!down && !ctx) return;          // nothing has played yet: nothing to stop
@@ -166,6 +188,7 @@ export function createSound(options = {}) {
   }
 
   /* a whole mark, `delay` s from now, `length` s long (playback, taps) */
+  /** @param {number} delay @param {number} length s */
   function mark(delay, length) {
     if (!enabled || !unlock()) return;
     const t = ctx.currentTime + Math.max(0, delay);
@@ -191,18 +214,20 @@ export function createSound(options = {}) {
   /* the voice chosen, which may differ from the one decoded */
   let voiceName = "phonetic";
 
+  /** @type {(name?: string) => Promise<void>} */
   const voiceReady = (name = voiceName) => loadVoice(name).then(buffer => {
     if (name === voiceName) recording = { name, buffer };
   });
 
   /* a word, `delay` s from now, less the first `skip` s (a seek landed
      part-way through it); how long it runs, 0 if it can't */
+  /** @param {string} word @param {number} [delay] @param {number} [skip] s @returns {number} s */
   function say(word, delay = 0, skip = 0) {
     if (!enabled || recording?.name !== voiceName || !unlock()) return 0;
     const { offset, length } = wordPlace(word, voiceName);
     if (skip >= length) return 0;
     const src = ctx.createBufferSource();
-    src.buffer = recording.buffer;
+    src.buffer = /** @type {{ buffer: AudioBuffer }} */ (recording).buffer;
     src.connect(master);
     src.onended = () => saying.delete(src);
     saying.add(src);
@@ -211,6 +236,7 @@ export function createSound(options = {}) {
   }
 
   /* these words now, in place of anything being said */
+  /** @param {string[]} words */
   function speak(words) {
     hush();
     let at = 0;
@@ -221,6 +247,7 @@ export function createSound(options = {}) {
 
   /* what keying sounds like: the sounder, or the tone (any wave's
      name will do: the wave is set on its own) */
+  /** @param {string} next */
   function setKind(next) {
     const sounding = next === "sounder" ? "sounder" : "tone";
     if (sounding === kind) return;
@@ -230,6 +257,7 @@ export function createSound(options = {}) {
 
   /* what playback says: a voice ("phonetic", "letters", "didah",
      "dotdash"), or nothing ("off"); keying keeps its sound either way */
+  /** @param {string} next */
   function setSpeech(next) {
     const was = speaks;
     speaks = VOICES.includes(next);
@@ -248,23 +276,27 @@ export function createSound(options = {}) {
     }
   }
 
+  /** @param {string} next */
   function setWave(next) {
     if (!WAVE_LEVEL[next] || next === wave) return;
     silence();
-    wave = next;
+    wave = /** @type {OscillatorType} */ (next);
     if (osc) osc.type = wave;
   }
 
+  /** @param {number} hz */
   function setPitch(hz) {
     pitch = hz;
     if (osc) osc.frequency.setTargetAtTime(hz, ctx.currentTime, 0.01);
   }
 
+  /** @param {number} v 0..1 */
   function setVolume(v) {
     volume = v;
     if (master) master.gain.setTargetAtTime(loudness(v), ctx.currentTime, 0.02);
   }
 
+  /** @param {boolean} on */
   function setEnabled(on) {
     enabled = on;
     if (!on) silence();

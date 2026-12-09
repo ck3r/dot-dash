@@ -40,6 +40,44 @@
  *               the same at any moment
  */
 
+/**
+ * The timeline's shapes, all times in ms from the start. (The voice
+ * makes one too: shared/voice.js voiceTimeline.)
+ *
+ * @typedef {"inner" | "letter" | "word" | null} GapKind   the gap before a mark
+ * @typedef {object} TimedMark
+ * @property {number} start
+ * @property {number} end
+ * @property {string} mark          "." or "-"
+ * @property {number} letter        which letter, from 0
+ * @property {number} index         which mark in it
+ * @property {number} ideal         how long it should be
+ * @property {GapKind} gapKind
+ * @property {number} idealGap
+ * @property {boolean} recorded     keyed by hand (rec), not ideal
+ * @typedef {{ code: string, start: number, end: number, first: number, last: number }} TimedLetter
+ * @typedef {{ start: number, end: number, word: string }} Said     a word of the voice's
+ * @typedef {object} Line
+ * @property {TimedMark[]} marks
+ * @property {TimedLetter[]} letters
+ * @property {number} duration
+ * @property {Said[]} [speech]      a spoken line: what sounds
+ * @property {boolean} [traces]     and it says the marks (dit-DAH)
+ * @typedef {[number, number | null, number?] | null} Rec   how a mark was keyed: on, gap, unit
+ * @typedef {import("../core/keyer.js").Timing} Timing
+ *
+ * @typedef {object} PlayState     what frame() is given
+ * @property {number} position
+ * @property {number} duration
+ * @property {boolean} down
+ * @property {string | null} symbol
+ * @property {number} letter
+ * @property {number} mark
+ * @property {string} path
+ * @property {{ kind: "hold" | "gap", elapsed: number, ideal: number, symbol?: string, gap?: GapKind } | null} phase
+ * @property {boolean} [between]    in the pause between rounds
+ */
+
 const LOOKAHEAD = 160;   // ms of sound scheduled ahead
 const TICK = 40;         // ms between scheduler runs
 
@@ -52,8 +90,14 @@ const TICK = 40;         // ms between scheduler runs
  * anything missing plays at the ideal timing. A very long pause
  * (you stopped to think) is capped at two word gaps.
  */
+/**
+ * @param {import("../core/morse.js").Words} words @param {Pick<Timing, "unit" | "letter" | "word">} t
+ * @param {Rec[]} [rec] @returns {Line}
+ */
 export function timeline(words, t, rec = []) {
+  /** @type {TimedMark[]} */
   const marks = [];
+  /** @type {TimedLetter[]} */
   const letters = [];
   let at = 0;
   let k = 0;
@@ -64,7 +108,9 @@ export function timeline(words, t, rec = []) {
         const ideal = (m === "." ? 1 : 3) * t.unit;
         const r = rec[k++] ?? null;
         const scale = r?.[2] ? t.unit / r[2] : 1;      // keyed at another speed
-        let gapKind = null, idealGap = 0, gap = 0;
+        /** @type {GapKind} */
+        let gapKind = null;
+        let idealGap = 0, gap = 0;
         if (marks.length) {
           gapKind = i ? "inner" : c ? "letter" : "word";
           idealGap = gapKind === "inner" ? t.unit : gapKind === "letter" ? t.letter : t.word;
@@ -83,16 +129,32 @@ export function timeline(words, t, rec = []) {
 }
 
 
+/**
+ * What plays: shared/sound.js's, or anything with these.
+ * @typedef {{ unlock?: () => unknown, silence: () => void, mark: (delay: number, length: number) => void, say: (word: string, delay: number, skip: number) => unknown }} Sounds
+ * @param {object} o
+ * @param {Sounds} o.sound
+ * @param {() => Timing} o.timing
+ * @param {(words: import("../core/morse.js").Words, rec: Rec[]) => Line} [o.lineOf]
+ * @param {(state: PlayState) => void} o.frame
+ * @param {() => void} o.end
+ * @param {() => number} [o.rounds]
+ * @param {() => number} [o.gap]
+ */
 export function createPlayer({ sound, timing, lineOf = (words, rec) => timeline(words, timing(), rec), frame, end, rounds = () => 1, gap = () => 0 }) {
+  /** @type {import("../core/morse.js").Words} */
   let words = [];
+  /** @type {Rec[]} */
   let rec = [];
+  /** @type {Line} */
   let line = { marks: [], letters: [], duration: 0 };
 
   let playing = false;
   let position = 0;          // ms into the message (when paused)
   let startedAt = 0;         // performance.now() when position 0 would have been
   let nextMark = 0;          // first mark not yet sent to the sound
-  let ticker = null;
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  let ticker;
   let raf = 0;
 
   /* while repeating, time keeps running past the end; each round
@@ -110,11 +172,13 @@ export function createPlayer({ sound, timing, lineOf = (words, rec) => timeline(
   /* what sounds: the marks, or a spoken line's words (all marks if
      there's nothing in it to say, so it's never just silence) */
   const cues = () => (line.speech?.length ? line.speech : line.marks);
+  /** @param {TimedMark | Said} c @param {number} delay @param {number} [skip] */
   const cue = (c, delay, skip = 0) => {
-    if (c.word) sound.say(c.word, delay, skip / 1000);
+    if ("word" in c && c.word) sound.say(c.word, delay, skip / 1000);
     else sound.mark(delay, (c.end - c.start - skip) / 1000);
   };
 
+  /** @param {import("../core/morse.js").Words} next @param {Rec[]} [recording] */
   function load(next, recording = []) {
     stop();
     words = next;
@@ -158,6 +222,7 @@ export function createPlayer({ sound, timing, lineOf = (words, rec) => timeline(
   }
 
   /* where in the message a position falls */
+  /** @param {number} pos @returns {PlayState} */
   function stateAt(pos) {
     const { marks, letters, duration } = line;
     const whole = line.speech && !line.traces;      // letters land whole
@@ -179,6 +244,7 @@ export function createPlayer({ sound, timing, lineOf = (words, rec) => timeline(
 
     /* for the timing bar: what's happening now, and how long it
        should ideally last */
+    /** @type {PlayState["phase"]} */
     let phase = null;
     if (whole) phase = null;
     else if (mark >= 0 && down) {
@@ -282,6 +348,7 @@ export function createPlayer({ sound, timing, lineOf = (words, rec) => timeline(
     position = 0;
   }
 
+  /** @param {number} pos */
   function seek(pos) {
     const wasPlaying = playing;
     pause();

@@ -38,6 +38,7 @@ import { createReader } from "./rx-decoder.js";
  * `pixels` is what a canvas gives: r, g, b, a, r, g, b, a…
  */
 const TOP = 0.05;
+/** @param {ArrayLike<number>} pixels @returns {number} 0..1 */
 export function brightOf(pixels) {
   const n = pixels.length >> 2;
   if (!n) return 0;
@@ -77,8 +78,10 @@ const REST = 1500;          // ms: how slowly "at rest" follows the picture…
 const REST_SHUT = 8000;     // …and while the eye's read as shut
 const MOST = 0.25;
 export function createRest() {
+  /** @type {Float32Array | null} */
   let rest = null;
   return {
+    /** @param {ArrayLike<number>} pixels @param {number} dt ms since the last @param {boolean} [shut] @returns {number} 0..1 */
     change(pixels, dt, shut = false) {
       const n = pixels.length >> 2;
       if (!n) return 0;
@@ -157,18 +160,29 @@ const PEAK_DOWN = 4000;
  *   eye    ‾‾‾‾‾\__/‾‾‾‾‾‾‾‾\______/‾‾‾‾
  *                └ a blink   └ a dit: held past `shortest`
  */
+/**
+ * @param {import("./rx-decoder.js").ReaderOptions & {
+ *   shortest?: number,
+ *   key?: (down: boolean, at: number) => void,
+ *   level?: (level: import("./rx-decoder.js").Level) => void }} [options]
+ */
 export function createSeeing({ unit, known, expect, mark, space, shortest = 0, key = () => { }, level = () => { } } = {}) {
   const reader = createReader({ unit, known, expect, mark, space });
-  let t0 = null, last = 0, was = 0, before = 0, share = 0, every = 0, seen = 0;
+  /** @type {number | null} */
+  let t0 = null;
+  let last = 0, was = 0, before = 0, share = 0, every = 0, seen = 0;
   let floor = 0, peak = 0, down = false;
+  /** @type {number | null} */
   let waiting = null;         // when a mark began that isn't yet long enough to be one
   return {
     /* how bright the spot is in this picture (0..1), and when it was taken */
+    /** @param {number} value @param {number} at */
     see(value, at) {
       if (t0 === null) { t0 = at; floor = peak = was = before = value; return; }
       const now = at - t0, dt = now - last;
       if (!(dt > 0)) return;                 // the same picture twice
       every += (dt - every) * (seen++ < 8 ? 0.5 : 0.05);
+      /** @param {number} ms */
       const ease = ms => 1 - Math.exp(-dt / ms);
       floor += (value - floor) * ease(value < floor ? FLOOR_DOWN : FLOOR_UP);
       peak += (value - peak) * ease(value > peak ? PEAK_UP : down ? PEAK_ON : PEAK_DOWN);

@@ -19,6 +19,7 @@
 import { ENCODE, DECODE } from "./morse.js";
 import { PHONETIC } from "./characters.js";
 
+/** @type {[string, string][]} a word and its clue */
 export const PUZZLES = [
   ["RADIO", "what a ham talks on"],
   ["KEY", "the lever Morse is sent with"],
@@ -53,6 +54,7 @@ export const PUZZLES = [
 ];
 
 /* the hints for a letter, from least given away to most */
+/** @param {string} ch a letter @returns {string[]} */
 export function hintsFor(ch) {
   const code = ENCODE[ch];
   const dahs = [...code].filter(m => m === "-").length;
@@ -66,9 +68,11 @@ export function hintsFor(ch) {
 }
 
 /* a row checked: its marks, keyed, against its letter's */
+/** @param {string} marks @param {string} ch */
 export const rowRight = (marks, ch) => marks === ENCODE[ch];
 
 /* the day's puzzle: the same for everyone on a day, then on from there */
+/** @param {number} day days since 1970 (dayOf) @returns {number} an index into PUZZLES */
 export function puzzleOf(day) {
   const n = PUZZLES.length;
   return ((day % n) + n) % n;
