@@ -1,5 +1,5 @@
 /*
- * The Garmin app, drawn first in the browser (docs/garmin.md, "The
+ * The Garmin app, drawn first in the browser (docs/watch.md, "The
  * app"): a watch with its five buttons and a round screen, and the
  * app's screens, each working. A press is a press however it comes:
  * a drawn button, the keyboard (arrows UP and DOWN, Enter START,
@@ -7,7 +7,11 @@
  *
  *   createApp({ watch, screen, options, toggle })
  *     options(): { touch, key, keyboard, straight, wpm, fwpm, pitch,
- *                  pro, cut, dits, dahs, draw, mode, sound, buzz, flash }
+ *                  pro, cut, dits, dahs, draw, mode, sound, buzz, flash,
+ *                  square, upright }
+ *       square: the screen a square (the Venu Sq's kind) not a round;
+ *       upright: the letters stood upright on the rings, as a watch
+ *       without drawRadialText draws them (docs/watch.md)
  *     toggle(output): turns sound, buzz or flash on or off
  *     set(name, value): a setting changed on the watch (settings ›)
  *
@@ -185,8 +189,11 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
   const EDGE = { light: -60, up: -90, down: -120, start: 60 };
   const atEdge = (g, button, r = 106) => {
     const a = EDGE[button] * Math.PI / 180;
-    g.style.left = `${120 + r * Math.sin(a)}px`;
-    g.style.top = `${120 - r * Math.cos(a)}px`;
+    /* on a square, out along the same line to the square's side, so a
+       mark stays by its button (which the sheet puts there too) */
+    const k = options().square ? r / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) : r;
+    g.style.left = `${120 + k * Math.sin(a)}px`;
+    g.style.top = `${120 - k * Math.cos(a)}px`;
     return g;
   };
   /* The key, the station's own, at the foot of any screen that keys:
@@ -727,16 +734,22 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
         ─────────┬─────────
          ·  dit  │  dah ━          the dit left, the dah right
           ╲______│______╱                                        */
-  const edgeX = (y, r = 120) => 120 - Math.sqrt(r ** 2 - (y - 120) ** 2);
+  /* On a square screen the edge is straight: the halves run to its
+     sides and its foot, its corners cut off by the screen's own round
+     ones (the sheet clips to them). A smaller r (practice's ring) is a
+     round border, square screen or not */
+  const squareAt = r => r >= 120 && options().square;
+  const edgeX = (y, r = 120) => squareAt(r) ? 0 : 120 - Math.sqrt(r ** 2 - (y - 120) ** 2);
   const PAD_TOP = 159, PAD_GAP = 1.5;
   const padPath = (side, top = PAD_TOP, r = 120) => {
+    if (squareAt(r)) return side < 0 ? `M${f(120 - PAD_GAP)} ${top}H0V240H${f(120 - PAD_GAP)}Z` : `M${f(120 + PAD_GAP)} ${top}H240V240H${f(120 + PAD_GAP)}Z`;
     const x0 = edgeX(top, r), mid = 120 + side * PAD_GAP, rim = side < 0 ? 120 - PAD_GAP : 120 + PAD_GAP;
     const yRim = 120 + Math.sqrt(r ** 2 - PAD_GAP ** 2);
     return side < 0
       ? `M${f(mid)} ${top}H${f(x0)}A${r} ${r} 0 0 0 ${f(rim)} ${f(yRim)}Z`
       : `M${f(mid)} ${top}H${f(240 - x0)}A${r} ${r} 0 0 1 ${f(rim)} ${f(yRim)}Z`;
   };
-  const padWhole = (top = PAD_TOP, r = 120) => `M${f(edgeX(top, r))} ${top}H${f(240 - edgeX(top, r))}A${r} ${r} 0 0 1 ${f(edgeX(top, r))} ${top}Z`;
+  const padWhole = (top = PAD_TOP, r = 120) => squareAt(r) ? `M0 ${top}H240V240H0Z` : `M${f(edgeX(top, r))} ${top}H${f(240 - edgeX(top, r))}A${r} ${r} 0 0 1 ${f(edgeX(top, r))} ${top}Z`;
   const f = n => n.toFixed(2);
   const esc = ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch] ?? ch;
   /* a whole string, character by character: <AR> is a word too */
@@ -844,7 +857,7 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
       const L = mk === "." ? u : 3 * u, kind = mk === "." ? "dot" : "dash";
       if (look.draw === "·–") {
         const p = at(x + L / 2, 0);
-        out += `<text class="${base} ${kind} glyph${cls(j)}" transform="translate(${f(p.x)} ${f(p.y)}) rotate(${f(p.deg)})" font-size="${f(Math.max(4 * u, 1.6 * T))}">${mk === "." ? "·" : "–"}</text>`;
+        out += `<text class="${base} ${kind} glyph${cls(j)}" transform="translate(${f(p.x)} ${f(p.y)}) rotate(${f(options().upright ? 0 : p.deg)})" font-size="${f(Math.max(4 * u, 1.6 * T))}">${mk === "." ? "·" : "–"}</text>`;
       } else {
         const d = outlineOf(mk, u, T, look).map(([px, py]) => { const p = at(x + px, py); return `${f(p.x)} ${f(p.y)}`; });
         out += `<path class="${base} ${kind}${cls(j)}" stroke-width="${ow}" d="M${d.join("L")}Z"/>`;
@@ -936,10 +949,14 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
             out += marksSvg(c.code, g.u, g.T, at, look, { cls: j => (c.m0 + j <= keyed ? " keyed" : "") });
           }
           if (show !== "morse") {
-            /* upright to the ring: tilted as it goes round */
+            /* upright to the ring: tilted as it goes round. Or, where
+               the watch can't turn text (no drawRadialText: the older
+               ones, docs/watch.md), each letter standing upright at its
+               place on the ring */
             const a = angleAt(r, s + c.w / 2), p = pointAt(r + g.textAt, a);
             const name = c.ch, cls = `ch${c.pending ? " pending" : ""}${c.l <= landed ? " landed" : ""}`;
-            out += `<text class="${cls}" data-l="${c.l}" transform="translate(${f(p.x)} ${f(p.y)}) rotate(${f(90 - a * 180 / Math.PI)})">${[...name].map(esc).join("")}</text>`;
+            const tilt = options().upright ? 0 : 90 - a * 180 / Math.PI;
+            out += `<text class="${cls}" data-l="${c.l}" transform="translate(${f(p.x)} ${f(p.y)}) rotate(${f(tilt)})">${[...name].map(esc).join("")}</text>`;
           }
           s += c.w;
         });
@@ -1381,7 +1398,9 @@ export function createApp({ watch, screen, options, toggle = () => { }, set = ()
              ───o╱   ───        ───o━━━━───                        */
         body += `<path class="rule frame" d="M0 ${foot}H${a}L${b} ${top}H${SW.x - SW.r}M${SW.x + SW.r + SW.len} ${top}H${c}L${d} ${foot}H240"/>`;
         /* and over the top, the screen's own edge: unseen till it glows */
-        body += `<path class="rule frame rim" d="M${f(edgeX(foot) + 0.8)} ${foot}A119 119 0 1 1 ${f(240 - edgeX(foot) - 0.8)} ${foot}"/>`;
+        body += options().square
+          ? `<path class="rule frame rim" d="M0.8 ${foot}V18A17.2 17.2 0 0 1 18 0.8H222A17.2 17.2 0 0 1 239.2 18V${foot}"/>`
+          : `<path class="rule frame rim" d="M${f(edgeX(foot) + 0.8)} ${foot}A119 119 0 1 1 ${f(240 - edgeX(foot) - 0.8)} ${foot}"/>`;
         /* the letter on the right: being keyed, being sent, under the
            keyboard's cursor, or the last */
         const ls = letters(), under = text && !playing ? board.current() : null;

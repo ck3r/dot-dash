@@ -1,0 +1,158 @@
+/*
+ * Practice (/practice, js/practice/main.js). The page is Key hero's
+ * (hero.css: its top, settings down the right, share menu, keys), with
+ * the body .hero.practice; this is the middle, where its road is.
+ *
+ *   ┌───────────────────────────┐
+ *   │ dot-da.sh / PRACTICE share│
+ *   │    send   copy   groups   │   the mode
+ *   │  K M U R E S N A P T L …  │   how far, the order's letters
+ *   │     send · 3 in a row     │
+ *   │             K         ⚙   │   the one to key
+ *   │           ▬ ● ▬       4/26│   as keyed
+ *   │          K, right    hear │   what's said of it
+ *   │ ┌────────────┬──────────┐ │
+ *   │ │     ●      │    ▬     │ │   the keys
+ *   └───────────────────────────┘
+ */
+
+.practice .stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 0.5rem 20% 0.5rem 0;
+  overflow-y: auto;
+}
+
+/* the mode: three words, the one on in paper */
+.practice .modes {
+  display: flex;
+  gap: 0.4rem;
+}
+.practice .modes button {
+  min-width: 6ch;
+  color: var(--graphite);
+  border-color: var(--wire);
+}
+.practice .modes button[aria-checked="true"] {
+  color: var(--bakelite);
+  background: var(--paper);
+  border-color: var(--paper);
+}
+@media (hover: hover) {
+  .practice .modes button[aria-checked="false"]:hover { color: var(--brass); border-color: var(--brass); }
+}
+
+/* how far: faint not yet, graphite on the way, paper learned, brass the one now;
+   past what copy or groups draw from, fainter still */
+.practice .learned {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 0.55ch;
+  max-width: 34ch;
+  margin: 0;
+  font-size: var(--fs-s);
+  letter-spacing: 0.05em;
+}
+.practice .learned span { color: color-mix(in srgb, var(--graphite) 45%, transparent); }
+.practice .learned .way { color: var(--graphite); }
+.practice .learned .got { color: var(--paper); }
+.practice .learned .out { opacity: 0.45; }
+.practice .learned .here {
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.practice .row-line {
+  margin: 0;
+  color: var(--graphite);
+  font-size: var(--fs-s);
+  text-align: center;
+}
+.practice .row-line .best.new { color: var(--brass); }
+
+/* the one: big, its marks under it, what's said under them */
+.practice .one {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.practice .ch {
+  margin: 0;
+  font-size: clamp(3.5rem, 18cqh, 6rem);
+  line-height: 1;
+  color: var(--paper);
+}
+.practice .ch.unknown { color: var(--graphite); }
+.practice .marks-keyed {
+  display: flex;
+  gap: 0.45ch;
+  min-height: 1.4rem;
+  margin: 0;
+  font-size: 1.2rem;
+}
+.practice .marks-keyed .m-dot { color: var(--dot); }
+.practice .marks-keyed .m-dash { color: var(--dash); }
+.practice .marks-keyed .dim { opacity: 0.45; }
+.practice .say {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--graphite);
+  text-align: center;
+}
+.practice .say.right { color: var(--paper); }
+.practice .say.wrong { color: var(--brass); }
+
+/* groups: the one's place, and the keys put away (typed, not keyed) */
+.practice .groups { display: none; }
+body.practice[data-mode="groups"] .one { display: none; }
+body.practice[data-mode="groups"] .groups {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  width: min(32ch, 100%);
+}
+body.practice[data-mode="groups"] .keybox { visibility: hidden; }
+.practice .groups input {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--wire);
+  border-radius: 6px;
+}
+.practice .groups input:focus { outline: none; border-color: var(--brass); }
+.practice .g-sent {
+  min-height: 1.3em;
+  margin: 0;
+  letter-spacing: 0.15em;
+}
+.practice .g-sent .ok { color: var(--paper); }
+.practice .g-sent .miss { color: var(--brass); text-decoration: underline; }
+.practice .g-buttons { display: flex; gap: 0.5rem; }
+
+/* down the right: learned of the order, and hear it again */
+.practice .settings {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.practice .score {
+  margin: 0;
+  color: var(--brass);
+  font-size: 1.1rem;
+  font-weight: 700;
+}

@@ -129,7 +129,9 @@
     <ul id="site-pages" class="site-pages" hidden>
       <li><a href="/">STATION</a></li>
       <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/practice/">PRACTICE</a></li>
       <li><a href="/print/">PRINT</a></li>
+      <li><a href="/lamp/">LAMP</a></li>
       <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
       <li class="rule" role="separator"></li>
       <li><a href="/cross/">KEY CROSS</a></li>
@@ -758,6 +760,8 @@
         </span>
         <!-- for support: what's running and how it's set, never a message -->
         <button type="button" id="report" class="quiet" title="the version, this device, the settings and the last errors; no messages" aria-haspopup="dialog">report…</button>
+        <!-- how it looks (color, invert, marks): the profile's, every page's -->
+        <button type="button" id="to-prefs" class="quiet" title="how it looks, on every page: color, invert, the marks (in the profile)" aria-haspopup="dialog" aria-controls="profile-pop">preferences…</button>
       </div>
 
       <div class="faders">
@@ -796,7 +800,7 @@
         ┌──────────────────────────────────────────┐
         │            C     Q          D    X       │
         │            ▄ ▄▄▄ ▄      ▄▄▄ ▄▄▄ ▄        │
-        │ 6 s                600 Hz · sine · 18 wpm │
+        │ 6 s       600 Hz · sine · 18 wpm  [lock] │
         └──────────────────────────────────────────┘
         [ ● ][ ▶ ][ ❚❚ ][ ◀◀ ][ ▶▶ ][ ■ ][ × ]
          rec  play pause  rw    ff   stop clear
@@ -845,6 +849,8 @@
         <span id="rx-span" class="rx-span" aria-hidden="true"></span>
         <!-- the sender, as heard: pitch, the tone's shape, speed (20/8: stretched spaces) -->
         <span id="rx-read" class="rx-read" role="status"></span>
+        <!-- sound only (js/station/rx.js): hold the pitch heard, to hear it from further off -->
+        <button type="button" id="rx-lock" class="rx-lock" aria-pressed="false" disabled title="lock the pitch heard: rx listens there alone, and hears it from further off (again, and it finds the pitch itself)">lock</button>
       </div>
       <div class="deck" role="group" aria-label="the tape of what's heard">
         <button type="button" id="rx-rec" aria-pressed="false" title="record: listen (the microphone), read as Morse onto the line"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg><span class="word">rec</span></button>

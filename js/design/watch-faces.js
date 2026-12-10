@@ -1,5 +1,5 @@
 /*
- * Watch faces for Garmin (docs/garmin.md), drawn here first to set
+ * Watch faces, Garmin's first (docs/watch.md), drawn here first to set
  * the look before any Monkey C. Each face is one SVG on a 260 box, a
  * round screen or a square one, made by a function that draws what
  * stays and hands back `update(now)` for what moves:

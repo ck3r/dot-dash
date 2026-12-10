@@ -1,4 +1,4 @@
-# ? (question mark) in Morse code: ..--.. (di-di-dah-dah-di-dit) · dot-da.sh
+# ? (question mark) in Morse code: ..--.. (di-di-dah-dah-di-dit)
 
 ? (question mark) in Morse code is ..--.., said di-di-dah-dah-di-dit. See it drawn, hear it, and find its place in the Morse tree.
 

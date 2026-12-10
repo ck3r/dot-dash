@@ -47,6 +47,10 @@ To answer "what is X in Morse": fetch the .json and give the `morse`, with the `
 - [Browser extension](https://dot-da.sh/extension/): text on any page as Morse, played and copied there, or sent to the station; for Chrome, Edge and Firefox.
 - [Bookmarklet](https://dot-da.sh/bookmarklet/): send a selection from any page to the station.
 
+## MCP server
+
+`https://dot-da.sh/mcp` is an MCP server (Streamable HTTP, no sign-in; what you send isn't kept, only counts of which tools are used) with the site's own Morse as tools: `encode` (text to Morse, its link and timing), `decode` (Morse written any way, back to text), `link` (the station link, .gif, .wav, .json and Key hero for a message), `character` (a character's code, how it's said, its place in the tree, its page), `judge` (keyed timing graded as the games grade it) and `print` (Morse art: an SVG for a tattoo, poster or cut, in the /print/ layouts, read back to check it says what was meant, with its /print/ link to change it; designs made from someone's own text are theirs to use, commercially too). Each is read-only and works the answer out rather than fetching it. Add it to Claude Code with `claude mcp add --transport http dot-dash https://dot-da.sh/mcp`, or give any MCP client the address.
+
 ## As Markdown
 
 Every page in the sitemap has its words as Markdown, without the markup (a character's page is about 2 KB instead of 30): ask for the page with `Accept: text/markdown`, or fetch its `index.md` (`https://dot-da.sh/ref/k/index.md`). The answer's `x-markdown-tokens` header gives its rough size in tokens; its `content-signal` is the same as robots.txt (search and answering yes, training no).

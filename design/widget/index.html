@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hL5uNt4iFoQqiFzfzLR6303NVsjG6mUm/xnnGEiV+4E=' 'sha256-3+r8yCduwVlvjFmaGOkbmIYpAFaFmQjK6i4eIOs2fWE='; style-src 'self' 'unsafe-inline'; img-src 'self' https://dot-da.sh data: blob:; media-src 'self' https://dot-da.sh data: blob:; font-src 'self' data:; connect-src 'self' https://dot-da.sh; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>home screen widgets · dot-da.sh</title>
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+
+  <style>
+    /*
+     * A sheet for Android's home screen widgets (asked 2026-12-05): the
+     * time in Morse, from the watch faces (/design/watch/,
+     * js/design/watch-faces.js), on a phone's home screen. A mockup: no
+     * Android code yet. What a widget can't do shapes it:
+     *
+     *   - it's drawn by the launcher, not a page: redrawn at most once
+     *     a minute, so nothing moves (the faces as they stand at the
+     *     end of the minute, every mark written, the key up);
+     *   - it's sized in cells, and the owner of the phone resizes it:
+     *     2×2 takes a face as it is; 4×1 and 4×2 need a layout of
+     *     their own, wide (drawn here: the strip, the rows);
+     *   - a tap opens something: here, the time played (the app's
+     *     station at #text=12 37, or a sound alone).
+     *
+     * Not linked from anywhere yet, as the watch's sheets.
+     */
+    .sheet { padding: 1.5rem 16px; max-width: 64rem; margin: 0 auto; }
+    .sheet h1 { font-size: 1.05rem; font-weight: 700; }
+    .sheet > p { margin-top: 0.5rem; color: var(--graphite); max-width: 60ch; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 1rem; }
+    .controls button, .controls select, .controls input {
+      font: inherit; color: var(--graphite); background: none;
+      border: 1px solid var(--wire); padding: 0.25rem 1ch; cursor: pointer;
+    }
+    .controls input[type="time"] { color-scheme: inherit; }
+    .controls select option { background: var(--bakelite); }
+    .controls [aria-pressed="true"] { color: var(--paper); border-color: var(--paper); }
+    .controls :is(button, select, input):focus-visible { color: var(--brass); border-color: var(--brass); outline: none; }
+    @media (hover: hover) { .controls :is(button, select, input):hover { color: var(--brass); border-color: var(--brass); } }
+
+    .layout { display: flex; flex-wrap: wrap; gap: 2rem; margin-top: 1.5rem; align-items: flex-start; }
+
+    /*
+     * The phone: a home screen four cells across, as a launcher lays
+     * it out. A cell is about 74 × 86 here (a phone's, more or less);
+     * a widget takes whole cells, with the gutters between them.
+     *
+     *   ┌──────────────────────┐
+     *   │ ▭▭▭▭ strip, 4×1 ▭▭▭▭ │
+     *   │ ┌────────┐┌────────┐ │
+     *   │ │ square ││ radial │ │   2×2 each: a face as it is
+     *   │ └────────┘└────────┘ │
+     *   │ ┌──────────────────┐ │
+     *   │ │    rows, 4×2     │ │
+     *   │ └──────────────────┘ │
+     *   │  ◯   ◯   ◯   ◯      │   apps
+     *   └──────────────────────┘
+     */
+    .phone {
+      --cell-w: min(74px, (100vw - 32px - 40px - 30px) / 4); --cell-h: 86px; --gutter: 10px;   /* a phone narrower than this one: the cells give */
+      width: calc(4 * var(--cell-w) + 3 * var(--gutter) + 2 * 18px);
+      padding: 40px 18px 28px;
+      border: 2px solid var(--wire);
+      border-radius: 34px;
+      background:
+        radial-gradient(120% 80% at 20% 0%, color-mix(in srgb, var(--brass) 22%, transparent), transparent 60%),
+        radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--dash) 18%, transparent), transparent 60%),
+        color-mix(in srgb, var(--paper) 6%, var(--bakelite));
+      flex: none;
+    }
+    .home {
+      display: grid;
+      grid-template-columns: repeat(4, var(--cell-w));
+      grid-auto-rows: var(--cell-h);
+      gap: var(--gutter);
+    }
+    .widget {
+      position: relative;
+      margin: 0;
+      border-radius: 22px;
+      background: var(--bakelite);
+      overflow: hidden;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      outline-offset: 2px;
+    }
+    .widget.round { background: transparent; }
+    .widget:focus-visible { outline: 2px solid var(--brass); }
+    .widget.playing { box-shadow: 0 0 0 2px var(--brass); }
+    .w4x1 { grid-column: span 4; }
+    .w2x2 { grid-column: span 2; grid-row: span 2; }
+    .w4x2 { grid-column: span 4; grid-row: span 2; }
+    .widget svg { width: 100%; height: 100%; display: block; }
+    .app { display: grid; justify-items: center; align-content: center; gap: 6px; font-size: 0.65rem; color: var(--graphite); }
+    .app i { width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--paper) 12%, var(--bakelite)); border: 1px solid var(--wire); }
+    .app i.ours { background: var(--bakelite) url(/switch.svg) center / 70% no-repeat; }
+
+    .notes { flex: 1 1 22rem; display: grid; gap: 1rem; }
+    .notes h2 { font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .notes dl { display: grid; gap: 0.75rem; margin: 0; }
+    .notes dt { font-weight: 700; }
+    .notes dd { margin: 0.15rem 0 0; color: var(--graphite); }
+
+    /* the faces' own look (as /design/watch/): marks filled, lines wire */
+    .face .glass { fill: var(--bakelite); }
+    .face .bezel { display: none; }        /* the widget's corners are the edge */
+    .face .track, .face .rule { fill: none; stroke: var(--wire); stroke-width: 2; }
+    .face .lit { display: none; }           /* no minute running: nothing moves */
+    .face .faint { stroke-opacity: 0.5; }
+    .face .channel { fill: none; stroke: var(--bakelite); }
+    .face .thin { stroke-width: 1; }
+    .face .m.dot { fill: var(--dot); }
+    .face .m.dash { fill: var(--dash); }
+    .face .m.ghost { fill: var(--wire); }
+    .face .a { fill: none; }
+    .face .a.dot { stroke: var(--dot); }
+    .face .a.dash { stroke: var(--dash); }
+    .face .seg { fill: none; stroke-width: 7; }
+    .face .seg.off { stroke: var(--wire); stroke-width: 3; }
+    .face .seg.dot { stroke: var(--dot); }
+    .face .seg.dash { stroke: var(--dash); }
+    .mono .face :is(.m.dot, .m.dash) { fill: var(--paper); }
+    .mono .face :is(.a, .seg):is(.dot, .dash) { stroke: var(--paper); }
+    .face .numeral { fill: var(--graphite); font-family: var(--mono); }
+    .face .numeral.over { fill: var(--paper); stroke: var(--bakelite); stroke-width: 2.5; paint-order: stroke; font-weight: 700; }
+    .face .gore { fill: var(--wire); fill-opacity: 0.45; }
+    .face .gore.on { fill: var(--paper); fill-opacity: 1; }
+    .face .bar { fill: var(--wire); }
+    .face .key .down { display: none; }
+    .face .key-rim { fill: none; stroke: var(--wire); stroke-width: 1.5; }
+    .face :is(.sweep, .lampfill, .pen) { display: none; }
+    .face .date { fill: var(--graphite); font-family: var(--mono); font-size: 13px; }
+    .face .plain { fill: var(--paper); font-family: var(--mono); font-size: 15px; font-weight: 700; }
+
+    /*
+     * THE TOOLS (asked 2026-12-07): widgets that open or play a part of
+     * the site, beside the time's. The same phone, a home screen of its
+     * own; each tool is what Android's picker would show (its name, its
+     * size, a line), as the translate app's are. What a tap does is said
+     * under the phone (#did): the mockup can play, not open the app.
+     *
+     *   ┌──────────────────────┐        ┌──────────────────────┐
+     *   │ ┌──────────────┐ ▣  │        │ chart, 4×3            │
+     *   │ │ ◉ the station│    │        │  A .-   B -...  …     │
+     *   │ └──────────────┘    │        ├──────────────────────┤
+     *   │ ┌────┐┌────┐┌────┐  │        │ heard, 4×1            │
+     *   │ │ rx ││lamp││prac│  │        ├──────────┬───────────┤
+     *   │ └────┘└────┘└────┘  │        │ practice │ ◯ ◯       │
+     *   │  ◉   ◉   ◉   ◉      │ 1×1s   ├──────────┴───────────┤
+     *   │ ┌──────────────────┐ │       │ tree, 4×3             │
+     *   │ │ the tape, 4×3    │ │       └──────────────────────┘
+     *   └──────────────────────┘
+     */
+    .sheet > h2 { margin-top: 2.5rem; font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .tool {
+      position: relative; margin: 0; border-radius: 22px; background: var(--bakelite);
+      overflow: hidden; color: var(--paper); font-size: 0.8rem;
+    }
+    .tool.w1x1 { grid-column: span 1; border-radius: 50%; display: grid; place-items: center; aspect-ratio: 1; align-self: center; }
+    .tool.w4x1 { grid-column: span 4; }
+    .tool.w2x2 { grid-column: span 2; grid-row: span 2; }
+    .tool.w4x2 { grid-column: span 4; grid-row: span 2; }
+    .tool.w4x3 { grid-column: span 4; grid-row: span 3; }
+    .tool button, .tool .tap {
+      font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+    }
+    .tool :is(button, .tap):focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+    .tool svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tool .logo { width: 26px; height: 26px; flex: none; }
+    .tool .tile { background: color-mix(in srgb, var(--paper) 10%, var(--bakelite)); border-radius: 18px; display: grid; place-items: center; }
+    @media (hover: hover) { .tool :is(button, .tap):hover { color: var(--brass); } }
+    .tool .lit { color: var(--brass); }
+
+    /* quick actions, 4×2: the station wide at the top, the clipboard beside it; three below */
+    .quick { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; padding: 10px; height: 100%; box-sizing: border-box; }
+    .quick .wide { grid-column: span 2; display: flex; align-items: center; gap: 10px; justify-content: flex-start; padding: 0 14px; }
+    .quick .wide span { font-weight: 700; }
+    .tool .quick .clip { background: none; }
+
+    /* the 1×1s: an icon, the logo as a badge at its foot */
+    .w1x1 { background: color-mix(in srgb, var(--paper) 10%, var(--bakelite)); }
+    .w1x1 button { width: 100%; height: 100%; display: grid; place-items: center; position: relative; }
+    .w1x1 .badge { position: absolute; right: 6px; bottom: 6px; width: 16px; height: 16px; }
+
+    /* the tape, 4×3 */
+    .tape-w { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+    .tape-w header { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+    .tape-w header b { flex: 1; }
+    .tape-w ol { list-style: none; margin: 0 8px 8px; padding: 6px; display: grid; gap: 6px; align-content: start; overflow: hidden;
+      background: color-mix(in srgb, var(--paper) 10%, var(--bakelite)); border-radius: 16px; }
+    .tape-w li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 12px; background: var(--bakelite); }
+    .tape-w li .what { overflow: hidden; }
+    .tape-w li .what span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tape-w li .what .mk { color: var(--graphite); font-size: 0.7rem; letter-spacing: 0.05em; }
+    .tape-w li button { padding: 4px; }
+
+    /* the chart, 4×3: every character and its marks, six across */
+    .chart-w { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+    .chart-w header, .tree-w header, .prac-w header, .heard-w header { display: flex; align-items: center; gap: 6px; padding: 8px 12px 2px; color: var(--graphite); font-size: 0.7rem; }
+    .chart-w header b, .tree-w header b, .prac-w header b, .heard-w header b { flex: 1; }
+    .chart-w .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 4px 8px 8px; }
+    .chart-w .grid button { display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 8px; }
+    .chart-w .grid b { font-size: 0.85rem; }
+    .chart-w .grid svg { height: 5px; }
+    .chart-w .grid button.playing { background: color-mix(in srgb, var(--brass) 25%, transparent); }
+
+    /* the tree, 4×3: drawn, a tap opens the reference's */
+    .tree-w { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+    .tree-w svg.t { width: 100%; height: 100%; }
+    .tree-w .t line { stroke: var(--wire); stroke-width: 1.2; }
+    .tree-w .t line.dot { stroke: var(--dot); }
+    .tree-w .t line.dash { stroke: var(--dash); }
+    .tree-w .t text { fill: var(--paper); font-family: var(--mono); font-size: 10px; text-anchor: middle; dominant-baseline: central; }
+    .tree-w .t circle { fill: var(--bakelite); }
+
+    /* practice, 2×2: the next to learn, the row, a streak */
+    .prac-w { display: grid; grid-template-rows: auto 1fr auto auto; height: 100%; }
+    .prac-w .next { display: grid; justify-items: center; align-content: center; gap: 4px; }
+    .prac-w .next b { font-size: 2rem; line-height: 1; }
+    .prac-w .row { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; padding: 0 12px; }
+    .prac-w .row i { height: 4px; border-radius: 2px; background: var(--wire); }
+    .prac-w .row i.got { background: var(--paper); }
+    .prac-w .row i.way { background: var(--graphite); }
+    .prac-w footer { display: flex; justify-content: space-between; padding: 6px 12px 10px; color: var(--graphite); font-size: 0.7rem; }
+
+    /* heard, 4×1: rx's line, the newest at the right */
+    .heard-w { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 0 14px; height: 100%; }
+    .heard-w .line { display: grid; gap: 2px; overflow: hidden; }
+    .heard-w .line span { white-space: nowrap; overflow: hidden; direction: rtl; text-align: left; }
+    .heard-w .line .text { font-weight: 700; letter-spacing: 0.08em; }
+    .heard-w .line .say { color: var(--graphite); font-size: 0.7rem; direction: ltr; }
+
+    /* the picker's lines, as Android lists each widget */
+    .picker { display: grid; gap: 0.9rem; }
+    .picker div { display: grid; gap: 0.1rem; }
+    .picker b { font-weight: 700; }
+    .picker .size { color: var(--brass); }
+    .picker span { color: var(--graphite); }
+    #did { margin-top: 0.75rem; color: var(--graphite); min-height: 1.4em; font-size: 0.8rem; }
+    #did b { color: var(--brass); font-weight: 400; }
+  </style>
+</head>
+
+<body>
+  <main class="sheet">
+    <h1>home screen widgets</h1>
+    <h2>the time</h2>
+    <p>The time in Morse on Android's home screen, from the watch faces. Drawn once a minute, as a widget is: every mark of the minute written, nothing moving. Tap one to hear the time. A mockup; nothing here is built for the phone yet.</p>
+
+    <div class="controls">
+      <input type="time" id="time" aria-label="the time shown">
+      <button type="button" id="now">now</button>
+      <button type="button" id="h12" aria-pressed="false">12 hour</button>
+      <select id="digits" aria-label="full or cut digits">
+        <option value="full" selected>full digits</option>
+        <option value="cut">cut digits</option>
+      </select>
+      <button type="button" id="numerals" aria-pressed="false">numerals</button>
+      <button type="button" id="mono" aria-pressed="false">monochrome</button>
+      <button type="button" id="theme">light / dark</button>
+    </div>
+
+    <div class="layout">
+      <div class="phone" aria-label="a phone's home screen">
+        <div class="home" id="home">
+          <figure class="widget w4x1" data-face="strip" tabindex="0" role="button"><svg class="face"></svg></figure>
+          <figure class="widget w2x2" data-face="square" tabindex="0" role="button"><svg class="face"></svg></figure>
+          <figure class="widget w2x2 round" data-face="radial" tabindex="0" role="button"><svg class="face"></svg></figure>
+          <figure class="widget w4x2" data-face="rows" tabindex="0" role="button"><svg class="face"></svg></figure>
+          <figure class="widget w2x2" data-face="quadrant" tabindex="0" role="button"><svg class="face"></svg></figure>
+          <figure class="widget w2x2 round" data-face="parachute" tabindex="0" role="button"><svg class="face"></svg></figure>
+          <div class="app"><i></i>phone</div>
+          <div class="app"><i></i>messages</div>
+          <div class="app"><i class="ours"></i>dot-da.sh</div>
+          <div class="app"><i></i>camera</div>
+        </div>
+      </div>
+
+      <section class="notes">
+        <h2>the widgets</h2>
+        <dl>
+          <dt>strip, 4 × 1</dt>
+          <dd>H H M M along one line, as they'd sound: a letter's gap inside the hours and the minutes, a word's between them. The narrowest; it sits over the search bar.</dd>
+          <dt>square, 2 × 2</dt>
+          <dd>The watch's square face: the time in rows down a box, the key in its edge.</dd>
+          <dt>radial, 2 × 2, round</dt>
+          <dd>Rings read from out in; round, as a launcher's circular widgets are.</dd>
+          <dt>rows, 4 × 2</dt>
+          <dd>Hours over minutes, a row each, the key at the left, the date under. The time in plain figures beside it, for a glance (a setting: off for those who'd rather read the marks).</dd>
+          <dt>quadrant, 2 × 2</dt>
+          <dd>A cut digit to a quarter, the key in the middle.</dd>
+          <dt>parachute, 2 × 2, round</dt>
+          <dd>The time in words, a ring each from the inside out. Twelve hour.</dd>
+        </dl>
+        <h2>building one</h2>
+        <dl>
+          <dt>drawn natively</dt>
+          <dd>A widget is Android's own view (RemoteViews), not the app's page: each face is drawn again in Java, to a bitmap, from the same layouts (the units, the rows), as the watch's are in Monkey C.</dd>
+          <dt>once a minute</dt>
+          <dd>An alarm at the turn of each minute redraws it; Android may hold it back while the screen's off, which is fine, nobody's looking.</dd>
+          <dt>a tap</dt>
+          <dd>Plays the time: the app opens at the station with it (#text=12 37), or a sound alone, with no app open (a setting).</dd>
+          <dt>its settings</dt>
+          <dd>Android asks when it's placed: which face, 12 or 24 hour, full or cut, colour or monochrome, the plain figures. Light or dark from the phone.</dd>
+        </dl>
+      </section>
+    </div>
+
+    <h2>the tools</h2>
+    <p>Widgets that open or play a part of the station: what you'd reach for from the home screen. A tap here plays what it can; what it would open in the app is said under the phone. These are built in the app (apps/mobile), all but heard.</p>
+
+    <div class="layout">
+      <div>
+        <div class="phone" aria-label="a phone's home screen: the tools">
+          <div class="home" id="tools">
+            <figure class="tool w4x2" data-tool="quick">
+              <div class="quick">
+                <button class="tile wide" data-open="/" aria-label="the station"><span class="logo" data-logo></span><span>the station</span></button>
+                <button class="tile clip" data-open="/#text=" data-say="the clipboard, played" aria-label="play the clipboard"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/></svg></button>
+                <button class="tile" data-open="/#rx" aria-label="listen"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+                <button class="tile" data-open="/lamp/" aria-label="the lamp"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+                <button class="tile" data-open="/practice/" aria-label="practice"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V14M10 20V9M16 20V4M2 20h20"/></svg></button>
+              </div>
+            </figure>
+            <figure class="tool w1x1" data-tool="listen"><button data-open="/#rx" aria-label="listen"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="badge" data-logo></span></button></figure>
+            <figure class="tool w1x1" data-tool="see"><button data-open="/#rx" data-say="rx, seeing: the camera" aria-label="watch a light"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="badge" data-logo></span></button></figure>
+            <figure class="tool w1x1" data-tool="lamp"><button data-open="/lamp/" aria-label="the lamp"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="badge" data-logo></span></button></figure>
+            <figure class="tool w1x1" data-tool="clip"><button data-play-clip aria-label="play the clipboard"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M10.5 11v6l5-3z" fill="currentColor" stroke="none"/></svg><span class="badge" data-logo></span></button></figure>
+            <figure class="tool w4x3" data-tool="tape">
+              <div class="tape-w">
+                <header><span class="logo" data-logo></span><b>the tape</b>
+                  <button data-open="/" aria-label="a new message"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+                <ol id="tape-list"></ol>
+              </div>
+            </figure>
+          </div>
+        </div>
+        <p id="did" aria-live="polite"></p>
+      </div>
+
+      <div class="phone" aria-label="a phone's home screen: the reference and practice">
+        <div class="home">
+          <figure class="tool w4x3" data-tool="chart">
+            <div class="chart-w">
+              <header><b>chart</b><span>tap one to hear it</span></header>
+              <div class="grid" id="chart-grid"></div>
+            </div>
+          </figure>
+          <figure class="tool w4x1" data-tool="heard">
+            <div class="heard-w tap" data-open="/#rx" role="button" tabindex="0" aria-label="what rx heard last">
+              <svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              <div class="line"><span class="text">CQ CQ DE W1AW W1AW K</span><span class="say">heard 4 min ago · 18 wpm</span></div>
+            </div>
+          </figure>
+          <figure class="tool w2x2" data-tool="practice">
+            <div class="prac-w tap" data-open="/practice/" role="button" tabindex="0" aria-label="practice">
+              <header><b>practice</b><span>Koch</span></header>
+              <div class="next" id="prac-next"></div>
+              <div class="row" id="prac-row"></div>
+              <footer><span id="prac-count"></span><span>3 days</span></footer>
+            </div>
+          </figure>
+          <div class="app"><i></i>clock</div>
+          <div class="app"><i></i>maps</div>
+          <div class="app"><i class="ours"></i>dot-da.sh</div>
+          <div class="app"><i></i>files</div>
+          <figure class="tool w4x3" data-tool="tree">
+            <div class="tree-w tap" data-open="/ref/tree/" role="button" tabindex="0" aria-label="the tree">
+              <header><b>tree</b><span>dot left, dash right</span></header>
+              <svg class="t" id="tree-svg" viewBox="0 0 320 200"></svg>
+            </div>
+          </figure>
+        </div>
+      </div>
+
+      <section class="notes">
+        <h2>in the picker</h2>
+        <div class="picker">
+          <div><b>Quick actions</b><span class="size">4 × 2</span><span>The station, the clipboard played, listen, the lamp, practice</span></div>
+          <div><b>Listen · Watch · Lamp · Clipboard</b><span class="size">1 × 1 each</span><span>One tool a button, round, the logo at its foot</span></div>
+          <div><b>The tape</b><span class="size">4 × 3</span><span>Your last messages: play one, copy it, open it</span></div>
+          <div><b>Chart</b><span class="size">4 × 3</span><span>Every letter and figure with its marks; tap to hear one</span></div>
+          <div><b>Heard</b><span class="size">4 × 1</span><span>What rx heard last</span></div>
+          <div><b>Practice</b><span class="size">2 × 2</span><span>The next to learn, how far you've come</span></div>
+          <div><b>Tree</b><span class="size">4 × 3</span><span>The tree, dot left, dash right</span></div>
+        </div>
+        <h2>what they can't</h2>
+        <dl>
+          <dt>key</dt>
+          <dd>A widget hears taps, never how long a press is held: no keying on one. The station's button opens the station.</dd>
+          <dt>sound without the app</dt>
+          <dd>The chart's letters, the tape's play, the clipboard: a tone the app makes in Java, with no page open, the way the media card plays.</dd>
+          <dt>what they know</dt>
+          <dd>Your tape and your practice live in the page; the app hands Android a copy each time they change, for the widgets to read.</dd>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { square, radial, quadrant, parachute } from "/js/design/watch-faces.js";
+    import { codeOf, ENCODE as CODE, decode, parse } from "/js/core/morse.js";
+    import { logoSVG } from "/js/shared/logo.js";
+    import { playMarks } from "/js/shared/play-marks.js";
+
+    const NS = "http://www.w3.org/2000/svg";
+    const $ = id => document.getElementById(id);
+    const pressed = id => $(id).getAttribute("aria-pressed") === "true";
+    const node = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); parent?.append(n); return n; };
+
+    /* a code's marks in units, as it sounds: a dot one, a dash three, a unit between */
+    const span = code => [...code].reduce((at, m) => at + (m === "." ? 1 : 3), 0) + code.length - 1;
+    function marks(parent, code, x, y, u, h) {
+      for (const m of code) {
+        const w = m === "." ? u : 3 * u;
+        node("rect", { x, y: y - h / 2, width: w, height: h, class: `m ${m === "." ? "dot" : "dash"}` }, parent);
+        x += w + u;
+      }
+      return x - u;
+    }
+    /* the key, the logo, as a small disc */
+    function key(parent, cx, cy, size) {
+      const svg = new DOMParser().parseFromString(logoSVG({ round: true }), "image/svg+xml").documentElement;
+      svg.removeAttribute("id");
+      for (const [k, v] of Object.entries({ x: cx - size / 2, y: cy - size / 2, width: size, height: size })) svg.setAttribute(k, v);
+      parent.append(document.importNode(svg, true));
+      node("circle", { cx, cy, r: size / 2, class: "key-rim" }, parent);
+    }
+
+    /*
+     * The strip, 4 × 1: one line, as it sounds
+     *
+     *   ▬ ▪ ▬ ▬ ▬   ▪ ▪ ▬ ▬ ▬       ▪ ▪ ▪ ▬ ▬   ▬ ▬ ▪ ▪ ▪
+     *   └── H ──┘ 3 └── H ──┘   7   └── M ──┘ 3 └── M ──┘
+     */
+    function strip(svg, { cut, numerals }, digits) {
+      const W = 330, H = 86;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.replaceChildren();
+      const codes = [...digits].map(d => codeOf(d, { cut }));
+      const units = codes.reduce((s, c) => s + span(c), 0) + 3 + 7 + 3;
+      const u = Math.min(5, (W - 36) / units), h = 3 * u;
+      let x = (W - units * u) / 2;
+      const y = numerals ? H / 2 - 6 : H / 2;
+      codes.forEach((c, i) => {
+        const from = x;
+        x = marks(svg, c, x, y, u, h);
+        if (numerals) node("text", { x: (from + x) / 2, y: y + 22, "text-anchor": "middle", class: "numeral", "font-size": 11 }, svg).textContent = digits[i];
+        x += (i === 1 ? 7 : 3) * u;
+      });
+    }
+
+    /*
+     * The rows, 4 × 2: the key at the left, hours over minutes, the
+     * date under; the plain time at the right
+     *
+     *   ┌──────────────────────────────────┐
+     *   │  ◉   ▬ ▪ ▬ ▬ ▬   ▪ ▪ ▬ ▬ ▬    12 │
+     *   │      ▪ ▪ ▪ ▬ ▬   ▬ ▬ ▪ ▪ ▪    37 │
+     *   │      FRI 5                       │
+     *   └──────────────────────────────────┘
+     */
+    function rows(svg, { cut, numerals }, digits, date) {
+      const W = 330, H = 182;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.replaceChildren();
+      key(svg, 40, H / 2, 44);
+      const pairs = [digits.slice(0, 2), digits.slice(2)];
+      const widest = Math.max(...pairs.map(p => span(codeOf(p[0], { cut })) + 3 + span(codeOf(p[1], { cut }))));
+      const room = W - 76 - (numerals ? 52 : 20);
+      const u = Math.min(6.5, room / widest), h = 3 * u;
+      pairs.forEach((p, row) => {
+        const y = H / 2 - 22 + row * 44;
+        let x = marks(svg, codeOf(p[0], { cut }), 76, y, u, h);
+        marks(svg, codeOf(p[1], { cut }), x + 3 * u, y, u, h);
+        if (numerals) node("text", { x: W - 18, y: y + 5, "text-anchor": "end", class: "plain" }, svg).textContent = p;
+      });
+      node("text", { x: 76, y: H - 22, class: "date" }, svg).textContent = date;
+    }
+
+    let shown = "";
+    function draw() {
+      const [hh, mm] = ($("time").value || "12:37").split(":").map(Number);
+      const d = new Date(); d.setHours(hh, mm, 0, 0);
+      let h = hh;
+      if (pressed("h12")) h = h % 12 || 12;
+      const digits = String(h).padStart(2, "0") + String(mm).padStart(2, "0");
+      const date = d.toLocaleDateString("en", { weekday: "short", day: "numeric" }).toUpperCase();
+      const options = { cut: $("digits").value === "cut", numerals: pressed("numerals"), still: true, inline: false, bare: false, every: 5, origin: 9, order: "lines", dots: "square", seconds: "outside", radar: 0, pulse: false, trail: false, keep: false };
+      /* the end of the minute: every mark written, the key up */
+      const end = { digits, ms: 59999, sec: 59.999, beat: false, raised: Infinity };
+      for (const figure of document.querySelectorAll(".widget")) {
+        const svg = figure.querySelector("svg"), name = figure.dataset.face;
+        figure.setAttribute("aria-label", `${name} widget: ${digits.slice(0, 2)}:${digits.slice(2)}, tap to hear it`);
+        if (name === "strip") strip(svg, options, digits);
+        else if (name === "rows") rows(svg, options, digits, date);
+        else {
+          const make = { square, radial, quadrant, parachute }[name];
+          make(svg, { ...options, round: figure.classList.contains("round") }, { stats: null })(digits)(end);
+        }
+      }
+      shown = digits;
+    }
+
+    /* a tap: the time played, H H then M M, a word's gap between */
+    function play(figure) {
+      const code = [shown.slice(0, 2), shown.slice(2)].map(p => [...p].map(c => codeOf(c, { cut: $("digits").value === "cut" })).join(" ")).join(" / ");
+      const ms = playMarks(code, { wpm: 18 });
+      figure.classList.add("playing");
+      setTimeout(() => figure.classList.remove("playing"), ms);
+    }
+    for (const figure of document.querySelectorAll(".widget")) {
+      figure.addEventListener("click", () => play(figure));
+      figure.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); play(figure); } });
+    }
+
+    let following = true;     // the clock's own time, till one's set
+    const setNow = () => { following = true; const d = new Date(); $("time").value = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; draw(); };
+    $("time").addEventListener("change", () => { following = false; draw(); });
+    $("now").addEventListener("click", setNow);
+    $("digits").addEventListener("change", draw);
+    for (const id of ["h12", "numerals"]) $(id).addEventListener("click", () => { $(id).setAttribute("aria-pressed", String(!pressed(id))); draw(); });
+    $("mono").addEventListener("click", () => { $("mono").setAttribute("aria-pressed", String(!pressed("mono"))); document.querySelector(".sheet").classList.toggle("mono"); });
+    $("theme").addEventListener("click", () => document.documentElement.classList.toggle("light"));
+    setNow();
+    /* and on at the turn of each minute, as the widget would be */
+    setInterval(() => { const d = new Date(); if (following && d.getSeconds() === 0) setNow(); }, 1000);
+
+
+    /* ---------------- THE TOOLS ---------------- */
+    const KOCH = "KMURESNAPTLWIJZFOYVGQHBCDX";
+    const did = (what, open) => { $("did").innerHTML = open ? `${what} → the app opens at <b>${open}</b>` : what; };
+    for (const spot of document.querySelectorAll("[data-logo]")) spot.innerHTML = logoSVG({ round: true });
+    const say = (code, el) => { const ms = playMarks(code, { wpm: 18 }); el?.classList.add("playing"); setTimeout(() => el?.classList.remove("playing"), ms); };
+    const morseOf = text => text.split(" ").map(w => [...w].map(c => CODE[c]).filter(Boolean).join(" ")).join(" / ");
+    for (const b of document.querySelectorAll("#tools [data-open], .tool .tap[data-open]")) {
+      const go = () => did(b.dataset.say ?? b.getAttribute("aria-label"), b.dataset.open);
+      b.addEventListener("click", go);
+      b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    }
+    document.querySelector("[data-play-clip]").addEventListener("click", async e => {
+      let text = "";
+      try { text = await navigator.clipboard.readText(); } catch { }
+      text = (text || "CQ CQ").toUpperCase().slice(0, 40);
+      did(`the clipboard played, no app: ${text}`);
+      say(morseOf(text), e.currentTarget.closest(".tool"));
+    });
+
+    /* the tape: as the station keeps it (dot-dash:tx-history, the newest last) or a few to show */
+    function tapeRows() {
+      let kept = [];
+      try { kept = JSON.parse(localStorage.getItem("dot-dash:tx-history")) ?? []; } catch { }
+      const texts = kept.slice(-4).reverse().map(e => decode(parse(typeof e === "string" ? e : e.m)));
+      return texts.length ? texts : ["CQ CQ DE CK3R", "73 ES GN", "HELLO WORLD", "SOS"];
+    }
+    for (const text of tapeRows()) {
+      const li = el => document.createElement(el);
+      const row = li("li"), what = li("div");
+      what.className = "what";
+      what.innerHTML = `<span></span><span class="mk"></span>`;
+      what.children[0].textContent = text;
+      what.children[1].textContent = morseOf(text).replaceAll(".", "·").replaceAll("-", "–");
+      const play = li("button"), copy = li("button");
+      play.setAttribute("aria-label", `play ${text}`);
+      play.innerHTML = `<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>`;
+      copy.setAttribute("aria-label", `copy ${text}`);
+      copy.innerHTML = `<svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
+      play.addEventListener("click", () => { did(`${text}, played, no app`); say(morseOf(text), row); });
+      copy.addEventListener("click", () => did(`${text} copied (the link, ?/…)`));
+      what.classList.add("tap"); what.tabIndex = 0;
+      what.addEventListener("click", () => did(text, "/?/…, the message"));
+      row.append(what, play, copy);
+      $("tape-list").append(row);
+    }
+
+    /* the chart: A–Z then 0–9, six across, each with its marks drawn small */
+    for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") {
+      const b = document.createElement("button"), code = CODE[ch];
+      b.setAttribute("aria-label", `${ch}, ${code}`);
+      b.innerHTML = `<b>${ch}</b>`;
+      const svg = node("svg", { viewBox: `0 0 ${span(code) * 2} 2` }, b);
+      svg.style.width = `${span(code) * 3}px`;
+      marks(svg, code, 0, 1, 2, 2);
+      b.addEventListener("click", () => { did(`${ch}, played, no app`); say(code, b); });
+      $("chart-grid").append(b);
+    }
+
+    /* practice: as the practice page keeps it (dot-dash:koch, dot-dash:mastery) */
+    {
+      let known = Number(localStorage.getItem("dot-dash:koch")) || 7, counts = {};
+      try { counts = JSON.parse(localStorage.getItem("dot-dash:mastery")) ?? {}; } catch { }
+      if (!Object.keys(counts).length) counts = { K: 3, M: 3, U: 3, R: 3, E: 3, S: 2, N: 1 };
+      const next = [...KOCH].find(c => (counts[c] ?? 0) < 3) ?? "K";
+      const got = [...KOCH].filter(c => (counts[c] ?? 0) >= 3).length;
+      $("prac-next").innerHTML = `<b>${next}</b>`;
+      const svg = node("svg", { viewBox: `0 0 ${span(CODE[next]) * 4} 4` }, $("prac-next"));
+      svg.style.width = `${span(CODE[next]) * 6}px`;
+      marks(svg, CODE[next], 0, 2, 4, 4);
+      for (const c of KOCH) {
+        const i = document.createElement("i");
+        if ((counts[c] ?? 0) >= 3) i.className = "got"; else if ((counts[c] ?? 0) > 0) i.className = "way";
+        $("prac-row").append(i);
+      }
+      $("prac-count").textContent = `${got} of 26`;
+      void known;
+    }
+
+    /* the tree: four levels, a dot down to the left, a dash to the right */
+    {
+      const t = $("tree-svg"), rows = ["ET", "IANM", "SURWDKGO", "HVF L PJBXCYZQ  "];
+      const at = (d, i) => [320 * (i + 0.5) / 2 ** (d + 1), 18 + d * 56];
+      for (let d = 0; d < 4; d++) for (let i = 0; i < 2 ** (d + 1); i++) {
+        const ch = rows[d][i] ?? " ";
+        const [x, y] = at(d, i), [px, py] = d ? at(d - 1, i >> 1) : [160, -10];
+        if (ch.trim()) node("line", { x1: px, y1: py + 6, x2: x, y2: y - 6, class: i % 2 ? "dash" : "dot" }, t);
+        if (ch.trim()) { node("circle", { cx: x, cy: y, r: 7 }, t); node("text", { x, y }, t).textContent = ch; }
+      }
+    }
+  </script>
+</body>
+</html>

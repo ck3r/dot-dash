@@ -48,7 +48,7 @@
  *   follow() ──► navigator.mediaSession            (the web: Chrome's card)
  *            └─► Capacitor.Plugins.Media.follow()  (the app: its own card)
  */
-import { format, pretty } from "../core/morse.js";
+import { format, pretty, namesFor, READING } from "../core/morse.js";
 import { inApp } from "../core/where.js";
 import { plainText } from "./state.js";
 
@@ -69,6 +69,15 @@ function silentTrack() {
   return audio;
 }
 
+/* the text, a letter that isn't one (marks run together: ....----)
+   as the tape shows it, �: the card's title stays text, its line under
+   it the Morse. Only a message with no letter at all is Morse twice */
+function readable(words) {
+  const names = namesFor(words, READING);
+  if (!names.flat().some(Boolean)) return null;
+  return names.map(w => w.map(n => n ?? "�").join("")).join(" ");
+}
+
 /* the app's card, through the bridge (as ≋'s motor is, shared/outputs.js) */
 const appCard = () => (inApp() ? globalThis.Capacitor?.Plugins?.Media ?? null : null);
 
@@ -78,13 +87,15 @@ export function createMediaControls() {
   const card = appCard();
   let told = null;      // what the app's card was last told, and when
 
-  function follow(playing, words, { position = 0, duration = 0, period = duration, repeat = "off", art = null } = {}) {
+  function follow(playing, words, { position = 0, duration = 0, period = duration, repeat = "off", art = null, hide = null } = {}) {
     const session = navigator.mediaSession;
     if (session) session.playbackState = playing ? "playing" : "paused";
     place(session, position, duration);
-    const now = words?.length ? plainText(words) ?? format(words) : null;
+    /* the eye's hidden row (player.js hides) left off: the letters,
+       and the title is "Morse"; the Morse, and its line is empty */
+    const now = !words?.length ? null : hide === "text" ? "Morse" : plainText(words) ?? readable(words) ?? format(words);
     if (card && playing) paint(art);
-    tell(playing, now, position, duration, { morse: words?.length ? pretty(words) : "", period, repeat });
+    tell(playing, now, position, duration, { morse: words?.length && hide !== "morse" ? pretty(words) : "", period, repeat });
     if (!playing) {
       track?.pause();
       return;

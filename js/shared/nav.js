@@ -72,7 +72,7 @@
  */
 import { GROUPS } from "./nav-tables.js";
 import { siteOrigin, inApp } from "../core/where.js";
-import { mountProfile } from "./profile.js";
+import { mountProfile, PARTS } from "./profile.js";
 import { siteRows, REF } from "../core/site-pages.js";
 
 /* the site's top level: the page's own list, as written into its bar
@@ -428,6 +428,48 @@ function addShare(header) {
   }));
 }
 
+/*
+ * A link to a popup: the profile and share are on every page, so a
+ * word after any page's # opens one, at the part it names, flashed:
+ *
+ *   dot-da.sh/#preferences        the profile, at its preferences
+ *   dot-da.sh/ref/k/#wear         … at the wear (over the K's card)
+ *   #profile #stats #another-device                the others
+ * (not #marks: print reads its own choices after the #, marks one)
+ *   #share                        the page's share
+ *
+ * Read, the word leaves the address (a reload doesn't open it again).
+ * Words, not ids: none of these is an id a page jumps to, but #profile
+ * (the ring, already in sight) and #share (the station's menu, opened)
+ */
+function openLinked() {
+  const word = location.hash.slice(1).toLowerCase();
+  const share = word === "share" && document.querySelector("header #share-toggle, header .share-toggle");
+  if (word !== "profile" && !(word in PARTS) && !share) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (share) {
+    if (share.getAttribute("aria-expanded") !== "true") share.click();
+    return;
+  }
+  mountProfile().openProfile(true, word);
+}
+
+/*
+ * The screen's height, in an installed app (the home screen's, no
+ * address bar to come and go): innerHeight, as --app-h, for every
+ * height that would be 100dvh (base.css says why). In a browser's
+ * tab, nothing: 100dvh follows its bars there as it should.
+ */
+const installed = matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
+function fitHeight() {
+  const root = document.documentElement.style;
+  if (installed.matches) root.setProperty("--app-h", `${innerHeight}px`);
+  else root.removeProperty("--app-h");
+}
+fitHeight();
+addEventListener("resize", fitHeight);
+installed.addEventListener?.("change", fitHeight);
+
 function start() {
   const nav = document.querySelector("header .crumbs");
   if (!nav || nav.dataset.wired) return;
@@ -439,8 +481,15 @@ function start() {
   addShare(header);
   /* the profile: the same ring and popup on every page */
   mountProfile();
+  /* a link to a popup, on any page: its word after the # */
+  addEventListener("hashchange", openLinked);
+  if (document.readyState === "complete") requestAnimationFrame(openLinked);
+  else addEventListener("load", () => requestAnimationFrame(openLinked), { once: true });   // the page's own modules wired first (the station's share)
   /* the footer's ways in, in the app: not offered (it's one already), as in the menu */
   if (inApp()) for (const w of document.querySelectorAll(".site-foot [data-web]")) w.hidden = true;
+  /* the home screen widgets' copy of the tape and practice (the app's
+     only: loaded there, never on the web) */
+  if (inApp()) import("./widget-feed.js").then(m => m.feedWidgets()).catch(() => { });
 
   /* away: a tap outside, Escape, or the focus leaving the bar */
   document.addEventListener("pointerdown", e => { if (opener && !menu.contains(e.target) && !opener.contains(e.target)) close(); });

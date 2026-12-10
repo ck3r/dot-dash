@@ -8,12 +8,14 @@
  *   Chrome on Android  →  its steps marked, "install" if offered
  *   opened installed   →  "this is the installed app"
  */
+import { onAndroid } from "../core/where.js";
+
 const ua = navigator.userAgent;
 const browser =
-  /Edg\//.test(ua) ? (/Android/.test(ua) ? "chrome-android" : "edge-desktop")
+  /Edg\//.test(ua) ? (onAndroid() ? "chrome-android" : "edge-desktop")
   : /Firefox\//.test(ua) ? "firefox"
   : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "safari-ios"
-  : /Chrome\//.test(ua) ? (/Android/.test(ua) ? "chrome-android" : "chrome-desktop")
+  : /Chrome\//.test(ua) ? (onAndroid() ? "chrome-android" : "chrome-desktop")   // (asking for the desktop site, still the phone)
   : /Safari\//.test(ua) && /Macintosh/.test(ua) ? "safari-mac"
   : null;
 

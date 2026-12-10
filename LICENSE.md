@@ -9,6 +9,13 @@ share, non-commercially, what this site's "save spoken .wav" makes for
 you. You may not use them to train, clone or imitate the voice, or use
 them to suggest ck3r said something they didn't.
 
+What you make with /print/ from your own words (a design, its .svg
+and .png, the same design made by an AI assistant through dot-da.sh's
+MCP server) is yours and is not under the terms below: use it as you
+like, commercially too (a tattoo, a print or poster you sell, a shirt),
+with no notice or credit required. The terms below cover the site and
+its code.
+
 
 # PolyForm Noncommercial License 1.0.0
 

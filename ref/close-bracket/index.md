@@ -1,4 +1,4 @@
-# ) (close bracket) in Morse code: -.--.- (dah-di-dah-dah-di-dah) · dot-da.sh
+# ) (close bracket) in Morse code: -.--.- (dah-di-dah-dah-di-dah)
 
 ) (close bracket) in Morse code is -.--.-, said dah-di-dah-dah-di-dah. See it drawn, hear it, and find its place in the Morse tree.
 

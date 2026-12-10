@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hL5uNt4iFoQqiFzfzLR6303NVsjG6mUm/xnnGEiV+4E=' 'sha256-i9bIlB/oYbhXXTOPFW19TGBU41+lkJ2dAe6Q2F43+sA='; style-src 'self' 'unsafe-inline'; img-src 'self' https://dot-da.sh data: blob:; media-src 'self' https://dot-da.sh data: blob:; font-src 'self' data:; connect-src 'self' https://dot-da.sh; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hL5uNt4iFoQqiFzfzLR6303NVsjG6mUm/xnnGEiV+4E=' 'sha256-njarLI+uQBeAY4rOQLn8svUL5B41Jz5Af2JLqzVGjk8='; style-src 'self' 'unsafe-inline'; img-src 'self' https://dot-da.sh data: blob:; media-src 'self' https://dot-da.sh data: blob:; font-src 'self' data:; connect-src 'self' https://dot-da.sh; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>watch app · dot-da.sh</title>
@@ -13,7 +13,7 @@
 
   <style>
     /*
-     * A sheet for the Garmin app (docs/garmin.md, js/design/watch-app.js):
+     * A sheet for the watch app (docs/watch.md, js/design/watch-app.js):
      * a watch, its five buttons, a round screen, the app's screens
      * working. Press the drawn buttons, or the keyboard: the arrows
      * for UP and DOWN, Enter for START, Escape for BACK, L for LIGHT.
@@ -60,6 +60,12 @@
       border: 1px solid var(--wire); border-radius: 4px; background: var(--bakelite); cursor: pointer;
       transform: rotate(var(--a)) translateY(-153px);
     }
+    /* a square watch (the Venu Sq's kind): the case and screen square
+       with round corners, as the faces sheet's square; the buttons on
+       its sides, where the same lines from the middle meet them */
+    .watch.square .case { border-radius: 34px; }
+    .watch.square .screen { border-radius: 18px; }
+    .watch.square .hw { transform: translate(var(--x), var(--y)) rotate(var(--turn, 0deg)); }
     .hw.down { background: var(--brass); border-color: var(--brass); }
     @media (hover: hover) { .hw:hover { border-color: var(--brass); } }
     .hw-label { position: absolute; font-size: 0.7rem; color: var(--graphite); transform: translate(-50%, -50%); pointer-events: none; }
@@ -388,6 +394,14 @@
             <option value="buttons" selected>buttons only</option>
             <option value="touch">touch screen too</option>
           </select>
+          <select id="shape" aria-label="the screen's shape">
+            <option value="round" selected>round</option>
+            <option value="square">square</option>
+          </select>
+          <select id="text" aria-label="the letters on the rings: turned along them, or upright where the watch can't turn text">
+            <option value="curved" selected>text: curved</option>
+            <option value="upright">text: upright</option>
+          </select>
           <button id="home">menu</button>
         </fieldset>
         <fieldset>
@@ -504,6 +518,7 @@
     /* the five buttons where a fēnix has them, clockwise from twelve
        (degrees), each with its name outside */
     const BUTTONS = [["light", "LIGHT", -60], ["up", "UP", -90], ["down", "DOWN", -120], ["start", "START", 60], ["back", "BACK", 120]];
+    const labels = {};
     for (const [id, label, a] of BUTTONS) {
       const b = document.createElement("button");
       b.className = "hw";
@@ -514,14 +529,31 @@
       const t = document.createElement("span");
       t.className = "hw-label";
       t.textContent = label;
-      const r = 177, rad = a * Math.PI / 180;
-      t.style.left = `${160 + r * Math.sin(rad)}px`;
-      t.style.top = `${160 - r * Math.cos(rad)}px`;
+      labels[id] = t;
       watch.append(t);
     }
+    /* each button and its name out along its line from the middle: to
+       the round, or to the square's side (a button on a side stood on
+       end, as the case's edge runs) */
+    const placeButtons = () => {
+      const sq = $("shape").value === "square";
+      watch.classList.toggle("square", sq);
+      for (const [id, , a] of BUTTONS) {
+        const rad = a * Math.PI / 180, s = Math.sin(rad), c = Math.cos(rad);
+        const out = r => sq ? r / Math.max(Math.abs(s), Math.abs(c)) : r;
+        const b = watch.querySelector(`[data-button="${id}"]`);
+        b.style.setProperty("--x", `${out(141) * s}px`);
+        b.style.setProperty("--y", `${-out(141) * c}px`);
+        b.style.setProperty("--turn", Math.abs(s) > Math.abs(c) ? "90deg" : "0deg");
+        labels[id].style.left = `${160 + out(sq ? 168 : 177) * s}px`;
+        labels[id].style.top = `${160 - out(sq ? 168 : 177) * c}px`;
+      }
+    };
+    placeButtons();
 
     const options = () => ({
       touch: $("device").value === "touch",
+      square: $("shape").value === "square", upright: $("text").value === "upright",
       key: $("keytype").value, keyboard: $("keyboard").value,
       straight: $("keytype").value === "straight",
       mode: document.documentElement.classList.contains("light") ? "light" : "dark",
@@ -572,7 +604,8 @@
     for (const id of ["o-sound", "o-buzz", "o-flash"]) $(id).addEventListener("change", () => app.redraw());
     window.app = app;   // for the checks
 
-    for (const id of ["device", "keytype", "keyboard", "wpm", "fwpm", "pitch", "pro", "cut", "dits", "dahs", "draw"]) $(id).addEventListener("change", () => app.redraw());
+    $("shape").addEventListener("change", placeButtons);
+    for (const id of ["device", "shape", "text", "keytype", "keyboard", "wpm", "fwpm", "pitch", "pro", "cut", "dits", "dahs", "draw"]) $(id).addEventListener("change", () => app.redraw());
     $("home").addEventListener("click", () => app.home());
     for (const id of KEPT) $(id).addEventListener("change", keep);
     $("theme").addEventListener("click", () => { document.documentElement.classList.toggle("light"); keep(); });

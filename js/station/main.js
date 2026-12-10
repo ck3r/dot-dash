@@ -30,6 +30,8 @@
 
 import { parse, readLink, wordsFrom, format, namesOf, NAME_CODE, READING } from "../core/morse.js";
 import { keepOffline } from "../shared/offline.js";
+import { inApp } from "../core/where.js";
+import { createKeyWear } from "./key-wear.js";
 import { spokenWords } from "../shared/voice.js";
 import { createSound } from "../shared/sound.js";
 import { PROSIGNS_BY_CODE } from "../core/characters.js";
@@ -399,7 +401,8 @@ function setMode(next, focus = true) {
    on (js/shared/stats.js) */
 const stats = createStats({ state });
 const wear = createWear();
-const { openProfile } = useProfile({ stats, wear });
+createKeyWear({ wear });   // the wear on dit and dah, if chosen (js/station/key-wear.js)
+const { openProfile } = useProfile({ stats, wear, openSettings: () => openTray(true) });
 
 /* one switch: a press anywhere flips it; the side that comes on
    flashes brass (with the keys away, they come back, flipped) */
@@ -595,6 +598,19 @@ const {
 });
 redrawKeys();     // the tray's cut, remembered: the 123 keys show it
 
+/* the eye, chosen in the profile's preferences (js/shared/profile.js):
+   the tape's own setting, so the tape takes it as its eye would */
+document.addEventListener("dot-dash:eye", event => {
+  state.hidden = event.detail !== "shown";
+  state.collapsed = event.detail === "collapsed";
+  update();
+});
+
+/* the tray's "preferences…": how it looks is the profile's (every
+   page's), so the tray closes and the profile opens there; its
+   "settings…" comes back (useProfile, above) */
+$("#to-prefs").addEventListener("click", () => { openTray(false); openProfile(true, "preferences"); });
+
 /*
  * A tap in the message box puts the keys away, like tapping out of
  * a text field; another brings them back (the chevron follows).
@@ -747,8 +763,35 @@ const cutToFit = words => {
 };
 
 /* settings after "#" in a link: for this visit (js/station/settings.js);
-   read, they leave the address */
-if (startSettings(location.hash)) window.history.replaceState(null, "", location.pathname + location.search);
+   read, they leave the address. tx or rx among them says which side
+   the station opens on (it opens on tx otherwise):
+
+     dot-da.sh/#rx            receiving, ready to listen
+     dot-da.sh/#rx.light      … reading a light, not a sound (the
+                              app's "watch" widget); #rx.sound, hearing
+     dot-da.sh/#rx.sound.rec  … and listening at once: the app's
+                              Listen and Watch widgets, a tap that
+                              means nothing else. In the app only: a
+                              link from anyone, once the mic was
+                              allowed, mustn't turn it on (on the web
+                              it opens ready, rec still to press)
+     dot-da.sh/#rx.wpm18      … and the settings, as any link's
+     dot-da.sh/?/-.-.#tx      the message, on tx (as without it)
+
+   Not a message's own "#text=…" (the extension's) */
+let linkedSide = null, linkedMedium = null, linkedRec = false;
+{
+  const hash = location.hash.replace(/^#/, "");
+  const parts = hash.includes("=") ? [] : hash.split(".");
+  const side = parts.find(p => /^(tx|rx)$/i.test(p));
+  if (side) linkedSide = side.toLowerCase();
+  const medium = side && parts.find(p => /^(sound|light)$/i.test(p));
+  if (medium) linkedMedium = medium.toLowerCase();
+  const rec = side && parts.find(p => /^rec$/i.test(p));
+  linkedRec = linkedSide === "rx" && !!rec;
+  const rest = side ? parts.filter(p => p !== side && p !== medium && p !== rec).join(".") : location.hash;
+  if (startSettings(rest) || side) window.history.replaceState(null, "", location.pathname + location.search);
+}
 trainView.build();
 setKeyMode($("#opt-key").value);
 
@@ -803,6 +846,22 @@ let savedTree = "0";
 try { savedTree = localStorage.getItem("dot-dash:tx-tree") ?? "0"; } catch { }
 if (savedTree === "1") openTree(true);
 
+
+/* the medium once rx is there to switch (rx.js, loaded by setRx) */
+const rxFrom = (medium, rec) => setRx(true).then(() => {
+  if (medium) rxUse(medium);
+  if (rec && inApp()) $("#rx-rec").click();
+});
+if (linkedSide === "rx") rxFrom(linkedMedium, linkedRec);
+/* … and followed with the station already open (the manual's link,
+   in the app, a widget): the side, the medium, rec, and the address tidied */
+addEventListener("hashchange", () => {
+  const [side, medium, rec] = location.hash.replace(/^#/, "").toLowerCase().split(".");
+  if (side !== "tx" && side !== "rx") return;
+  if (side === "tx") setRx(false);
+  else rxFrom(medium === "sound" || medium === "light" ? medium : null, rec === "rec");
+  window.history.replaceState(null, "", location.pathname + location.search);
+});
 
 /* the station is ready: the waiting screen (index.html) goes */
 $("#waiting")?.remove();

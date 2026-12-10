@@ -10,7 +10,9 @@
  *     clear()
  *     draw(canvas, key, colour, size)   the key's outline, worn where
  *                      pressed; `size` ({ width, height }, CSS px), or
- *                      BOX on its longer side, as the key was
+ *                      BOX on its longer side, as the key was; with
+ *                      `outline: false` in it, the wear alone (laid
+ *                      over the key itself: station/key-wear.js)
  *   }
  *
  * Every key you key with: the pad's (dit, dah, and the side keys)
@@ -100,7 +102,7 @@ export function createWear({ record = true } = {}) {
    */
   /**
    * @param {HTMLCanvasElement} canvas @param {string} name
-   * @param {{ brass: string, wire: string }} colours @param {{ width: number, height: number }} [size]
+   * @param {{ brass: string, wire: string }} colours @param {{ width: number, height: number, outline?: boolean }} [size]
    */
   function draw(canvas, name, { brass, wire }, size) {
     const w = wear[name];
@@ -131,6 +133,7 @@ export function createWear({ record = true } = {}) {
       g.filter = "none";
       g.globalAlpha = 1;
     }
+    if (size?.outline === false) return;
     g.strokeStyle = wire;
     g.lineWidth = 1;
     g.beginPath();

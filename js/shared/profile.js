@@ -7,10 +7,15 @@
  *                                              on every page: the ring
  *                                              made a button, the popup
  *                                              (#profile-pop) made here
- *   useProfile({ stats, wear }) → { … }        the station's: its live
- *                                              counts, and its own layer
+ *   useProfile({ stats, wear, openSettings })   the station's: its live
+ *     → { … }                                  counts, its own layer
  *                                              (js/station/layer.js)
- *                                              shuts the popup
+ *                                              shuts the popup, and its
+ *                                              settings a word away
+ *   openProfile(true, "preferences")           opened at a part of it,
+ *                                              flashed brass to say "here"
+ *                                              (the tray's "preferences…",
+ *                                              a link's #preferences: PARTS)
  *
  * One popup, the same everywhere: the station's counts and wear are
  * read from this device's storage on any other page (js/shared/stats.js,
@@ -32,11 +37,15 @@
  *   │ └──────────┘ └──────────────┘ │
  *   │ [clear stats]                 │
  *   │ - - - - - - - - - - - - - - - │
- *   │ PREFERENCES           [reset] │   how it looks, every page's:
- *   │ [x] color [ ] invert          │   back to as it came with reset
+ *   │ PREFERENCES  settings… [reset]│   how it looks, every page's
+ *   │                               │   (settings…: the station's tray):
+ *   │ [x] color [ ] invert [ ] wear │   back to as it came with reset
+ *   │                               │   (wear: on the keys, key-wear.js)
  *   │ marks           ▬ ▪ ▬  ▪ ▬ ▪  │   how dits and dahs are drawn (below),
  *   │ style blocks ▾   draw solid ▾ │   a sample in the look chosen
  *   │ dits square ▾    dahs wedge ▾ │
+ *   │ eye shown ▾                   │   the row you're not entering:
+ *   │                               │   the tape's eye, the same setting
  *   │ - - - - - - - - - - - - - - - │
  *   │ on another device             │   the profile as a file (below)
  *   │ [save to a file] [load a file]│
@@ -72,6 +81,17 @@ const DATE = { day: "numeric", month: "short", year: "numeric" };
 const RING = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg>`;
 const X = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>`;
 
+/* the eye: the tape's (station/tape.js), kept as it keeps it
+   ("dot-dash:tx-hide": false, true, or "collapsed") */
+const EYES = ["shown", "hidden", "collapsed"];
+const EYE = "dot-dash:tx-hide";
+function eyeNow() {
+  try {
+    const saved = JSON.parse(/** @type {string} */ (localStorage.getItem(EYE)));   // (none: null)
+    return saved === "collapsed" ? "collapsed" : saved === true || (saved && (saved.key || saved.type)) ? "hidden" : "shown";
+  } catch { return "shown"; }
+}
+
 /** @type {(names: string[], labels?: Record<string, string>) => string} */
 const options = (names, labels = {}) => names.map(n => `<option value="${n}">${labels[n] ?? n}</option>`).join("");
 /** @param {string} code */
@@ -106,10 +126,11 @@ const POPUP = `
   <p class="profile-note" id="profile-empty">Key something<span class="away"> at the station</span>: letters, words and fixes count from any key; speed and the slowest letters need a timed one (straight, bug, a paddle).</p>
   <button type="button" id="profile-clear" class="quiet popup-clear">clear stats</button>
   <div class="profile-prefs">
-    <p class="profile-head"><span id="profile-prefs-title">preferences</span><button type="button" id="profile-reset" class="quiet">reset</button></p>
+    <p class="profile-head"><span id="profile-prefs-title">preferences</span><span class="profile-head-end"><button type="button" id="profile-settings" class="profile-to" title="the station's settings: speed, sound, the key" hidden>settings…</button><button type="button" id="profile-reset" class="quiet">reset</button></span></p>
     <p class="profile-look">
       <label class="check" title="dits red, dahs blue; off, one colour (every page)"><input type="checkbox" id="opt-color" checked><span>color</span></label>
       <label class="check" title="the light theme: dark on paper (every page)"><input type="checkbox" id="opt-theme"><span>invert</span></label>
+      <label class="check" title="the wear above, drawn on the station's dit and dah keys"><input type="checkbox" id="opt-wear-keys"><span>wear</span></label>
     </p>
     <div class="profile-marks">
       <p class="profile-since">marks <span class="marks-sample" aria-hidden="true">${sampleOf("-.-")}  ${sampleOf(".-.")}</span></p>
@@ -119,6 +140,9 @@ const POPUP = `
         <label class="pick">dits<select id="marks-dits">${options(DITS)}</select></label>
         <label class="pick">dahs<select id="marks-dahs">${options(DAHS)}</select></label>
       </div>
+    </div>
+    <div class="marks-picks eye-pick">
+      <label class="pick" title="the row you're not entering (keying: the letters; typing: the Morse), on the tape, the pop-out and the media card: shown, hidden (bars), or collapsed. The tape's eye sets it too">eye<select id="pref-eye">${options(EYES)}</select></label>
     </div>
   </div>
   <div class="profile-file">
@@ -133,22 +157,43 @@ const POPUP = `
   <p class="made-by">made by ck3r</p>
   </div>`;
 
+/* its parts, by the words a link names them with (nav.js: dot-da.sh/ref/#wear
+   opens the profile at the wear) */
+/** @type {Record<string, string>} */
+export const PARTS = { stats: ".profile-stats", wear: ".profile-wear", preferences: ".profile-prefs", "another-device": ".profile-file" };
+
+/* "look here": a part just opened at, its edge brass a moment (still:
+   held, then gone, with less motion) */
+/** @param {Element | null} el */
+export function lookHere(el) {
+  const node = /** @type {(HTMLElement & { lookHere?: ReturnType<typeof setTimeout> }) | null} */ (el);
+  if (!node) return;
+  node.classList.remove("look-here");
+  void node.offsetWidth;               // again from the start, if it was already flashing
+  node.classList.add("look-here");
+  clearTimeout(node.lookHere);
+  node.lookHere = setTimeout(() => node.classList.remove("look-here"), 2400);
+}
+
 /* the station's live counts, once it says so (useProfile); anywhere
    else, the kept ones, read when the popup opens */
 /**
  * @typedef {{ stats: ReturnType<typeof createStats>, wear: ReturnType<typeof createWear> }} Sources
- * @typedef {{ openProfile: (open: boolean) => void }} ProfileApi
+ * @typedef {{ openProfile: (open: boolean, at?: string) => void }} ProfileApi
  */
 /** @type {Sources | null} */
 let sources = null;
 let layered = false;
 /** @type {ProfileApi | null} */
 let api = null;
+/** @type {(() => void) | null} */
+let toSettings = null;
 
-/** @param {Sources} sources @returns {ProfileApi} */
-export function useProfile({ stats, wear }) {
+/** @param {Sources & { openSettings?: (() => void) | null }} sources @returns {ProfileApi} */
+export function useProfile({ stats, wear, openSettings = null }) {
   sources = { stats, wear };
   layered = true;
+  toSettings = openSettings;
   return mountProfile();
 }
 
@@ -276,8 +321,8 @@ export function mountProfile() {
     pop.style.setProperty("--profile-right", `${Math.round(Math.max(6, innerWidth - r.right))}px`);
   }
 
-  /** @param {boolean} open */
-  function openProfile(open) {
+  /** @param {boolean} open @param {string} [at] a part of it to open at (PARTS) */
+  function openProfile(open, at) {
     pop.hidden = !open;
     for (const ring of rings) ring.setAttribute("aria-expanded", String(open && ring === opener));
     if (!open) return;
@@ -285,11 +330,25 @@ export function mountProfile() {
     call.value = profile.callsign;
     color.checked = document.body.classList.contains("signal");   // (the reference's own box may have moved it)
     theme.checked = document.documentElement.classList.contains("light");
+    eye.value = eyeNow();                     // (the tape's eye may have moved it)
     draw();
     drawReset();
     resetClear();
     resetLoad();
-    $("#profile-pop .close").focus({ preventScroll: true });
+    $("#profile-settings").hidden = !toSettings;
+    const body = /** @type {HTMLElement} */ (pop.querySelector(".pop-body"));
+    const part = at && PARTS[at] ? pop.querySelector(PARTS[at]) : null;
+    if (part) {
+      /* the part at the top of what scrolls (as far as it goes: the
+         last ones can't reach the top), flashed; the preferences'
+         first box focused, the rest the ×, as always */
+      body.scrollTop += part.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+      lookHere(part);
+      (at === "preferences" ? color : $("#profile-pop .close")).focus({ preventScroll: true });
+    } else {
+      body.scrollTop = 0;
+      $("#profile-pop .close").focus({ preventScroll: true });
+    }
   }
 
   /*
@@ -367,15 +426,45 @@ export function mountProfile() {
   /** @type {HTMLElement} */ (pop.querySelector(".marks-picks")).addEventListener("keydown", event => event.stopPropagation());
   applyMarks();
 
+  /* wear on the keys: the station draws it (station/key-wear.js) */
+  const wearKeys = $("#opt-wear-keys");
+  const WEAR_KEYS = "dot-dash:wear-keys";
+  const wearKeysNow = () => { try { return localStorage.getItem(WEAR_KEYS) === "1"; } catch { return false; } };
+  wearKeys.checked = wearKeysNow();
+  /** @param {boolean} on */
+  function setWearKeys(on) {
+    try { on ? localStorage.setItem(WEAR_KEYS, "1") : localStorage.removeItem(WEAR_KEYS); } catch { }
+    document.dispatchEvent(new CustomEvent("dot-dash:wear-keys", { detail: on }));
+  }
+  wearKeys.addEventListener("change", () => setWearKeys(wearKeys.checked));
+
+  /*
+   * The eye, here as well as on the tape: one setting, the tape's
+   * key. Chosen here, the station (if this is it) hears and redraws
+   * ("dot-dash:eye"); chosen there, this reads it as it opens.
+   */
+  const eye = $("#pref-eye");
+  eye.value = eyeNow();
+  /** @param {string} value */
+  function setEye(value) {
+    try {
+      if (value === "shown") localStorage.removeItem(EYE);
+      else localStorage.setItem(EYE, JSON.stringify(value === "collapsed" ? "collapsed" : true));
+    } catch { }
+    document.dispatchEvent(new CustomEvent("dot-dash:eye", { detail: value }));
+  }
+  eye.addEventListener("change", () => setEye(eye.value));
+  eye.addEventListener("keydown", (/** @type {KeyboardEvent} */ event) => event.stopPropagation());
+
   /*
    * Reset: the preferences as the site came (color on, dark, the marks
-   * typed), on every page, as if never chosen: the keys taken out of
+   * typed, the eye open, no wear on the keys), on every page, as if never chosen: the keys taken out of
    * storage, not written as the defaults, so a later default is
    * theirs. One tap (it's three switches to set again, not anything
    * lost); grey with nothing to reset.
    */
   const reset = $("#profile-reset");
-  const chosen = () => !color.checked || theme.checked || JSON.stringify(look) !== JSON.stringify(lookOf());
+  const chosen = () => !color.checked || theme.checked || JSON.stringify(look) !== JSON.stringify(lookOf()) || eye.value !== "shown" || wearKeys.checked;
   const drawReset = () => { reset.disabled = !chosen(); };
   reset.addEventListener("click", () => {
     try { for (const k of ["dot-dash:signal", "dot-dash:theme", MARKS]) localStorage.removeItem(k); } catch { }
@@ -383,6 +472,8 @@ export function mountProfile() {
     if (theme.checked) { theme.checked = false; theme.dispatchEvent(new Event("change")); try { localStorage.removeItem("dot-dash:theme"); } catch { } }
     look = lookOf();
     applyMarks();
+    if (eye.value !== "shown") { eye.value = "shown"; setEye("shown"); }
+    if (wearKeys.checked) { wearKeys.checked = false; setWearKeys(false); }
     drawReset();
     say("preferences reset");
   });
@@ -390,6 +481,7 @@ export function mountProfile() {
 
   for (const ring of rings) ring.addEventListener("click", () => { opener = ring; openProfile(pop.hidden); });
   $("#profile-pop .close").addEventListener("click", () => openProfile(false));
+  $("#profile-settings").addEventListener("click", () => { openProfile(false); toSettings?.(); });
 
   /* away, where no page shuts it itself (the station's layer does):
      a tap outside, or Escape */

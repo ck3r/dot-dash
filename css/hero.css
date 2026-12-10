@@ -32,10 +32,10 @@ body.hero {
   --key-lit: var(--paper);
   /* the station's input slot (station.css --input-h): its pad and its
      text keyboard are this high, and so are these */
-  --input-h: max(6rem, min(300px, max(190px, 32dvh), 100dvh - 17.5rem - var(--safe-top) - var(--safe-bottom)));
+  --input-h: max(6rem, min(300px, max(190px, 32dvh), var(--app-h, 100dvh) - 17.5rem - var(--safe-top) - var(--safe-bottom)));
 
   max-width: calc(560px + 2 * var(--safe-x));
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   /* the safe areas, as the station's (station.css body.tx) */
   padding: calc(0.75rem + var(--safe-top)) calc(1rem + var(--safe-x))
     max(0.75rem, var(--safe-bottom));

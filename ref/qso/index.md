@@ -1,4 +1,4 @@
-# QSO in Morse code: --.- ... --- (a contact, a conversation) · dot-da.sh
+# QSO in Morse code: --.- ... --- (a contact, a conversation)
 
 QSO in Morse code is --.- ... ---, said dah-dah-di-dah di-di-dit dah-dah-dah. It's a Q code: a contact, a conversation. Sent with a question mark, QSO? asks: can you make contact with …? Its letters are sent apart, a letter gap between them. See each letter drawn, and hear it.
 

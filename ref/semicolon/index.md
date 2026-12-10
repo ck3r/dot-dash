@@ -1,4 +1,4 @@
-# ; (semicolon) in Morse code: -.-.-. (dah-di-dah-di-dah-dit) · dot-da.sh
+# ; (semicolon) in Morse code: -.-.-. (dah-di-dah-di-dah-dit)
 
 ; (semicolon) in Morse code is -.-.-., said dah-di-dah-di-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
 

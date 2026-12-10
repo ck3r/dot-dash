@@ -93,6 +93,12 @@ export function createPlayback({
     return null;
   }
 
+  /* the eye (the tape's): the row you're not entering, hidden there,
+     is hidden here too, in the pop-out and on the system's card, as the
+     signal lamp's ghost does (settings.js). Keying, the letters;
+     typing, the Morse. null: both shown */
+  const hides = () => (state.hidden ? (state.mode === "type" ? "morse" : "text") : null);
+
   function entryEl() {
     if (state.playEntry === null) return null;
     return state.playEntry === "current" ? $("#tape .current") : document.querySelectorAll("#tape .past")[state.playEntry];
@@ -156,7 +162,7 @@ export function createPlayback({
        so the caret (where typing goes) steps out until it's over */
     document.body.classList.toggle("playback", player.playing || (state.playKey !== null && player.position < player.duration));
     media.follow(player.playing, playable()?.words,   // the system's controls (js/station/media.js)
-      { position: player.position, duration: playable() ? player.duration : 0, ...cardExtras() });
+      { position: player.position, duration: playable() ? player.duration : 0, hide: hides(), ...cardExtras() });
     scriptBuzz();                                       // the app's motor, the whole message at once
     pipFollow();                                        // the app's pop-out: its buttons, and small when left
     tab.playing(player.playing);                        // the tab's icon lit (js/station/tab.js)
@@ -330,9 +336,9 @@ export function createPlayback({
       period: line.duration + t.word,
       repeat: repeatMode,
       art: {
-        key: [messageKey(), p.entry, line.duration, signal, JSON.stringify(readingNow())].join("|"),
+        key: [messageKey(), p.entry, line.duration, signal, JSON.stringify(readingNow()), hides()].join("|"),
         frames: () => cardFrames(line, namesFor(p.words, readingNow()).flat(),
-          signal ? { dot: css("--dot"), dash: css("--dash") } : {})
+          { ...(signal ? { dot: css("--dot"), dash: css("--dash") } : {}), hide: hides() })
       }
     };
   }
@@ -682,7 +688,7 @@ export function createPlayback({
    * click anywhere in it plays or pauses. Opening it plays.
    */
   const popButton = $("#pop");
-  let pip = null, cells = [], cellsOf = null;
+  let pip = null, cells = [], cellsOf = null, cellsHide = null;
   if ("documentPictureInPicture" in window) popButton.hidden = false;
   popButton.addEventListener("click", () => (pip ? pip.close() : appPip ? appPop() : popOut()));
   async function popOut() {
@@ -732,7 +738,7 @@ export function createPlayback({
     Promise.resolve(appPip.enter()).catch(() => { });
   }
   function pipShown() {
-    if (pip) return;
+    if (pip || state.rx) return;          // rx's own, then (js/station/rx.js)
     const frame = document.createElement("iframe");
     frame.className = "app-pip";
     frame.setAttribute("aria-hidden", "true");
@@ -754,9 +760,10 @@ export function createPlayback({
     /* Android draws its own play and stop over the window's foot, where
        the pop-out's play is (and a tap in the window reaches Android,
        not the page): ours keeps its place, so the time and bar don't
-       move, but isn't drawn */
+       move, but isn't drawn; and the border follows the window's
+       corners, rounder than a desktop's (THE POP-OUT, js/shared/pip.js) */
     const own = pip.document.createElement("style");
-    own.textContent = ".play { visibility: hidden; }";
+    own.textContent = ".play { visibility: hidden; } body { --corner: 16px; }";   // Android's picture-in-picture rounds its window at 16dp
     pip.document.head.append(own);
     popButton.setAttribute("aria-pressed", "true");
     pip.requestAnimationFrame(pipFrame);
@@ -772,13 +779,14 @@ export function createPlayback({
   /* the letters loaded, as the pop-out reads them: when each starts
      and ends, its code, its character as read, its word */
   function pipCells() {
-    const line = player.line;
-    if (cellsOf === line) return cells;
+    const line = player.line, hide = hides();
+    if (cellsOf === line && cellsHide === hide) return cells;
     cellsOf = line;
+    cellsHide = hide;
     const p = playable();
     const names = p ? namesFor(p.words, readingNow()).flat() : [];
     const wordOf = p ? p.words.flatMap((w, i) => w.map(() => i)) : [];
-    cells = (line.letters ?? []).map((l, i) => ({ start: l.start, end: l.end, code: l.code, ch: names[i] ?? "", word: wordOf[i] ?? 0 }));
+    cells = (line.letters ?? []).map((l, i) => ({ start: l.start, end: l.end, code: hide === "morse" ? "" : l.code, ch: hide === "text" ? "" : names[i] ?? "", word: wordOf[i] ?? 0 }));
     return cells;
   }
   function pipFrame() {

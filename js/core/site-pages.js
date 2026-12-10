@@ -12,8 +12,8 @@
  * So the order is kept here, and a check (tests/site-menu.cjs) says
  * when a page's list has fallen behind it: run npm run nav.
  *
- * In the owner's order: the station, its manual, print and the
- * reference; the games (not a folder: they sit beside the station,
+ * In the owner's order: the station, its manual, print, the lamp
+ * (a screen that listens) and the reference; the games (not a folder: they sit beside the station,
  * /cross/, /dash/, /hero/ and the rest, by name); the other ways in
  * (the app, the extension, the bookmarklet: not shown in the app,
  * which is already one); and last
@@ -28,7 +28,7 @@
 /** @typedef {[string | null, string | null, string?]} Row [href, label, flags] */
 /** @type {(Row | null)[]} */
 export const SITE = [
-  ["/", "STATION"], ["/manual/", "MANUAL"], ["/print/", "PRINT"], ["/ref/", "REF"], null,
+  ["/", "STATION"], ["/manual/", "MANUAL"], ["/practice/", "PRACTICE"], ["/print/", "PRINT"], ["/lamp/", "LAMP"], ["/ref/", "REF"], null,
   ["/cross/", "KEY CROSS"], ["/dash/", "KEY DASH"], ["/hero/", "KEY HERO"], ["/stack/", "KEY STACK"], ["/monkey/", "MONKEY"], ["/nibble/", "NIBBLE"], null,
   ["/app/", "APP", "web"], ["/extension/", "EXTENSION", "web"], ["/bookmarklet/", "BOOKMARKLET", "web"], [null, null, "web"],
   ["/design/", "DESIGN NOTES"], ["/privacy/", "PRIVACY"],
@@ -50,6 +50,7 @@ export function siteRows(app) {
  *   A Morse code    station   all of it   key cross  app           design notes
  *   station: …      manual    alphabet    …          extension     privacy
  *                   print     …                      bookmarklet   write to us
+ *                   lamp
  *   ─────────────────────────────────────────────────────────────────────────
  *   © 2026 ck3r · free, no account, nothing sent
  */

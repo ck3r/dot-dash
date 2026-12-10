@@ -72,6 +72,13 @@
  * A tab you've left gets no frames of its own, so while it's open the
  * window's frames draw the scope, and it's copied across.
  *
+ * In the app (no such window in a WebView) the app itself goes small,
+ * as it does for a message playing (js/station/player.js, PipPlugin):
+ * by pop out, or by being left while it listens; and while it's small
+ * the page draws the same pop-out over everything, in a frame. A tap
+ * there is Android's (it opens the app again), so rec and pause keep
+ * their places but aren't drawn.
+ *
  *   createRx({ state, press, unitNow, fist, logo, playing }) → {
  *     show(on)     the view came or went (it stops when it goes)
  *     stop()       stop listening, and playing
@@ -93,6 +100,7 @@ import { createEye } from "./rx-eye.js";
 import { DECODE } from "../core/morse.js";
 import { wordsOf } from "./state.js";
 import { $, toast } from "../shared/dom.js";
+import { inApp } from "../core/where.js";
 
 const COLUMN_MS = 16;         // one column of the scope
 const SPAN_MS = 6000;         // how much it shows, to begin with
@@ -105,9 +113,10 @@ const WIND = 12;              // rw and ff: this many times as fast as it was he
 const JUMP_MS = 2000;         // rw and ff from a keyboard: a step
 
 /*
- * THE TAPE: the sound, small. Morse lives under 1200 Hz, so 12,000
- * samples a second hold it with room to spare (a quarter of what the
- * microphone gives): ten minutes is 14 MB, not 115.
+ * THE TAPE: the sound, small. Morse lives under 6 kHz (a speaker's
+ * under 1200 Hz, a watch's beeper near 5 kHz), so 12,000 samples a
+ * second hold it (a quarter of what the microphone gives; the four
+ * averaged cost 5 kHz only 2.5 dB): ten minutes is 14 MB, not 115.
  *
  *   microphone 48,000 /s ─► every four averaged ─► 12,000 /s, 16 bit
  *
@@ -397,7 +406,63 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
     if (!hearing) return;
     if (hearing.settled) parts.at(-1).pitch = hearing.pitch;
     read.textContent = hearing.settled ? said(hearing) : "listening…";
+    if (lockButton.disabled && hearing.settled) showLock();
   }
+
+  /* the ears for the microphone: the speed set in the tray where it
+     starts from, unless there's better (`expect`, or `known`: the hand
+     already heard), at the pitch locked if there is one */
+  function listen({ expect = null, known = null }) {
+    return createHearing({
+      sampleRate: ctx.sampleRate,
+      hold: locked ? { pitch: locked } : null,
+      unit: unitNow(),
+      expect,
+      known,
+      mark(m, how) { mark(m, how); readout(); },
+      space,
+      key: down => logo.classList.toggle("down", down),
+      level
+    });
+  }
+
+  /*
+   * LOCK: the pitch heard, held (js/core/rx-decoder.js, HOLDING). Far
+   * off, the tone sinks towards the room, and finding its pitch is
+   * what goes first; held, rx listens there alone, narrower, and
+   * hears it from three or four times as far. So: the sender close
+   * by, lock, step back. A watch's beeper is loudest far above the
+   * pitch it's set to (near 5 kHz, set to 1000), so the pitch is the
+   * one heard, never one typed in. Again, and it finds it itself.
+   *
+   * While listening it takes at once: the ears are made again, held
+   * (or not), the hand heard kept, carrying on along the tape from
+   * the sound already fed. Kept for the visit, not stored: the next
+   * sender is likely another pitch.
+   */
+  const lockButton = $("#rx-lock");
+  let locked = 0;               // Hz, or 0: found
+  const heardPitch = () => (hearing?.settled ? hearing.pitch : parts.findLast(p => p.pitch)?.pitch) ?? 0;
+  function showLock() {
+    lockButton.disabled = !locked && !heardPitch();
+    lockButton.setAttribute("aria-pressed", String(!!locked));
+    lockButton.title = locked
+      ? `locked at ${locked} Hz: rx listens there alone (again, and it finds the pitch itself)`
+      : "lock the pitch heard: rx listens there alone, and hears it from further off";
+  }
+  lockButton.addEventListener("click", () => {
+    locked = locked ? 0 : heardPitch();
+    if (hearing && ctx) {
+      const was = hearing;
+      const known = was.settled ? was.learned : null;
+      was.flush();                // (its letter in the air closed)
+      from += was.fed;            // the new ears' time starts where the old ones' sound ended
+      parts.push({ from, pitch: locked || parts.at(-1)?.pitch || null });
+      hearing = listen({ known, expect: known ? null : fist() });
+    }
+    toast(locked ? `locked at ${locked} Hz` : "finding the pitch");
+    showLock();
+  });
 
   /*
    * REC: the microphone. Asked for when rec is pressed, never before.
@@ -431,17 +496,9 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
       await ctx.resume();
       begin();
       sounded = true;
-      hearing = createHearing({
-        sampleRate: ctx.sampleRate,
-        unit: unitNow(),          // the speed set in the tray: where it starts from;
-        /* better, the hand heard before the pause; or your own
-           (shared/stats.js): it may be you keying */
-        expect: (resume && learned) || fist(),
-        mark(m, how) { mark(m, how); readout(); },
-        space,
-        key: down => logo.classList.toggle("down", down),
-        level
-      });
+      /* better, the hand heard before the pause; or your own
+         (shared/stats.js): it may be you keying */
+      hearing = listen({ expect: (resume && learned) || fist() });
       source = ctx.createMediaStreamSource(stream);
       node = new AudioWorkletNode(ctx, "rx-tap", { numberOfInputs: 1, numberOfOutputs: 1 });
       /* (while the transmitter is playing, it would only hear itself) */
@@ -676,6 +733,7 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
     eye?.close();                 // (a video that was open goes with it: rec is the camera again)
     column = null; letter = []; from = 0; back = 0; learned = null;
     read.textContent = "";
+    showLock();
     sync();
   }
   function disarm() {
@@ -830,6 +888,7 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
     sounded = true;
     tape.record(audio.getChannelData(0), audio.sampleRate);
     const heard = hear(audio.getChannelData(0), audio.sampleRate, {
+      hold: locked ? { pitch: locked } : null,
       unit: unitNow(),
       expect: fist(),
       mark(m, how) { marks++; mark(m, how); },
@@ -840,6 +899,7 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
     state.record("listen", { file: true });
     read.textContent = marks ? said(heard) : "";
     toast(marks ? `heard at ${Math.round(heard.wpm)} wpm` : "no Morse heard in it");
+    showLock();
     sync();
   }
 
@@ -925,12 +985,19 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
   const popButton = $("#rx-pop");
   let pip = null, pipRaf = 0;
   if ("documentPictureInPicture" in window) popButton.hidden = false;
-  popButton.addEventListener("click", () => pip ? pip.close() : popOut());
+  popButton.addEventListener("click", () => pip ? pip.close() : appPip ? Promise.resolve(appPip.enter()).catch(() => { }) : popOut());
   const textOf = () => wordsOf(state.tokens).map(w => w.map(c => DECODE[c] ?? "?").join("")).join(" ");
   async function popOut() {
     try { pip = await documentPictureInPicture.requestWindow({ width: 420, height: 170 }); }
     catch { pip = null; return; }
-    const d = pip.document, css = getComputedStyle(document.documentElement);
+    fill(pip);
+    pip.addEventListener("pagehide", () => { pip = null; pipRaf = 0; popButton.textContent = "pop out"; });
+    popButton.textContent = "pop back";
+    pipRaf = pip.requestAnimationFrame(pipFrame);
+  }
+  /* the window (or the app's frame), filled: the look, then the markup */
+  function fill(win, own = "") {
+    const d = win.document, css = getComputedStyle(document.documentElement);
     const v = name => css.getPropertyValue(name).trim();
     d.title = "dot-da.sh: heard";
     const look = `
@@ -947,9 +1014,10 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
       button { font: inherit; color: ${v("--graphite")}; background: none; border: 1px solid ${v("--wire")}; border-radius: 4px; padding: 1px 10px; cursor: pointer; }
       button[aria-pressed="true"] { color: ${v("--paper")}; border-color: ${v("--paper")}; }
       button:disabled { opacity: .4; cursor: default; }
-      .read { margin-left: auto; color: ${v("--graphite")}; font-size: 12px; white-space: nowrap; }`;
+      .read { margin-left: auto; color: ${v("--graphite")}; font-size: 12px; white-space: nowrap; }
+      ${own}`;
     try {
-      const sheet = new pip.CSSStyleSheet();
+      const sheet = new win.CSSStyleSheet();
       sheet.replaceSync(look);
       d.adoptedStyleSheets = [sheet];
     } catch {
@@ -973,9 +1041,6 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
     const q = s => d.querySelector(s);
     q(".rec").onclick = () => keys.rec.click();
     q(".pause").onclick = () => keys.pause.click();
-    pip.addEventListener("pagehide", () => { pip = null; pipRaf = 0; popButton.textContent = "pop out"; });
-    popButton.textContent = "pop back";
-    pipRaf = pip.requestAnimationFrame(pipFrame);
   }
   function pipFrame() {
     if (!pip) return;
@@ -1003,9 +1068,63 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
     pipRaf = pip.requestAnimationFrame(pipFrame);
   }
 
+  /*
+   * In the app: Android's picture-in-picture, the frame standing in
+   * for the window (pipFrame draws into either). Android's told rx is
+   * up, and whether it's listening: listening, leaving the app makes
+   * it small by itself (PipPlugin follow)
+   *
+   *   app small, rx ──► "pip" on  ──► <iframe> over the page, the pop-out in it
+   *   app big       ──► "pip" off ──► the frame gone
+   */
+  const appPip = inApp() ? globalThis.Capacitor?.Plugins?.Pip ?? null : null;
+  let told = null;
+  function tellPip(up = !view.hidden) {
+    if (!appPip) return;
+    const now = `${up} ${up && going()}`;
+    if (now === told) return;
+    told = now;
+    Promise.resolve(appPip.follow({ rx: up, listening: up && going() })).catch(() => { });
+  }
+  if (appPip) {
+    Promise.resolve(appPip.info()).then(({ can } = {}) => { if (can) popButton.hidden = false; }, () => { });
+    appPip.addListener?.("pip", ({ on }) => (on && state.rx ? framed() : unframed()));
+  }
+  function framed() {
+    if (pip) return;
+    const frame = document.createElement("iframe");
+    frame.className = "app-pip rx-pip";
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = `position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:2147483647;background:${getComputedStyle(document.documentElement).getPropertyValue("--bakelite")}`;
+    document.body.append(frame);
+    const win = frame.contentWindow;
+    pip = {
+      frame,
+      document: win.document,
+      CSSStyleSheet: win.CSSStyleSheet,
+      get devicePixelRatio() { return win.devicePixelRatio; },
+      requestAnimationFrame: f => win.requestAnimationFrame(f),
+      close: () => unframed()
+    };
+    fill(pip, ".bar button { visibility: hidden; } body { border-radius: 16px; }");   // Android's window: its corners 16dp, its taps its own
+    popButton.textContent = "pop back";
+    pipRaf = pip.requestAnimationFrame(pipFrame);
+  }
+  function unframed() {
+    if (!pip?.frame) return;
+    pip.frame.remove();
+    pip = null;
+    pipRaf = 0;
+    popButton.textContent = "pop out";
+  }
+
+  /* from here on, each change of the deck tells Android too (sync has
+     been called before now, as the deck was set up: before appPip was) */
+  const deck = sync;
+  sync = () => { deck(); tellPip(); };
   sync();
   return {
-    show(on) { if (!on) { stop(); pip?.close(); } dirty = true; },
+    show(on) { if (!on) { stop(); pip?.close(); } dirty = true; tellPip(on); },
     stop,
     get listening() { return going(); }
   };

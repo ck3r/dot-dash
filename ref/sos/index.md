@@ -1,4 +1,4 @@
-# SOS in Morse code: ...---... (di-di-di-dah-dah-dah-di-di-dit) · dot-da.sh
+# SOS in Morse code: ...---... (di-di-di-dah-dah-dah-di-di-dit)
 
 SOS in Morse code is ...---..., said di-di-di-dah-dah-dah-di-di-dit. It's the prosign <SOS>: distress. Sent as S O S run together, with no gap between the letters. See it drawn, hear it, and find its place in the Morse tree.
 

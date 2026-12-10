@@ -33,6 +33,7 @@ In short: what you key, type or select stays in your browser. No accounts, no tr
 - A print's link (`/print/?t=…`) holds its text and choices after the `?`, so the picture can be drawn for its preview: opening it sends them to the site, as a station link (`/?/…`) does.
 - The site is hosted by GitHub Pages, with Cloudflare in front of it (and making the link previews). Like any web host, they may keep ordinary request logs (address, time, browser).
 - How many people visit, and how they find the site: Cloudflare counts the requests it serves (pages, countries, totals), and Google Search Console and Bing Webmaster Tools tell us what was searched to find dot-da.sh. Both come from what those services already see; neither puts anything in your browser, and neither knows who you are.
+- The [MCP server](https://dot-da.sh/llms.txt) for AI assistants (`dot-da.sh/mcp`) counts how it is used: which tool was called (encode, print, …), whether it worked, and the name the assistant gives itself (claude-ai, cursor, …). Never what was sent or answered (no text, no Morse), and nothing about who asked: no address, no IP, nothing to tie one call to the next.
 
 ### links you share
 
@@ -46,4 +47,4 @@ The *report* in the station's settings can be sent the same way, to [cq+bugs@dot
 
 ### changes
 
-If any of this changes, this page will say so first. Last changed 9 December 2026 (how visits are counted: Cloudflare's request counts, Google Search Console and Bing Webmaster Tools, nothing in your browser).
+If any of this changes, this page will say so first. Last changed 10 December 2026 (the MCP server counts which tools are used, never what's sent).

@@ -79,9 +79,9 @@ body.tx {
      one line (measured: 285px of a 470px screen; SHORT SCREENS
      at the end takes some back) */
   --rest: 18rem;
-  --input-h: max(6rem, min(300px, max(190px, 32dvh), 100dvh - var(--rest) - var(--safe-top) - var(--safe-bottom)));
+  --input-h: max(6rem, min(300px, max(190px, 32dvh), var(--app-h, 100dvh) - var(--rest) - var(--safe-top) - var(--safe-bottom)));
   max-width: calc(520px + 2 * var(--safe-x));
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   /* the safe areas (base.css --safe-*): what a phone's bars and notch
      cover when the page runs under them; 0 in a browser's tab */
   padding: calc(0.75rem + var(--safe-top)) calc(0.75rem + var(--safe-x))
@@ -1666,20 +1666,25 @@ body.reading .caret { visibility: hidden; }
 .player button { flex: none; }
 .player .repeat { color: var(--wire); position: relative; }
 
-/* ×3 / ∞: a badge on the arrow's corner, in brass, on a patch of the
-   page so it reads over the line (inside the circle it had 10px and
-   couldn't be read). Over the button, not in the row: no change in
-   width */
+/* ×3 / ∞: a badge just past the arrow's head, in brass (inside the
+   circle it had 10px and couldn't be read). No patch behind it: a
+   patch cut the arrow, and the frame's brass edge where repeat is
+   last. So it sits clear of both: right of the head's tip, below the
+   frame's top, in room repeat always keeps at its right (a margin
+   there whatever it says: nothing moves as it changes)
+
+     ↻³ │      the head ends at the button's corner; the 3 just past it
+            ┊  repeat's margin: room for the 3, short of the frame */
+.player .repeat { margin-right: 0.35rem; }
 .player .repeat::after {
   position: absolute;
-  top: -0.2rem;
-  right: -0.25rem;
-  padding: 0 0.1rem;
+  top: -0.1rem;
+  right: -0.45rem;
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1;
   color: var(--brass);
-  background: var(--bakelite);
+  background: transparent;
   pointer-events: none;
 }
 
@@ -1887,7 +1892,8 @@ body.reading .caret { visibility: hidden; }
 
 /* the report: the last of the checkboxes, a dotted word like theirs
    (under pretty, in the column or the phone's pairs) */
-.flags #report {
+.flags #report,
+.flags #to-prefs {
   justify-self: start;
   padding: 0;
   border: 0;
@@ -2578,7 +2584,32 @@ body.rx .outputs [data-out="vibrate"]::after { content: none; }
   pointer-events: none;
 }
 .rx-span { left: 0.5rem; }
-.rx-read { right: 0.5rem; }
+.rx-read { right: calc(0.5rem + 4ch + 0.9rem); }
+
+/* lock, by the pitch it holds, in the corner:
+
+     5000 Hz · square · 14 wpm [lock]
+
+   grey; brass to the touch; paper while it's held. Dimmed until a
+   pitch is heard. Sound's alone: in light, its place is kept */
+.rx-lock {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.2rem;
+  width: calc(4ch + 0.6rem);
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--wire);
+  background: var(--bakelite);
+  color: var(--graphite);
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+}
+.rx-lock:disabled { opacity: 0.4; }
+.rx-lock[aria-pressed="true"] { border-color: var(--paper); color: var(--paper); }
+.rx.light .rx-lock { visibility: hidden; }
+@media (hover: hover) {
+  .rx-lock:not(:disabled):hover { border-color: var(--brass); color: var(--brass); }
+}
 
 /*
  * The deck: seven keys in one bar, as on a cassette recorder, each
@@ -2681,6 +2712,20 @@ body.rx .outputs [data-out="vibrate"]::after { content: none; }
   justify-content: center;
   gap: 0.3rem;
 }
+
+.key.dit, .key.dah { position: relative; }
+.key b, .key span { position: relative; }   /* over the wear */
+
+/* the wear on the keys (station/key-wear.js, a preference): the
+   whole key, faint, under its mark; nothing to catch a press */
+.key-wear {
+  position: absolute;
+  inset: 0;
+  display: none;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.wear-keys .key-wear { display: block; }
 
 .key b {
   font-size: 2.6rem;
@@ -3373,13 +3418,13 @@ a.switch { text-decoration: none; }
 /* with no script it stays (the station never comes), over the first
    screen only: the words about the station hang below it, to scroll
    to (base.css .page-about) */
-@media (scripting: none) { .waiting { position: absolute; bottom: auto; height: 100dvh; } }
+@media (scripting: none) { .waiting { position: absolute; bottom: auto; height: var(--app-h, 100dvh); } }
 
 /* over the station, the skeleton takes body.tx's place: the same column */
 .waiting .aux-page {
   flex: none;
   max-width: calc(520px + 2 * var(--safe-x));
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   padding: calc(0.75rem + var(--safe-top)) calc(0.75rem + var(--safe-x))
     calc(0.75rem + var(--safe-bottom));   /* the sides alike: centred on the glass (base.css --safe-x) */
 }

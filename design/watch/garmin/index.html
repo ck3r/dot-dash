@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hL5uNt4iFoQqiFzfzLR6303NVsjG6mUm/xnnGEiV+4E=' 'sha256-uRaOtaMa4zGtiw9+SPjX0RrxDp67jAI6gPuBG/dRFL4='; style-src 'self' 'unsafe-inline'; img-src 'self' https://dot-da.sh data: blob:; media-src 'self' https://dot-da.sh data: blob:; font-src 'self' data:; connect-src 'self' https://dot-da.sh; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>garmin app · dot-da.sh</title>
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+
+  <style>
+    /*
+     * The Garmin app on a fēnix 6 (docs/garmin.md, js/design/
+     * watch-garmin.js): the app sheet's screens (/design/watch/app/),
+     * drawn as that watch draws and pressed as its buttons go, START
+     * the key. Press the drawn buttons, or the keyboard: the arrows
+     * for UP and DOWN, Enter or Space for START, Escape for BACK, L
+     * for LIGHT. Not linked from anywhere yet.
+     */
+    .sheet { padding: 1.5rem 16px; max-width: 64rem; margin: 0 auto; }
+    .sheet h1 { font-size: 1.05rem; font-weight: 700; }
+    .sheet > p { margin-top: 0.5rem; color: var(--graphite); }
+    .bench { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; align-items: flex-start; margin-top: 1.25rem; }
+
+    /* the panel, as on the faces sheet */
+    .controls { display: flex; flex-direction: column; gap: 0.5rem; min-width: 15rem; }
+    .controls fieldset {
+      border: 1px solid var(--wire); padding: 0.25rem 0.75rem 0.6rem; margin: 0; min-width: 0;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25ch;
+    }
+    .controls .model { color: var(--graphite); font-size: 0.8rem; }
+    .controls legend { color: var(--graphite); font-size: 0.8rem; padding: 0 0.5ch; }
+    .controls select, .controls button {
+      font: inherit; color: var(--graphite); background: none;
+      border: 1px solid var(--wire); padding: 0.25rem 1ch; cursor: pointer;
+    }
+    .controls select option { background: var(--bakelite); }
+    .controls label { color: var(--graphite); display: inline-flex; gap: 0.5ch; align-items: center; cursor: pointer; }
+    .controls input[type="checkbox"] { accent-color: var(--brass); }
+    .controls :is(button, select):focus-visible { color: var(--brass); border-color: var(--brass); outline: none; }
+    @media (hover: hover) { .controls :is(button, select):hover, .controls label:hover { color: var(--brass); border-color: var(--brass); } }
+    .controls .keys { color: var(--graphite); font-size: 0.8rem; line-height: 1.6; }
+    .controls .keys b { color: var(--paper); font-weight: 400; }
+
+    /* the watch: a case, the round screen in it, five buttons on its
+       edge where a fēnix has them */
+    .watch { position: relative; width: 320px; height: 320px; flex: none; margin: 0 auto; touch-action: none; user-select: none; }
+    /* on a narrow phone, the watch smaller, so the page doesn't scroll sideways */
+    @media (max-width: 360px) { .watch { zoom: 0.85; } }
+    .case { position: absolute; inset: 20px; border-radius: 50%; border: 2px solid var(--wire); background: var(--bakelite); }
+    .screen {
+      position: absolute; left: 40px; top: 40px; width: 240px; height: 240px; border-radius: 50%; overflow: hidden;
+      background: var(--bakelite); box-shadow: inset 0 0 0 1px var(--wire);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px;
+      font-family: var(--mono); color: var(--graphite);
+    }
+    .hw {
+      position: absolute; left: 160px; top: 160px; width: 30px; height: 12px; margin: -6px 0 0 -15px; padding: 0;
+      border: 1px solid var(--wire); border-radius: 4px; background: var(--bakelite); cursor: pointer;
+      transform: rotate(var(--a)) translateY(-153px);
+    }
+    /*
+     * A fēnix 6 (MIP, 64 colours, no alpha blending, Connect IQ 3.4;
+     * docs/garmin.md, "On the wrist"), as it would draw the app:
+     *
+     *   the colours   each channel 00, 55, AA or FF: the nearest the
+     *                 watch has (the app's MainView.mc picks the same)
+     *   no blending   a lit key is a grey, not half paper; the frame's
+     *                 glow a plain brass line; what's dim a darker
+     *                 colour, not see-through
+     *   no motion     a repaint rolls down a MIP screen, so nothing
+     *                 fades or swings: it changes, or a bar fills in
+     *                 steps
+     *   no turned text  letters upright on the rings
+     *
+     * Not shown: the watch's own fonts, and the roll itself.
+     */
+    .watch.fenix6 {
+      --bakelite: #000; --paper: #fff; --graphite: #aaa; --wire: #555; --brass: #fa5;
+      --dot: #f55; --dash: #5af;
+      /* dim, as the watch would draw it: a darker colour of its own */
+      --dim: #555; --dot-dim: #a00; --dash-dim: #05a;
+    }
+    :root.light .watch.fenix6 {
+      --bakelite: #fff; --paper: #000; --graphite: #555; --wire: #aaa; --brass: #a50;
+      --dot: #a00; --dash: #05a;
+      --dim: #aaa; --dot-dim: #faa; --dash-dim: #aaf;
+    }
+    .watch.fenix6 :is(.station, .keys) { --key-lit: var(--graphite); --key-ghost: var(--wire); --lit: var(--brass); }
+    .watch.fenix6 .station.lit .rule.frame { filter: none; }
+    .watch.fenix6 .screen.lit::after { opacity: 1; }
+    .watch.fenix6 .screen .list li.chosen.off { opacity: 1; }
+    .watch.fenix6 .ring path { stroke-opacity: 1; }
+    .watch.fenix6 .station .key-ch { opacity: 1 !important; }
+    .watch.fenix6 [fill="url(#tape-fade)"] { display: none; }
+    /* dim: each its darker colour, in place of see-through */
+    .watch.fenix6 .station :is(.ch.pending, .live .ch:not(.landed), .live .big:not(.landed)) { opacity: 1; --paper: var(--dim); }
+    .watch.fenix6 .station.live .m { opacity: 1; transition: none; }
+    .watch.fenix6 .station.live .m:not(.keyed) { --dot: var(--dot-dim); --dash: var(--dash-dim); }
+    .watch.fenix6 .station.live :is(.ch, .big) { transition: none; }
+    /* no motion: it changes, or fills in steps */
+    .watch.fenix6 .chin .switch .lever { transition: none; }
+    .watch.fenix6 .screen :is(.tip, .spot.arrow.went) { animation: none; }
+    .watch.fenix6 .screen .leaving::after { animation-timing-function: steps(6, end); }
+    /*
+     * menus · the watch's: a list as the watch's own Menu2 draws it
+     * (watch-garmin.js menu2), in its sans font, not ours
+     */
+    .screen .menu2 { position: absolute; inset: 0; font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; }
+    .menu2 .m2-title { position: absolute; top: 18px; left: 0; right: 0; height: 34px; line-height: 40px; font-size: 15px; color: var(--paper); border-bottom: 1px solid var(--wire); }
+    .menu2 .m2-row { position: absolute; left: 30px; right: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--graphite); font-size: 15px; }
+    .menu2 .m2-row.prev { top: 56px; height: 44px; }
+    .menu2 .m2-row.chosen { top: 100px; height: 64px; left: 0; right: 0; font-size: 22px; color: var(--paper); border-top: 2px solid var(--paper); border-bottom: 2px solid var(--paper); }
+    .menu2 .m2-row.next { top: 166px; height: 44px; }
+    .menu2 .m2-row.off { color: var(--wire); }
+    .menu2 .m2-sub { font-size: 0.7em; color: var(--graphite); }
+    .menu2 .m2-toggle { width: 22px; height: 11px; border-radius: 6px; border: 1.5px solid var(--graphite); position: relative; margin-top: 3px; }
+    .menu2 .m2-toggle::after { content: ""; position: absolute; top: 1px; left: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--graphite); }
+    .menu2 .m2-toggle.on { border-color: var(--brass); }
+    .menu2 .m2-toggle.on::after { left: auto; right: 1px; background: var(--brass); }
+    /* where in the list: a short bar down the right edge */
+    .menu2 .m2-bar { position: absolute; right: 8px; top: 70px; height: 100px; width: 3px; background: var(--wire); }
+    .menu2 .m2-bar::after { content: ""; position: absolute; left: 0; right: 0; height: max(8px, calc(var(--of) * 100%)); top: calc(var(--at) * (100% - max(8px, calc(var(--of) * 100%)))); background: var(--paper); }
+    .hw.down { background: var(--brass); border-color: var(--brass); }
+    @media (hover: hover) { .hw:hover { border-color: var(--brass); } }
+    .hw-label { position: absolute; font-size: 0.7rem; color: var(--graphite); transform: translate(-50%, -50%); pointer-events: none; }
+
+    /* the outputs, shown: the case shakes for a buzz, the screen lights */
+    .watch.buzz .case { animation: buzz 60ms linear infinite; }
+    @keyframes buzz { 0% { transform: translate(0.8px, 0); } 50% { transform: translate(-0.8px, 0.4px); } 100% { transform: translate(0.8px, 0); } }
+    @media (prefers-reduced-motion: reduce) { .watch.buzz .case { animation: none; border-color: var(--brass); } }
+    .screen::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: 0; pointer-events: none; }
+    .screen.lit::after { opacity: 0.9; }
+
+    /* the screens */
+    .screen .title { position: absolute; top: 22px; left: 0; right: 0; font-size: 11px; color: var(--graphite); }
+    .screen .hint { font-size: 11px; color: var(--graphite); }
+    .screen .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .screen .list li { font-size: 12px; min-height: 16px; color: var(--graphite); cursor: default; }
+    .screen .list li.chosen { font-size: 20px; color: var(--paper); }
+    /* a choice that doesn't apply now (draw, with show text): grey, and
+       START passes it by */
+    .screen .list li.off { color: var(--wire); }
+    .screen .list li.chosen.off { color: var(--graphite); opacity: 0.6; }
+    /* an action among messages (history's clear all): grey and smaller,
+       so it doesn't read as one of them, nor crowd the arrows */
+    .screen .list li.quiet { color: var(--graphite); font-size: 10px; }
+    .screen .list li.quiet.chosen { font-size: 13px; }
+    /* history: the web station's tape, a message to a row, plain
+       text, a dashed rule under each */
+    .screen .list.tape { gap: 0; }
+    .screen .list.tape li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 10px; border-bottom: 1px dashed var(--wire); }
+    /* a word in the middle for a moment: what START did, saved, the time */
+    .screen .tip {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+      font-size: 13px; color: var(--paper); background: var(--bakelite); border: 1px solid var(--brass); padding: 4px 10px; white-space: nowrap;
+      animation: tip 1s ease-out forwards;
+    }
+    @keyframes tip { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .screen .tip { animation: none; } }
+    .screen .list .group { display: block; font-size: 9px; color: var(--brass); letter-spacing: 0.08em; text-transform: uppercase; }
+    .screen .marks { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 12px; flex-wrap: wrap; max-width: 180px; }
+    .screen .marks i { display: block; height: 6px; background: var(--dash); }
+    .screen .marks i.dot { width: 6px; background: var(--dot); }
+    .screen .marks i.dash { width: 18px; }
+    .screen .marks b { width: 8px; }
+    .screen .marks b.w { width: 16px; }
+    .screen .marks i.now { background: var(--brass); }
+    .screen .marks.big i { height: 10px; }
+    .screen .marks.big i.dot { width: 10px; }
+    .screen .marks.big i.dash { width: 30px; }
+    .screen .marks.wrong i { background: var(--brass); }
+    .screen .sent { font-size: 20px; color: var(--paper); max-width: 190px; white-space: pre; overflow: hidden; }
+    .screen .halves { position: absolute; left: 50%; top: 18%; bottom: 18%; border-left: 1px dashed var(--wire); }
+    .screen .clock { font-size: 40px; color: var(--paper); }
+
+    .screen .grid { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .grid .line { stroke: var(--wire); stroke-width: 1.2; }
+    .grid .mark { fill: var(--wire); }
+    .grid .on .line { stroke: var(--paper); stroke-width: 2; }
+    .grid .on .mark.dot { fill: var(--dot); }
+    .grid .on .mark.dash { fill: var(--dash); }
+    .grid .place circle { fill: var(--bakelite); }
+    .grid .place text { fill: var(--graphite); font-family: var(--mono); font-size: 10px; }
+    .grid .place.on text { fill: var(--paper); font-weight: 700; }
+    .grid .place.here circle, .grid .root.here { stroke: var(--brass); stroke-width: 1.5; }
+    .grid .root { fill: var(--bakelite); stroke: var(--paper); stroke-width: 1.5; }
+    .screen .where { position: absolute; bottom: 24px; left: 0; right: 0; font-size: 11px; color: var(--paper); }
+
+    /* a character: one column from under the title, letter, marks, stair */
+    .screen .column { position: absolute; top: 42px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .screen .pic { width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
+    .screen .pic svg { width: 84px; height: 84px; display: block; }
+    .screen .char { font-size: 60px; line-height: 1; color: var(--paper); }
+    .screen .column .stair { font-size: 12px; }
+    .screen .target { font-size: 48px; color: var(--paper); line-height: 1; }
+
+    /* the keys beside their buttons: the dit by UP, the dah by DOWN, or
+       the straight key by START; brass while held */
+    .screen .edge { position: absolute; transform: translate(-50%, -50%); }
+    .screen .edge.dot { width: 9px; height: 9px; background: var(--dot); }
+    .screen .edge.dash { width: 24px; height: 7px; background: var(--dash); }
+    .screen .edge.key { width: 11px; height: 11px; border: 2px solid var(--paper); border-radius: 50%; }
+    .screen .edge.down { background: var(--brass); border-color: var(--brass); }
+    /* what a button that doesn't key does, beside it (and where to tap
+       for it): ⌫, ⚙, + */
+    .screen .edge.label { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 400; color: var(--graphite); z-index: 1; }
+    .screen .edge.label.down { background: none; color: var(--brass); }
+
+    /* the station: the message in half rings over the top, outside in;
+       the strip across the middle (⚙ ▷, the outputs' tab under the
+       switch, the letter keyed large); the key under it */
+    .screen .station { position: absolute; inset: 0; width: 100%; height: 100%; }
+    /* the web station's own lights, at its level (station.css --ui-glow,
+       --key-lit, .station.lit): a key held lit half paper, a key a mark
+       is sent on a ghost of that, the frame's glow brass */
+    .station, .keys {
+      --ui-glow: 0.5;
+      --key-lit: color-mix(in srgb, var(--paper) calc(var(--ui-glow) * 100%), var(--bakelite));
+      --key-ghost: color-mix(in srgb, var(--paper) calc(var(--ui-glow) * 28%), var(--bakelite));
+      --lit: color-mix(in srgb, var(--brass) calc(var(--ui-glow) * 100%), var(--wire));
+    }
+    /* --k: the rings' size, larger for a short message */
+    /* the marks, in the shapes chosen (watch-app.js outlineOf): filled,
+       outlined (as low power draws them), or typed · – */
+    .look :is(.m, .km) { stroke: none; }
+    .look :is(.m, .km).dot { fill: var(--dot); }
+    .look :is(.m, .km).dash { fill: var(--dash); }
+    .look.outline :is(.m, .km) { fill: none; }
+    .look.outline :is(.m, .km).dot { stroke: var(--dot); }
+    .look.outline :is(.m, .km).dash { stroke: var(--dash); }
+    .look .glyph { font-family: var(--mono); text-anchor: middle; dominant-baseline: central; }
+    /* --fs: the letters' size, as the rings have room (watch-app.js geomAt) */
+    .station .ch { fill: var(--paper); font-family: var(--mono); font-size: var(--fs, 7px); text-anchor: middle; dominant-baseline: central; }
+    .station .ch.empty { fill: var(--graphite); font-size: 10px; }
+    /* keying: the letter under way dim till its marks are done */
+    .station .ch.pending { opacity: 0.25; }
+    /* sending, as the web's tape plays back: all dimmed, each mark lit
+       as it sounds, each letter once its last is done, the latest
+       underlined */
+    .station.live :is(.m, .ch, .big) { opacity: 0.25; transition: opacity 0.06s linear; }
+    .station.live :is(.m.keyed, .ch.landed, .big.landed) { opacity: 1; }
+    .station .rule { fill: none; stroke: var(--wire); stroke-width: 1; }
+    .station .rule.faint { stroke-dasharray: 2 2; }
+    /* the frame round the message: the strip's line and the screen's
+       edge over the top, glowing brass while the key's down */
+    .station .rule.rim { stroke: transparent; }
+    .station.lit .rule.frame { stroke: var(--lit); filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--brass) calc(var(--ui-glow) * 90%), transparent)); }
+    .station .big { fill: var(--paper); font-family: var(--mono); font-size: 17px; text-anchor: middle; }
+    /* the tree view: the letter the size of the tree's and the tape's */
+    .station.view-tree .big { font-size: var(--fs); }
+    .station .switch circle { fill: var(--bakelite); stroke: var(--paper); stroke-width: 1.6; }
+    .station .switch circle.hit, .station .switch.down circle.hit { fill: transparent; stroke: none; }
+    /* key · text: the keyboard where the key is, the letter under the
+       cursor paper, the rest grey */
+    .station .key-ch { fill: var(--graphite); font-family: var(--mono); font-size: 9px; text-anchor: middle; dominant-baseline: central; }
+    .station .key-ch.now { fill: var(--paper); font-weight: 700; }
+    .station .key-on { fill: none; stroke: var(--brass); stroke-width: 1; }
+    .station .key-groups { fill: var(--wire); font-family: var(--mono); font-size: 7px; text-anchor: middle; dominant-baseline: central; }
+    .station .key-groups .on { fill: var(--brass); }
+    .station .switch .lever { fill: var(--paper); }
+    .station .switch.down circle { stroke: var(--brass); }
+    .station .switch.down .lever { fill: var(--brass); }
+    /* the key: the dit and the dah; held, the half lit and its mark
+       dark, as the web station's key is; sending, the one a mark is
+       on half-lit (the web's ghost) */
+    :is(.station, .keys) .pad { fill: transparent; }
+    .station :is(.zone.ghost .pad, .pad.whole.ghost) { fill: var(--key-ghost); }
+    :is(.station, .keys) :is(.zone.down .pad, .pad.whole.down) { fill: var(--key-lit); }
+    :is(.station, .keys) .zone.down .km { fill: var(--bakelite); }
+    :is(.station, .keys).outline .zone.down .km { fill: none; stroke: var(--bakelite); }
+    /* the key at the foot of the other screens that key (watch-app.js
+       keyPads): what's over it keeps clear of it */
+    .screen .keys { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .screen .keys [data-b] { pointer-events: auto; }
+    .keys .rule { fill: none; stroke: var(--wire); stroke-width: 1; }
+    .screen:has(> .keys) { padding: 34px 0 83px; box-sizing: border-box; }
+    .screen:has(> .keys) .column { top: 34px; gap: 6px; }
+    .screen:has(> .keys) :is(.pic, .pic svg) { width: 64px; height: 64px; }
+    .screen:has(> .keys) .target { font-size: 36px; }
+    /* the letter walked to, in the room left of the tree's foot, its
+       marks across under it */
+    .screen:has(> .keys) .walked { top: 98px; left: 4px; right: auto; width: 60px; font-size: 28px; }
+    .screen:has(> .keys) .walked-marks { top: 134px; left: 4px; right: auto; width: 60px; flex-direction: row; gap: 3px; }
+    .screen:has(> .keys) .walked-marks i.dot { width: 5px; height: 5px; }
+    .screen:has(> .keys) .walked-marks i.dash { width: 14px; height: 5px; }
+    .screen .title.marks { top: 26px; margin: 0 auto; }
+    .screen .target.unknown { color: var(--wire); }
+    /* view · tree: the tree over a tape (watch-app.js treeSvg, tapeSvg).
+       The way to the letter being keyed lit brass, the letter reached
+       brass and bold; a letter the tree hasn't, _ in grey */
+    .station .tline { fill: none; stroke: var(--wire); stroke-width: 0.8; }
+    .station .tline.on { stroke: var(--brass); stroke-width: 1.2; }
+    .station .troot { fill: var(--graphite); }
+    .station .troot.on { fill: var(--brass); }
+    .station .tl { fill: var(--graphite); font-family: var(--mono); font-size: var(--fs); text-anchor: middle; dominant-baseline: central; }
+    .station .tl.on { fill: var(--brass); }
+    .station .tl.none { fill: var(--wire); }
+    .station .tl.now { fill: var(--brass); font-weight: 700; }
+    .station .tm.dot { fill: var(--dot); }
+    .station .tm.dash { fill: var(--dash); }
+    .station .prompt { fill: var(--brass); font-family: var(--mono); font-size: 12px; dominant-baseline: central; }
+    .station .slash { fill: var(--graphite); font-family: var(--mono); font-size: 8px; text-anchor: middle; dominant-baseline: central; }
+    .station .caret { fill: var(--brass); animation: caret 1s steps(1) infinite; }
+    @keyframes caret { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .station .caret { animation: none; } }
+    /* a list (watch-app.js listScreen): the chosen one rung round the
+       edge in its marks, the arrows by it, the chin under */
+    .screen .morse-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .screen svg.chin { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .screen .chin .switch { pointer-events: auto; }
+    .chin .rule { fill: none; stroke: var(--wire); stroke-width: 1; }
+    .chin .switch circle { fill: var(--bakelite); stroke: var(--paper); stroke-width: 1.6; }
+    .chin .switch circle.hit { fill: transparent; stroke: none; }
+    .chin .switch .lever { fill: var(--paper); transform-origin: var(--pivot); transform: rotate(-30deg); transition: transform 80ms ease-in; }
+    /* START down: the switch shuts, brass, as the station's keys */
+    .chin .switch.down circle:not(.hit) { stroke: var(--brass); }
+    .chin .switch.down .lever { fill: var(--brass); transform: none; }
+    @media (prefers-reduced-motion: reduce) { .chin .switch .lever { transition: none; } }
+    .screen .tray.chin { top: 214px; transform: translateY(-50%); gap: 12px; align-items: center; }
+    .screen .tray.chin span { display: flex; }
+    /* the arrows: paper, brass while their button's held and for a
+       moment after the list steps their way */
+    .screen .spot.arrow { width: 16px; height: 12px; }
+    .screen .spot.arrow.went { animation: went 600ms ease-out forwards; }
+    @keyframes went { from { color: var(--brass); } to { color: var(--paper); } }
+    @media (prefers-reduced-motion: reduce) { .screen .spot.arrow.went { animation: none; } }
+    /* the bar round the foot: a straight key's time, or the message's */
+    .station .bar { fill: none; stroke-width: 3; }
+    .station .bar.track { stroke: var(--wire); stroke-width: 1; }
+    .station .bar.key.dot { stroke: var(--dot); }
+    .station .bar.key.dash { stroke: var(--dash); }
+    .station .bar.key.gap { stroke: var(--graphite); stroke-width: 1.5; }
+    .station .bar.sent { stroke: var(--paper); }
+    .station .tick { stroke: var(--graphite); stroke-width: 1; }
+    /* ⚙ and ▷ on the strip: their buttons' marks, brass while held */
+    /* each a drawn 12 square (watch-app.js ICONS) on the strip's
+       midline, the spots and the tray alike */
+    .screen .spot { position: absolute; transform: translate(-50%, -50%); width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; color: var(--paper); z-index: 1; }
+    .screen .spot.down { color: var(--brass); }
+    .screen :is(.spot, .tray) svg { display: block; overflow: visible; }
+    .screen .tray.tab { top: 144.5px; transform: translateY(-50%); gap: 12px; align-items: center; }
+    .screen .tray.tab span { display: flex; }
+    .screen .hint.foot { position: absolute; top: 202px; left: 0; right: 0; }
+    /* BACK held: it says so, and a bar fills; let go and nothing's lost */
+    .screen .leaving { position: absolute; top: 200px; left: 0; right: 0; font-size: 10px; color: var(--brass); }
+    .screen .leaving::after { content: ""; display: block; width: 90px; height: 2px; margin: 4px auto 0; background: var(--brass); transform-origin: left; animation: leaving 1200ms linear forwards; animation-delay: var(--d, 0ms); }
+    @keyframes leaving { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    /* the tree: the letter walked to, large in the gap under the root, its
+       marks stacked down the gap under it, a dash upright as the tree's
+       own steps down are; the gap is narrow, the column fits it */
+    .screen .walked { position: absolute; top: 64px; left: 0; right: 0; font-size: 32px; color: var(--paper); line-height: 1; pointer-events: none; }
+    .screen .walked-marks { position: absolute; top: 100px; left: 0; right: 0; margin: 0 auto; flex-direction: column; flex-wrap: nowrap; gap: 4px; pointer-events: none; }
+    .screen .walked-marks i.dot { width: 6px; height: 6px; }
+    .screen .walked-marks i.dash { width: 6px; height: 18px; }
+
+    /* the chart, as on a coin */
+    .screen .chart { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .chart text { fill: var(--graphite); font-family: var(--mono); font-size: 12px; text-anchor: middle; }
+    .chart .m.dot { fill: var(--dot); }
+    .chart .m.dash { fill: var(--dash); }
+    .chart .hit { fill: transparent; }
+    .chart .on text { fill: var(--paper); font-weight: 700; }
+    .chart .on .hit { fill: none; stroke: var(--brass); stroke-width: 1; }
+
+    /* the station's tray: the outputs, lit while on */
+    .screen .tray { position: absolute; top: 210px; left: 0; right: 0; display: flex; justify-content: center; gap: 16px; font-size: 14px; }
+    .screen .tray span { color: var(--wire); cursor: default; }
+    .screen .tray span.on { color: var(--paper); }
+
+    /* what's learned, round the edge: a cell a letter */
+    .screen .ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .ring path { fill: none; stroke: var(--wire); stroke-width: 4; stroke-opacity: 0.5; }
+    .ring path.seen { stroke: var(--graphite); stroke-opacity: 1; }
+    .ring path.known { stroke: var(--paper); stroke-opacity: 1; }
+    .ring path.now { stroke: var(--brass); stroke-opacity: 1; }
+
+    /* the game's strikes, as /hero's: three boxes filling by thirds */
+    .screen .strikes { position: absolute; top: 32px; left: 0; right: 0; display: flex; justify-content: center; gap: 4px; }
+    .screen .strikes i { width: 14px; height: 7px; border: 1px solid var(--graphite); background: linear-gradient(var(--paper), var(--paper)) 0 0 / calc(var(--fill, 0) * 100%) 100% no-repeat; }
+
+    /* station: the draft over its list; sending, the letter going out lit */
+    .screen .draft { font-size: 13px; color: var(--paper); max-width: 170px; white-space: pre; overflow: hidden; border-bottom: 1px solid var(--wire); padding-bottom: 3px; }
+    .screen .tx { font-size: 22px; color: var(--graphite); max-width: 190px; word-break: break-all; white-space: pre-wrap; }
+    .screen .tx span.now { color: var(--brass); }
+
+    /* copy: three to choose from */
+    .screen .choices { list-style: none; margin: 0; padding: 0; display: flex; gap: 18px; font-size: 28px; }
+    .screen .choices li { color: var(--graphite); padding: 0 6px; border-bottom: 2px solid transparent; }
+    .screen .choices li.chosen { color: var(--paper); border-bottom-color: var(--brass); }
+    .screen .choices li.answer { color: var(--brass); }
+
+    /* the game: the ground, the runner (the key's disc), hurdles and beams */
+    .screen .game { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .game .ground { stroke: var(--wire); stroke-width: 1.5; }
+    .game .runner circle { fill: var(--paper); }
+    .game .runner.grace { animation: blink 0.2s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0.25; } }
+    @media (prefers-reduced-motion: reduce) { .game .runner.grace { animation: none; opacity: 0.5; } }
+    .game .ob.dot { fill: var(--dot); }
+    .game .ob.dash { fill: var(--dash); }
+    /* three crumbs in a row: it all goes bronze, as /dash's does */
+    .game.bronzed :is(.ob:not(.hit, .excused), .runner circle) { fill: var(--brass); }
+    .game.bronzed .ground { stroke: var(--brass); }
+    .game .ob.hit, .game .ob.excused { fill: var(--wire); }
+    .game .point { fill: var(--brass); }
+    .game .point.taken { opacity: 0; }
+    .game .point.missed { fill: var(--wire); }
+    /* the word coming: what's cleared dim, the letter at the runner brass */
+    .game .word { fill: var(--paper); font-family: var(--mono); font-size: 22px; }
+    .game .word .cleared { fill: var(--graphite); }
+    .game .word .here { fill: var(--brass); }
+    .game .score { fill: var(--graphite); font-family: var(--mono); font-size: 11px; }
+    .game .crumbs circle { fill: var(--wire); }
+    .game .crumbs circle.on { fill: var(--brass); }
+
+    /* the name as a stair (js/core/stair.js), as on the card */
+    .screen .stair { display: block; position: relative; width: 70px; height: calc(var(--h) * 1em); font-size: 13px; }
+    .screen .stair.small { font-size: 10px; width: 100%; }
+    .screen .stair > * { position: absolute; left: calc(50% + var(--dx) * 0.72em); top: calc(var(--y) * 1em); transform: translateX(-50%); line-height: 1; }
+    .screen .stair .stress { color: var(--paper); font-weight: 700; }
+
+    /* the stroke letters' three layers, as on /design/strokes/ */
+    .stroked path { fill: none; }
+    .stroked .scaffold path { stroke: var(--graphite); stroke-width: 1.5; }
+    .stroked .ink path { fill: none; stroke: var(--paper); stroke-width: 1.5; }
+    .stroked .grey path { stroke: var(--wire); }
+    .stroked .fill .dot { stroke: var(--dot); }
+    .stroked .fill .dash { stroke: var(--dash); }
+  </style>
+</head>
+
+<body>
+  <main class="sheet">
+    <h1>garmin app</h1>
+    <p>The watch app on a fēnix 6, as it draws and as its buttons go: START is the key, UP held the menu, the station home. What the watch keeps for itself (LIGHT; DOWN and BACK held) it keeps here too. The same screens as <a href="/design/watch/app/">the app sheet</a>.</p>
+
+    <div class="bench">
+      <div class="watch fenix6" id="watch">
+        <div class="case"></div>
+        <div class="screen" id="screen"></div>
+      </div>
+
+      <div class="controls">
+        <fieldset>
+          <legend>watch</legend>
+          <span class="model">fēnix 6 · 260 px · 64 colours</span>
+          <select id="menus" aria-label="the menus and settings: drawn as the app draws its screens, or as the watch draws its own menus">
+            <option value="app" selected>menus: the app's</option>
+            <option value="watch">menus: the watch's</option>
+          </select>
+          <button id="home">station</button>
+        </fieldset>
+        <fieldset>
+          <legend>key</legend>
+          <select id="keytype" aria-label="the key: how presses become marks">
+            <option value="clean" selected>clean</option>
+            <option value="straight">straight</option>
+            <option value="text">text</option>
+          </select>
+          <select id="keyboard" aria-label="key · text's keyboard">
+            <option value="dial a-z" selected>dial a-z</option>
+            <option value="dial etaoin">dial etaoin</option>
+            <option value="grid a-z">grid a-z</option>
+            <option value="grid qwerty">grid qwerty</option>
+            <option value="grid etaoin">grid etaoin</option>
+          </select>
+          <select id="wpm" aria-label="speed">
+            <option value="5">5 wpm</option>
+            <option value="8">8 wpm</option>
+            <option value="10">10 wpm</option>
+            <option value="12" selected>12 wpm</option>
+            <option value="15">15 wpm</option>
+            <option value="18">18 wpm</option>
+            <option value="20">20 wpm</option>
+            <option value="25">25 wpm</option>
+            <option value="30">30 wpm</option>
+            <option value="35">35 wpm</option>
+            <option value="40">40 wpm</option>
+          </select>
+          <select id="fwpm" aria-label="Farnsworth: the overall speed">
+            <option value="5">farns. 5</option>
+            <option value="8">farns. 8</option>
+            <option value="10">farns. 10</option>
+            <option value="12" selected>farns. 12</option>
+            <option value="15">farns. 15</option>
+            <option value="18">farns. 18</option>
+            <option value="20">farns. 20</option>
+            <option value="25">farns. 25</option>
+            <option value="30">farns. 30</option>
+            <option value="35">farns. 35</option>
+            <option value="40">farns. 40</option>
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>sound</legend>
+          <select id="pitch" aria-label="pitch">
+            <option value="400">400 Hz</option>
+            <option value="500">500 Hz</option>
+            <option value="550">550 Hz</option>
+            <option value="600" selected>600 Hz</option>
+            <option value="650">650 Hz</option>
+            <option value="700">700 Hz</option>
+            <option value="800">800 Hz</option>
+            <option value="900">900 Hz</option>
+            <option value="1000">1000 Hz</option>
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>marks</legend>
+          <select id="dits" aria-label="the dits' shape">
+            <option value="square" selected>dits: square</option>
+            <option value="squircle">dits: squircle</option>
+            <option value="circle">dits: circle</option>
+            <option value="bottom">dits: bottom</option>
+          </select>
+          <select id="dahs" aria-label="the dahs' shape">
+            <option value="wedge" selected>dahs: wedge</option>
+            <option value="squircle">dahs: squircle</option>
+            <option value="rounded">dahs: rounded</option>
+            <option value="chunky">dahs: chunky</option>
+            <option value="long">dahs: long</option>
+            <option value="squat">dahs: squat</option>
+            <option value="skinny">dahs: skinny</option>
+          </select>
+          <select id="draw" aria-label="drawn solid, in outline, or typed">
+            <option value="solid" selected>draw: solid</option>
+            <option value="outline">draw: outline</option>
+            <option value="·–">draw: ·–</option>
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>reading</legend>
+          <label><input type="checkbox" id="pro"> prosigns</label>
+          <label><input type="checkbox" id="cut"> cut numbers</label>
+        </fieldset>
+        <fieldset>
+          <legend>playback</legend>
+          <label><input type="checkbox" id="o-sound" checked> sound</label>
+          <label><input type="checkbox" id="o-flash"> light</label>
+          <label><input type="checkbox" id="o-buzz" checked> vibrate</label>
+        </fieldset>
+        <fieldset>
+          <legend>keyboard</legend>
+          <div class="keys"><b>Space</b> or <b>Enter</b> START, the key · <b>↑</b> UP (held, the menu) · <b>↓</b> DOWN ▷ · <b>Esc</b> BACK ⌫ · <b>L</b> LIGHT</div>
+        </fieldset>
+        <fieldset>
+          <legend>screen</legend>
+          <button id="theme">invert</button>
+        </fieldset>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { createApp } from "/js/design/watch-garmin.js";
+
+    const $ = id => document.getElementById(id);
+    const watch = $("watch");
+
+    /* the five buttons where a fēnix has them, clockwise from twelve
+       (degrees), each with its name outside */
+    const BUTTONS = [["light", "LIGHT", -60], ["up", "UP", -90], ["down", "DOWN", -120], ["start", "START", 60], ["back", "BACK", 120]];
+    const labels = {};
+    for (const [id, label, a] of BUTTONS) {
+      const b = document.createElement("button");
+      b.className = "hw";
+      b.dataset.button = id;
+      b.setAttribute("aria-label", label);
+      b.style.setProperty("--a", `${a}deg`);
+      watch.append(b);
+      const t = document.createElement("span");
+      t.className = "hw-label";
+      t.textContent = label;
+      labels[id] = t;
+      watch.append(t);
+    }
+    /* each button and its name out along its line from the middle */
+    for (const [id, , a] of BUTTONS) {
+      const rad = a * Math.PI / 180;
+      labels[id].style.left = `${160 + 177 * Math.sin(rad)}px`;
+      labels[id].style.top = `${160 - 177 * Math.cos(rad)}px`;
+    }
+
+    const options = () => ({
+      key: $("keytype").value, keyboard: $("keyboard").value, menus: $("menus").value,
+      mode: document.documentElement.classList.contains("light") ? "light" : "dark",
+      wpm: +$("wpm").value, fwpm: +$("fwpm").value,
+      pitch: +$("pitch").value,
+      dits: $("dits").value, dahs: $("dahs").value, draw: $("draw").value,
+      pro: $("pro").checked, cut: $("cut").checked,
+      sound: $("o-sound").checked, buzz: $("o-buzz").checked, flash: $("o-flash").checked,
+    });
+    /* the watch's settings, kept on the device as its
+       Application.Properties keep them: closed and opened again,
+       they're as they were (the sheet's watch kind isn't one) */
+    const KEEP = "dot-dash:garmin-settings";
+    const KEPT = ["menus", "keytype", "keyboard", "wpm", "fwpm", "pitch", "pro", "cut", "dits", "dahs", "draw", "o-sound", "o-flash", "o-buzz"];
+    const keep = () => {
+      try {
+        const k = Object.fromEntries(KEPT.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]));
+        k.mode = document.documentElement.classList.contains("light") ? "light" : "dark";
+        localStorage.setItem(KEEP, JSON.stringify(k));
+      } catch { }
+    };
+    try {
+      const k = JSON.parse(localStorage.getItem(KEEP) ?? "null");
+      if (k) {
+        for (const id of KEPT) if (id in k) { if ($(id).type === "checkbox") $(id).checked = !!k[id]; else if ([...$(id).options].some(o => o.value === k[id])) $(id).value = k[id]; }
+        document.documentElement.classList.toggle("light", k.mode === "light");
+      }
+    } catch { }
+    /* the app turns an output on or off as the boxes here do */
+    const toggle = name => { const box = $(`o-${name}`); box.checked = !box.checked; keep(); };
+    /* a setting changed on the watch (its settings), shown here too */
+    const set = (name, value) => {
+      /* mode: the screen's, which is the sheet's (invert, below) */
+      if (name === "mode") { document.documentElement.classList.toggle("light", value === "light"); keep(); return; }
+      const el = $(name === "key" ? "keytype" : name);
+      if (el.type === "checkbox") el.checked = value; else el.value = value;
+      keep();
+    };
+    const app = createApp({ watch, screen: $("screen"), options, toggle, set });
+    /* farns. is never over wpm, and follows it while they're one */
+    let wpmWas = +$("wpm").value;
+    $("wpm").addEventListener("change", () => {
+      const wpm = +$("wpm").value, f = $("fwpm");
+      if (+f.value >= wpmWas || +f.value > wpm) f.value = wpm;
+      wpmWas = wpm;
+    });
+    $("fwpm").addEventListener("change", () => { if (+$("fwpm").value > +$("wpm").value) $("fwpm").value = $("wpm").value; });
+    for (const id of ["o-sound", "o-buzz", "o-flash"]) $(id).addEventListener("change", () => app.redraw());
+    window.app = app;   // for the checks
+
+    for (const id of ["menus", "keytype", "keyboard", "wpm", "fwpm", "pitch", "pro", "cut", "dits", "dahs", "draw"]) $(id).addEventListener("change", () => app.redraw());
+    $("home").addEventListener("click", () => app.home());
+    for (const id of KEPT) $(id).addEventListener("change", keep);
+    $("theme").addEventListener("click", () => { document.documentElement.classList.toggle("light"); keep(); });
+  </script>
+</body>
+</html>

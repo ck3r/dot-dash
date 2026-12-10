@@ -21,7 +21,7 @@
   --lit: color-mix(in srgb, var(--lamp-on) 85%, var(--lamp-off));   /* just under full: the screen's brightness does the rest */
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: var(--app-h, 100dvh);
   box-sizing: border-box;
 }
 

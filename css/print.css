@@ -37,6 +37,31 @@ body.print { max-width: calc(1040px + 2 * var(--safe-x)); }
   .press .look { position: static; }
 }
 
+/* the mini (a phone): the picture, small, in the corner under the
+   bar while the preview's scrolled away (js/print/main.js); a frame
+   as the others, brass to say it's a way back */
+.mini {
+  position: fixed;
+  z-index: 5;
+  top: calc(4.25rem + var(--safe-top));
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(28vw, 7.5rem);
+  padding: 0.3rem;
+  border: 1px solid var(--wire);
+  background: var(--bakelite);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.mini[hidden] { display: none; }
+.mini.clear { background: repeating-conic-gradient(var(--wire) 0 25%, var(--bakelite) 0 50%) 0 0 / 8px 8px; }
+.mini svg { display: block; width: 100%; height: auto; max-height: min(28vw, 7.5rem); }
+@media (hover: hover) { .mini:hover { border-color: var(--brass); } }
+.mini:focus-visible { border-color: var(--brass); outline: none; }
+@media (min-width: 760px) { .mini { display: none !important; } }
+
 /* ---------- the picture ---------- */
 
 /* the picture as wide as it may be, as tall as its shape makes it
@@ -230,6 +255,7 @@ fieldset:disabled legend { text-decoration: line-through; }
 
 /* ---------- print: the picture alone on the page ---------- */
 @media print {
+  .mini { display: none !important; }
   body.print { padding: 0; max-width: none; background: none; }
   body.print > :not(main),
   .press .choices,

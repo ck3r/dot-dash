@@ -106,4 +106,8 @@ Yes: round dots and pill dashes, blocks, outlines, the middle dot and en dash (Â
 
 Free, no account, nothing to install. Nothing is stored: the design lives in its link. The link holds the text, so opening it sends it to the site to draw its preview; Morse is an encoding, not encryption.
 
+#### Can I sell what I make?
+
+Yes. A design you make here from your own words is yours: ink it, frame it, print it on a shirt, sell it. Use the SVG and PNG however you like, commercially too, with no credit needed (a mention of dot-da.sh is welcome). The same goes for designs made for you by an AI assistant using dot-da.sh. The site itself and its code are under [their own licence](https://dot-da.sh/LICENSE.md).
+
 To hear a message, key it or share it as a link, use [the station](https://dot-da.sh/); every letter's code is in [the reference](https://dot-da.sh/ref/).

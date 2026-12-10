@@ -1,4 +1,4 @@
-# The Morse code tree: every character by its dots and dashes · dot-da.sh
+# The Morse code tree: every character by dots and dashes · dot-da.sh
 
 The Morse code tree: from the start, a dot goes one way and a dash the other, and every letter, number and symbol sits at the end of its own path. E and T are one step down; pick any character and watch it walked down, mark by mark.
 

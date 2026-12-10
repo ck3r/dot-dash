@@ -1,4 +1,4 @@
-# 5NN in Morse code: ..... -. -. (599, a perfect report (cut numbers)) · dot-da.sh
+# 5NN in Morse code: ..... -. -. (599, a perfect report (cut numbers))
 
 5NN in Morse code is ..... -. -., said di-di-di-di-dit dah-dit dah-dit. It's an abbreviation, what operators send to save time. It means: 599, a perfect report (cut numbers). Its letters are sent apart, a letter gap between them. See each letter drawn, and hear it.
 

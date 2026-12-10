@@ -103,6 +103,14 @@
             "@type": "Answer",
             "text": "Free, no account, nothing to install. Nothing is stored: the design lives in its link. The link holds the text, so opening it sends it to the site to draw its preview; Morse is an encoding, not encryption."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I sell what I make?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. A design you make here from your own words is yours: ink it, frame it, print it on a shirt, sell it. Use the SVG and PNG however you like, commercially too, with no credit needed (a mention of dot-da.sh is welcome). The same goes for designs made for you by an AI assistant using dot-da.sh. The site itself and its code are under their own licence."
+          }
         }
       ]
     }
@@ -124,7 +132,9 @@
     <ul id="site-pages" class="site-pages" hidden>
       <li><a href="/">STATION</a></li>
       <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/practice/">PRACTICE</a></li>
       <li><a href="/print/">PRINT</a></li>
+      <li><a href="/lamp/">LAMP</a></li>
       <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
       <li class="rule" role="separator"></li>
       <li><a href="/cross/">KEY CROSS</a></li>
@@ -180,6 +190,9 @@
       </div>
       <p class="privacy">The link holds the text, so opening it sends it to the site (to draw its preview). Morse is an encoding, not encryption.</p>
     </section>
+    <!-- a phone: the picture, small, in the corner while the preview's
+         scrolled away (js/print/main.js, "the mini"); a tap, back to it -->
+    <button type="button" class="mini" id="mini" hidden aria-label="back to the preview" title="back to the preview"></button>
 
     <div class="choices">
       <section class="frame" aria-labelledby="l-text">
@@ -344,6 +357,10 @@
         <section class="qa" aria-labelledby="q5">
           <h3 id="q5">Is it free, and is my message kept?</h3>
           <p>Free, no account, nothing to install. Nothing is stored: the design lives in its link. The link holds the text, so opening it sends it to the site to draw its preview; Morse is an encoding, not encryption.</p>
+        </section>
+        <section class="qa" aria-labelledby="q6">
+          <h3 id="q6">Can I sell what I make?</h3>
+          <p>Yes. A design you make here from your own words is yours: ink it, frame it, print it on a shirt, sell it. Use the SVG and PNG however you like, commercially too, with no credit needed (a mention of dot-da.sh is welcome). The same goes for designs made for you by an AI assistant using dot-da.sh. The site itself and its code are under <a href="/LICENSE.md">their own licence</a>.</p>
         </section>
       <p class="more">To hear a message, key it or share it as a link, use <a href="/">the station</a>; every letter's code is in <a href="/ref/">the reference</a>.</p>
     </section>

@@ -21,7 +21,7 @@ import * as share from "../core/formats.js";
 import { READING } from "../core/morse.js";
 import { spokenWords } from "../shared/voice.js";
 import { createOutputs } from "../shared/outputs.js";
-import { inApp } from "../core/where.js";
+import { inApp, onAndroid } from "../core/where.js";
 import { $, toast, flash } from "../shared/dom.js";
 
 /* the sound list: a tone's wave, the sounder, or the marks spoken
@@ -416,7 +416,7 @@ export function createSettings({ state, sound, logo, ctrlPaddle, timingNow, show
   /* only offer what this phone can do */
   document.querySelector('[data-out="vibrate"]').hidden = !("vibrate" in navigator);
   /* the flashlight: Chrome on Android exposes the torch through the camera */
-  if (!/Android/i.test(navigator.userAgent) || !navigator.mediaDevices?.getUserMedia) $("#torch-choice").remove();
+  if (!onAndroid() || !navigator.mediaDevices?.getUserMedia) $("#torch-choice").remove();   // (desktop site too: core/where.js)
 
   /*
    * ============================================================

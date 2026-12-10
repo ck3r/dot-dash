@@ -31,6 +31,7 @@
 import { $ } from "../shared/dom.js";
 import { createHearing } from "../core/rx-decoder.js";
 import { DECODE } from "../core/morse.js";
+import { inApp } from "../core/where.js";
 
 const KEEP = 24;            // letters of what it heard, shown
 const UNIT = 60;            // ms, a 20 wpm dit: where the reader starts; it learns the sender
@@ -166,6 +167,27 @@ function stop() {
 
 $("#listen").addEventListener("click", listen);
 $("#stop").addEventListener("click", event => { event.stopPropagation(); stop(); });
+
+/* ---------- listening at once: the app's lamp widget ---------- */
+
+/*
+ *   dot-da.sh/lamp/        ready: the intro, listen to press
+ *   dot-da.sh/lamp/#rec    … and listening at once: the app's lamp
+ *                          widget (the 1×1, quick actions), a tap
+ *                          that means nothing else. In the app only,
+ *                          as the station's #rx.sound.rec: a link
+ *                          from anyone, once the mic was allowed,
+ *                          mustn't turn it on (on the web it opens
+ *                          ready, listen still to press)
+ *
+ * It starts small all the same, the flashing's ask still on it. The
+ * address is tidied either way. A tap with the lamp already showing
+ * loads it again (MainActivity's open), so it's only read as it loads.
+ */
+if (/^#rec$/i.test(location.hash)) {
+  history.replaceState(history.state, "", location.pathname + location.search);
+  if (inApp()) listen();
+}
 
 /* ---------- away: the usual ways out ---------- */
 

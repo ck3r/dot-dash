@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hL5uNt4iFoQqiFzfzLR6303NVsjG6mUm/xnnGEiV+4E='; style-src 'self' 'unsafe-inline'; img-src 'self' https://dot-da.sh data: blob:; media-src 'self' https://dot-da.sh data: blob:; font-src 'self' data:; connect-src 'self' https://dot-da.sh; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1c1916">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>practice · dot-da.sh</title>
+  <link rel="canonical" href="https://dot-da.sh/practice/">
+  <meta name="description" content="Morse code practice, as it's taught: send (a character shown, keyed back), copy (a character heard, keyed back), and Koch's groups at full speed, a character more each time you copy 90%.">
+  <meta name="title" content="practice · dot-da.sh">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dot-da.sh/practice/">
+  <meta property="og:title" content="practice · dot-da.sh">
+  <meta property="og:description" content="Morse code practice: send, copy, and Koch\'s groups at full speed.">
+  <meta property="og:image" content="https://dot-da.sh/preview.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://dot-da.sh/practice/">
+  <meta property="twitter:title" content="practice · dot-da.sh">
+  <meta property="twitter:description" content="Morse code practice: send, copy, and Koch\'s groups at full speed.">
+  <meta property="twitter:image" content="https://dot-da.sh/preview.png">
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
+  <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
+  <link rel="stylesheet" href="/css/base.css">
+  <!-- Key hero's page furniture (its top, settings, share menu, keys),
+       and practice over it -->
+  <link rel="stylesheet" href="/css/hero.css">
+  <link rel="stylesheet" href="/css/practice.css">
+  <script type="module" src="/js/shared/nav.js"></script>
+</head>
+
+<body class="hero practice signal" data-state="ready" data-mode="send">
+  <header class="top hero-top">
+    <nav class="crumbs" aria-label="where you are">
+      <ol>
+        <li><a href="/" class="home">dot-da.sh</a></li>
+        <li><h1 data-crumb="top"><span class="crumb-name">PRACTICE</span><span class="visually-hidden">: Morse code practice, send, copy and Koch's groups</span></h1></li>
+      </ol>
+    </nav>
+    <!-- site-pages: the site's pages as plain links, for whoever reads this without its script (a search engine, a link preview); the bar's menu opens them (js/shared/nav.js). Written by npm run nav from js/core/site-pages.js: don't edit by hand -->
+    <ul id="site-pages" class="site-pages" hidden>
+      <li><a href="/">STATION</a></li>
+      <li><a href="/manual/">MANUAL</a></li>
+      <li><a href="/practice/">PRACTICE</a></li>
+      <li><a href="/print/">PRINT</a></li>
+      <li><a href="/lamp/">LAMP</a></li>
+      <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
+      <li class="rule" role="separator"></li>
+      <li><a href="/cross/">KEY CROSS</a></li>
+      <li><a href="/dash/">KEY DASH</a></li>
+      <li><a href="/hero/">KEY HERO</a></li>
+      <li><a href="/stack/">KEY STACK</a></li>
+      <li><a href="/monkey/">MONKEY</a></li>
+      <li><a href="/nibble/">NIBBLE</a></li>
+      <li class="rule" role="separator"></li>
+      <li data-web><a href="/app/">APP</a></li>
+      <li data-web><a href="/extension/">EXTENSION</a></li>
+      <li data-web><a href="/bookmarklet/">BOOKMARKLET</a></li>
+      <li class="rule" role="separator" data-web></li>
+      <li><a href="/design/">DESIGN NOTES</a></li>
+      <li><a href="/privacy/">PRIVACY</a></li>
+    </ul>
+    <!-- /site-pages -->
+    <div class="top-right">
+    <button type="button" id="share-toggle" class="share-toggle" aria-expanded="false" aria-controls="share">share</button>
+    <button type="button" class="profile" id="profile" disabled title="profile (to come)" aria-label="profile (to come)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.6c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/></svg></button>
+    </div>
+  </header>
+
+  <!-- share: the page, at this speed and in this mode -->
+  <section id="share" class="share-menu" hidden aria-label="share">
+    <span class="frame-label">share</span>
+    <button type="button" class="close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+    <div class="pop-body">
+      <div class="rows">
+        <button type="button" data-do="copy-link" title="a link that opens practice at this speed"><span>copy link</span><span class="peek"></span></button>
+      </div>
+      <div class="rows">
+        <button type="button" data-do="share"><span>share…</span></button>
+      </div>
+      <p class="share-note" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <main>
+    <div class="stage">
+      <!--
+        the mode, then what's learned (the order's letters, as the
+        watch's ring: faint not yet, graphite on the way, paper learned,
+        brass the one now), then the one to key, its marks as keyed,
+        and what's said of it
+
+            send   copy   groups
+          K M U R E S N A P T L W …
+                send · 3 in a row
+                       K
+                     ▬ ▪ ▬
+                    K, right
+      -->
+      <div class="modes" role="radiogroup" aria-label="practice">
+        <button type="button" role="radio" data-mode="send" title="a character shown: key it">send</button>
+        <button type="button" role="radio" data-mode="copy" title="a character heard: key it back">copy</button>
+        <button type="button" role="radio" data-mode="groups" title="Koch's groups: five of five, heard at full speed, typed back">groups</button>
+      </div>
+      <p class="learned" id="learned" aria-label="the characters, in the order: learned in full colour"></p>
+      <p class="row-line" id="row-line"></p>
+
+      <div class="one" id="one">
+        <p class="ch" id="ch" aria-live="polite"></p>
+        <p class="marks-keyed" id="keyed" aria-label="as keyed"></p>
+        <p class="say" id="say" aria-live="polite"></p>
+      </div>
+
+      <!-- groups: heard, then typed back, then scored -->
+      <form class="groups" id="groups" autocomplete="off">
+        <p class="say" id="g-say" aria-live="polite"></p>
+        <label class="visually-hidden" for="g-typed">what you heard</label>
+        <input type="text" id="g-typed" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="type what you hear">
+        <p class="g-sent" id="g-sent" aria-live="polite"></p>
+        <div class="g-buttons">
+          <button type="button" id="g-play">play</button>
+          <button type="submit" id="g-check">check</button>
+        </div>
+      </form>
+
+      <button type="button" id="gear" class="corner-gear" aria-expanded="false" aria-controls="tray" aria-label="settings" title="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l2 2M16.6 16.6l2 2M18.6 5.4l-2 2M7.4 16.6l-2 2"/></svg>
+      </button>
+
+      <!-- down the right, as Key hero's: hear it again -->
+      <aside class="settings" aria-label="practice">
+        <p class="score" id="score" title="learned, of the order">0</p>
+        <button type="button" id="hear" title="hear it: the space bar">hear</button>
+      </aside>
+    </div>
+
+    <!-- the keys: dit and dah, a letter judged when you pause -->
+    <section class="keybox" id="keys" aria-label="the keys">
+      <button type="button" class="key" data-lane="." aria-label="dit"><span class="mark">●</span><kbd>[</kbd></button>
+      <button type="button" class="key" data-lane="-" aria-label="dah"><span class="mark">▬</span><kbd>]</kbd></button>
+    </section>
+    <!-- the settings, in the keys' place while they're open, as Key hero's -->
+    <div class="tray-slot" id="tray" role="group" aria-label="settings" hidden>
+      <label class="pick">order <select id="order"></select></label>
+      <div class="flags">
+        <button type="button" id="forget" class="quiet" title="every character's progress, and Koch's count, back to the start (this device)">start over</button>
+      </div>
+      <div class="group">
+        <div class="pair">
+          <label class="fader"><output for="opt-wpm">18</output>
+            <input type="range" id="opt-wpm" min="5" max="40" value="18"><span>wpm</span></label>
+          <label class="fader"><output for="opt-fwpm">10</output>
+            <span class="track"><input type="range" id="opt-fwpm" min="3" max="40" value="10"><i class="cap" aria-hidden="true"></i></span><span title="Farnsworth: the speed overall, the spaces between letters stretched to make it (groups)">farns.</span></label>
+        </div>
+        <span class="group-name">speed</span>
+      </div>
+    </div>
+  </main>
+
+  <p id="toast" class="toast" aria-live="polite" hidden></p>
+
+  <script type="module" src="/js/practice/main.js"></script>
+</body>
+</html>

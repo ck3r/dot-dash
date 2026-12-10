@@ -24,15 +24,30 @@
  * THE DETECTOR
  *
  * A Goertzel filter answers one question cheaply: how much of this
- * pitch is in these samples? A row of them, 300 to 1200 Hz, finds
- * the strongest pitch (nobody tells us what the sender's is), and
- * that one is followed.
+ * pitch is in these samples? A row of them finds the pitch that's
+ * keyed (nobody tells us what the sender's is), and that one is
+ * followed. Keyed, not loudest: a room hums, a fridge, a fan, mains
+ * at 50 or 60 Hz spilling up the row, louder than a far-off beeper
+ * but steady. So each pitch is scored by how far its loud moments
+ * stand over its usual level (lately), and a keyed tone, on and off,
+ * stands far over a steady one, or a hiss:
+ *
+ *   keyed   ▁█▁▁███▁█▁    loud over usual: 20 dB and more
+ *   hiss    ▃▅▂▄▆▃▂▅▃▄    loud over usual: 8 or so
+ *   hum     ▆▆▆▆▆▆▆▆▆▆    loud over usual: a few
+ *
+ * Where to listen: 300 Hz to 6 kHz. A speaker plays the pitch it's
+ * given, but a small beeper (a watch's: a piezo disc) is loudest far
+ * above it, near its own ring, 3 to 5 kHz: a watch at 1000 Hz
+ * measured its 1000 a mere 7 dB over the room and its 5000 45 dB
+ * over (tests/rx-recordings.cjs). The most keyed is followed, wherever.
  *
  * The tone's loudness isn't known either, and it fades. So two
- * levels are followed: the floor (how loud "nothing" is) and the
- * peak (how loud the tone is, lately). The key is down above about
- * half way between them, up again under a third: the space between
- * stops a wavering tone from chattering.
+ * levels are followed: the floor (how loud "nothing" usually is,
+ * learned while the key's up) and the peak (how loud the tone is,
+ * lately). The key is down above about half way between them, up
+ * again under a third: the space between stops a wavering tone from
+ * chattering.
  *
  *   peak  ─────────╮      ╭────────────
  *                  │      │
@@ -40,9 +55,25 @@
  *   off   ┄┄┄┄┄┄┄┄┄│┄┄┄┄┄┄│┄┄┄┄┄┄┄┄┄┄┄┄   a third
  *   floor ─────────╯      ╰────────────
  *
- * A clap or a knock is loud at every pitch at once; a tone is loud
- * at one. So the key only goes down when a fair share of ALL the
- * sound is at the pitch followed ("pure" below).
+ * Noise is loud now and then at any pitch, just by chance: so a mark
+ * has to stand well over the floor (STAND_OUT), the floor being the
+ * noise's usual level, not its quietest moment (followed so, every
+ * chance bump of the room stood over it, and was read as a dit).
+ *
+ * And a tone is narrow. A clap, a knock, a voice, a rustle are loud
+ * over a spread of pitches; a tone at one. So the key only goes down
+ * when the pitch followed is well over the pitches either side of it
+ * (`narrow` below), heard over a longer look (24 ms) that can tell
+ * them apart:
+ *
+ *        tone              noise, a voice
+ *          █
+ *          █
+ *      ▁   █   ▁         ▆   ▇   ▅
+ *     -150 f +150       -150 f +150
+ *
+ * 150 Hz to either side is never another of the tone's own parts (they
+ * lie whole pitches apart, 300 Hz and more), and is often a voice's.
  *
  * The tone's shape, too (`wave`): a sine is its pitch and nothing
  * else; the others carry it again at twice and three times the
@@ -57,6 +88,42 @@
  * measured while the key's down, less what's there while it's up
  * (noise has something at every pitch). A guess: a small speaker and
  * a microphone both colour a tone on the way.
+ *
+ * Behind, a little. Finding a new pitch takes a while (a tenth of a
+ * second when it's clear, a third in noise as loud as the tone), and
+ * the first letter would be gone before it's followed. So the key is read
+ * LAG_MS behind the pitch: the newest sound says which pitch, and
+ * the sound from a moment ago is read at it, the first dit and all.
+ *
+ *   samples ──────────────────────────────────────────► now
+ *                 ├─ read for the key ─┤      ├─ which pitch? ─┤
+ *                 └────────── LAG_MS ─────────┘
+ *
+ * The times it gives are the sound's own, so a key down at 2.1 s is
+ * at 2.1 s on the tape however late it was said.
+ *
+ * HOLDING. Far off, the tone sinks towards the room, and the search
+ * is what goes first: it wanders, or never settles. So the listener
+ * can hold the pitch (`hold`; Lock, in rx: the pitch it hears now).
+ * Held, there's nothing to find:
+ *
+ *   - it listens at that pitch alone, and a mark needs less over the
+ *     floor (HELD_STAND_OUT), the room's chance bumps at every other
+ *     pitch no longer in the running;
+ *   - its look is twice as long (16 ms): a longer look hears a
+ *     narrower band, and less of the room;
+ *   - and it's read at once, not LAG_MS behind.
+ *
+ * The watch's recording against its room, quieter and quieter, read
+ * whole: found, to 3 dB down (then a PARIS lost to the search, and
+ * nothing past 24); held, to 18, and most of it to 30. Six dB is
+ * twice as far. Holding the speed too (a look half a dit long, a
+ * change lasting a third of one) read no further: left out.
+ *
+ * A held pitch still drifts: a beeper warming, a battery tiring, a
+ * sender walking (sound's own Doppler: 1.5 m/s moves 5 kHz by 22 Hz).
+ * So it's followed within TRACK either side, to whichever there has
+ * been loudest while the key's down.
  */
 /**
  * What a reader says of each mark it reads (THE READER, below).
@@ -77,6 +144,9 @@
  * @typedef {"letter" | "word"} Space
  * @typedef {"sine" | "triangle" | "square" | "sawtooth"} Wave
  * @typedef {{ at: number, level: number, down: boolean, ms?: number }} Level
+ * What the listener holds the detector to (HOLDING, below): the
+ * pitch, in Hz.
+ * @typedef {{ pitch?: number }} Hold
  *
  * @typedef {object} ReaderOptions
  * @property {number} [unit]                          the dit expected, ms
@@ -90,31 +160,87 @@
 
 const WINDOW_MS = 8;        // each look: short enough for a 40 wpm dit (30 ms)
 const HOP_MS = 4;           // looks overlap by half: edges land within 4 ms
-const SETTLE = 3;           // looks in a row before the key changes (12 ms): a crackle isn't a mark
+const SETTLE = 4;           // looks in a row before the key changes (16 ms): a crackle isn't a mark (a 40 wpm dit is 30)
+const LEARN = 75;           // looks (300 ms) the room's levels are learned quickly, at the start
 /** @type {number[]} */
-const PITCHES = [];
+const PITCHES = [];         // finer where speakers play, coarser where beepers ring
 for (let f = 300; f <= 1200; f += 50) PITCHES.push(f);
-const PURE = 0.05;          // the pitch's share of all the sound, to go down
-const STAND_OUT = 3;        // the peak over the floor, for there to be a signal at all
-const QUIET = 1e-4;         // under this, it's silence whatever the ratio
+for (let f = 1300; f <= 6000; f += 100) PITCHES.push(f);
+const NARROW_MS = 24;       // the longer look, to tell the pitch from those beside it
+const BESIDE = 150;         // Hz to either side
+const NARROW = 4;           // the pitch over those beside it (power), to go down
+const STAND_OUT = 4;        // a mark over the floor (amplitude: 12 dB)
+const QUIET = 3e-5;         // under this, it's silence whatever the ratio (a quiet room, high up: 2.5e-5)
+const BELOW = 23;           // dB under the loudest pitch, where being keyed stops counting
+const LAG_MS = 250;         // the key is read this far behind the pitch (below)
+/* held (HOLDING, below) */
+const TRACK = 60;           // Hz either side a held pitch is followed
+const TRACK_STEP = 10;      // Hz between the pitches it's followed over
+const HELD_STAND_OUT = 3.5; // a mark over the floor (11 dB): noise at one pitch can't pass for a tone at another
+const HELD_LOOK_MS = 16;    // a look: still half a 40 wpm dit
 
 /**
  * @param {object} o
  * @param {number} o.sampleRate
+ * @param {Hold | null} [o.hold]
  * @param {(down: boolean, at: number) => void} [o.key]
  * @param {(at: number) => void} [o.tick]
  * @param {(level: Level) => void} [o.level]
  */
-export function createDetector({ sampleRate, key = () => { }, tick = () => { }, level = () => { } }) {
-  const size = Math.max(16, Math.round(sampleRate * WINDOW_MS / 1000));
+export function createDetector({ sampleRate, hold = null, key = () => { }, tick = () => { }, level = () => { } }) {
+  const held = hold?.pitch ? Math.max(TRACK + 100, Math.min(hold.pitch, sampleRate * 0.45 - TRACK)) : 0;   // Hz, or 0: found
+  /* held, a longer look: it hears a narrower band, and less of the room */
+  const size = Math.max(16, Math.round(sampleRate * (held ? HELD_LOOK_MS : WINDOW_MS) / 1000));
   const hop = Math.max(8, Math.round(sampleRate * HOP_MS / 1000));
   const hopMs = hop * 1000 / sampleRate;
-  const coeff = PITCHES.map(f => 2 * Math.cos(2 * Math.PI * f / sampleRate));
-  const ring = new Float32Array(size);
-  const score = new Float64Array(PITCHES.length);   // each pitch's power, lately
+  const standOut = held ? HELD_STAND_OUT : STAND_OUT;
+  const PITCHES_HERE = PITCHES.filter(f => f < sampleRate * 0.45);  // what this rate can hold
+  const coeff = PITCHES_HERE.map(f => 2 * Math.cos(2 * Math.PI * f / sampleRate));
+  /* a held pitch: the pitches it's followed over, around it */
+  const near = held ? Array.from({ length: 2 * TRACK / TRACK_STEP + 1 }, (_, i) => held - TRACK + i * TRACK_STEP) : [];
+  const nearHeard = new Float64Array(near.length);       // each one's power, lately (half a second)
+  let nearAt = near.length >> 1;                         // the one followed
+  const longSize = Math.max(size, Math.round(sampleRate * NARROW_MS / 1000));
+  const longFade = Float32Array.from({ length: longSize }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (longSize - 1)));
+  /* held, there's no pitch to find: behind only as far as the longer
+     look needs to be centred on the key's */
+  const lag = held ? Math.round((longSize - size) / 2) : Math.round(sampleRate * LAG_MS / 1000);
+  const lagMs = lag * 1000 / sampleRate;
+  /* the sound lately: enough for the newest look, and the longer one
+     around the look LAG_MS back (centred on it) */
+  const centre = Math.round((longSize - size) / 2);
+  const histSize = lag + size + centre + 1;
+  const hist = new Float32Array(histSize);
+  /* samples ending `back` samples ago, `len` of them, through `fade` (or none):
+     the Goertzel's power at g Hz */
+  /** @param {number} g @param {number} len @param {number} back @param {Float32Array | null} fade */
+  function power(g, len, back, fade) {
+    const c = 2 * Math.cos(2 * Math.PI * g / sampleRate);
+    const start = at - back - len + histSize * 2;
+    let s1 = 0, s2 = 0;
+    for (let i = 0; i < len; i++) {
+      const x = hist[(start + i) % histSize];
+      const s0 = (fade ? x * fade[i] : x) + c * s1 - s2;
+      s2 = s1; s1 = s0;
+    }
+    return s1 * s1 + s2 * s2 - c * s1 * s2;
+  }
+  const still = (QUIET * size / 2) ** 2;                  // QUIET, as a look's power
+  const score = new Float64Array(PITCHES_HERE.length);   // each pitch's peaks over its usual, lately (dB)
+  const loud = new Float64Array(PITCHES_HERE.length);    // its power's peaks, lately
+  const hush = new Float64Array(PITCHES_HERE.length);    // and its average
+  const heard = new Float64Array(PITCHES_HERE.length);   // its power, all told (for the pitch between steps)
   let at = 0, filled = 0, sinceLook = 0, seen = 0;  // seen: samples so far
-  let pitch = 0;                                    // index into PITCHES
-  let floor = 0, peak = 0;
+  let pitch = 0;                                    // the pitch followed: an index into PITCHES_HERE
+  let floor = 0, peak = 0, looks = 0;
+  let carried = false;                              // a mark at this pitch, yet
+  let said = -1;                                    // the pitch the last mark was heard at
+  let saidHz = 0;                                   // and in Hz
+  /* the pitch followed, in Hz; and which it is (held: always the same
+     one, however it drifts) */
+  const followed = () => held ? near[nearAt] : PITCHES_HERE[pitch];
+  const which = () => held ? 0 : pitch;
+  let top = -Infinity;                              // the loudest pitch's peaks, dB
   let down = false, run = 0, runFrom = 0;
 
   /* the pitch and its next two, each look, through a window that
@@ -126,60 +252,125 @@ export function createDetector({ sampleRate, key = () => { }, tick = () => { }, 
   /** @param {number[]} into */
   function parts(into) {
     for (let k = 0; k < 3; k++) {
-      const f = PITCHES[pitch] * (k + 1);
+      const f = saidHz * (k + 1);
       if (f > sampleRate * 0.45) { into[k] += (0 - into[k]) * 0.05; continue; }
-      const c = 2 * Math.cos(2 * Math.PI * f / sampleRate);
-      let s1 = 0, s2 = 0;
-      for (let i = 0; i < size; i++) {
-        const s0 = ring[(at + i) % size] * fade[i] + c * s1 - s2;
-        s2 = s1; s1 = s0;
-      }
-      into[k] += (s1 * s1 + s2 * s2 - c * s1 * s2 - into[k]) * 0.05;
+      into[k] += (power(f, size, lag, fade) - into[k]) * 0.05;
     }
   }
 
+  /* the pitch followed against those BESIDE it, over the longer look
+     (around the look LAG_MS back) */
+  function narrow() {
+    const f = followed();
+    const back = Math.max(0, lag - centre);
+    const beside = (power(f - BESIDE, longSize, back, longFade) + power(f + BESIDE, longSize, back, longFade)) / 2;
+    return beside > 0 ? power(f, longSize, back, longFade) / beside : Infinity;
+  }
+
   function look() {
-    const now = seen * 1000 / sampleRate;
-    let energy = 0, best = 0, bestPower = 0, power = 0;
-    for (let i = 0; i < size; i++) { const x = ring[(at + i) % size]; energy += x * x; }
-    for (let p = 0; p < PITCHES.length; p++) {
+    const now = seen * 1000 / sampleRate - lagMs;     // the time of the sound read for the key
+    if (held) follow(); else search();
+    const a = 2 * Math.sqrt(Math.max(power(followed(), size, lag, null), 0)) / size;   // the tone's amplitude, LAG_MS back
+    afterwards(a, now);
+  }
+
+  /* a held pitch, followed as it drifts (HOLDING): whichever of
+     those near it has been loudest lately, on and off. The room is as
+     loud at one of them as the next, so the tone, wherever it's gone,
+     stands out of it; and it's heard between marks too, so a tone
+     that's slid off the look's narrow band is found again */
+  function follow() {
+    let best = nearAt;
+    for (let k = 0; k < near.length; k++) {
+      nearHeard[k] += (power(near[k], size, lag, null) - nearHeard[k]) * 0.01;
+      if (nearHeard[k] > nearHeard[best]) best = k;
+    }
+    nearAt = best;
+  }
+
+  function search() {
+    let best = 0, bestPower = -Infinity, topNow = -Infinity;
+    const start = at - size + histSize;
+    for (let p = 0; p < PITCHES_HERE.length; p++) {
       let s1 = 0, s2 = 0;
       const c = coeff[p];
       for (let i = 0; i < size; i++) {
-        const s0 = ring[(at + i) % size] + c * s1 - s2;
+        const s0 = hist[(start + i) % histSize] + c * s1 - s2;
         s2 = s1; s1 = s0;
       }
       const pw = s1 * s1 + s2 * s2 - c * s1 * s2;
-      score[p] = score[p] * 0.997 + pw;
+      /* in decibels (a quiet under silence's own counts as silence:
+         near nothing, any flicker would be "far over" it). The peaks
+         up fast and down over several seconds, so a pause between
+         messages doesn't forget the tone; the average over a second
+         or so (quickly while the room's being learned). Not the lows:
+         noise's own power swings by 20 dB look to look, and its lows
+         stood as far under its peaks as a tone's silences did */
+      heard[p] = heard[p] * 0.997 + pw;
+      const db = 10 * Math.log10(pw + still);
+      if (!looks) loud[p] = hush[p] = db;
+      loud[p] += (db - loud[p]) * (db > loud[p] ? 0.3 : 0.0004);
+      hush[p] += (db - hush[p]) * (looks < LEARN ? 0.05 : 0.005);
+      /* the lead, over a fraction of a second: a beeper's parts are
+         all keyed, and only a steady lead keeps one followed. Counted
+         from no lower than BELOW under the loudest pitch: a pitch that
+         only hears the tone's spill, far down, is keyed just as much,
+         and mustn't win for it */
+      score[p] += (loud[p] - Math.max(hush[p], top - BELOW) - score[p]) * 0.03;
       if (score[p] > bestPower) { bestPower = score[p]; best = p; }
-      if (p === pitch) power = pw;
+      if (loud[p] > topNow) topNow = loud[p];
     }
-    /* another pitch takes over only when it's clearly the stronger */
-    if (best !== pitch && score[best] > 1.5 * score[pitch]) {
+    top = topNow;
+    /* another pitch takes over only when it's clearly the more keyed;
+       one beside it a little more easily (the same tone, likely, its
+       pitch now better heard: an 8 ms look hears a tone across several
+       of the row's steps), and keeping the levels learned. Until the
+       pitch followed has carried a mark it has nothing to keep, and
+       gives way sooner: the first letter is caught */
+    const near = Math.abs(best - pitch) <= 2;
+    if (best !== pitch && score[best] > score[pitch] + (near ? 1 : carried ? 6 : 2)) {
       pitch = best;
-      partsDown.fill(0); partsUp.fill(0); downLooks = 0;
-      return;                       // this look was measured at the old pitch: the next one counts
+      carried = false;
+      if (!near) {
+        /* its own levels, from the start: not the last pitch's */
+        const amp = (/** @type {number} */ db) => 2 * Math.sqrt(10 ** (db / 10)) / size;
+        floor = amp(hush[best]); peak = amp(loud[best]);
+      }
     }
-    const a = 2 * Math.sqrt(Math.max(power, 0)) / size;               // the tone's amplitude
-    const pure = energy > 0 ? 2 * power / (size * energy) : 0;        // 1: nothing but the tone
-    /* the floor falls fast and rises slowly; the peak, the other way */
-    floor += (a - floor) * (a < floor ? 0.1 : 0.002);
+  }
+
+  /** @param {number} a @param {number} now */
+  function afterwards(a, now) {
+    /* the floor: the noise's usual level, learned while the key's up
+       (quickly at first, to have one), up slowly so a mark beginning
+       doesn't lift it, down a little faster */
+    looks++;
+    if (!down) floor += (a - floor) * (looks < 50 ? 0.2 : a > floor ? 0.01 : 0.03);
     /* (a tone that's fading is followed down while it's on: the next
        mark is measured against this one, not one from seconds ago) */
     peak += (a - peak) * (a > peak ? 0.2 : down ? 0.08 : 0.0015);
     const span = peak - floor;
-    const there = peak > QUIET && peak > floor * STAND_OUT;
-    const want = there && (down ? a > floor + span * 0.3 : a > floor + span * 0.45 && pure > PURE);
+    const there = peak > QUIET && peak > floor * standOut;
+    const want = there && (down
+      ? a > floor + span * 0.3
+      : a > floor * standOut && a > floor + span * 0.45 && narrow() > NARROW);
     if (want !== down) {
       if (!run) runFrom = now - hopMs;       // it changed somewhere in the hop just heard
       if (++run >= SETTLE) {
         down = want;
         run = 0;
+        if (down) {
+          carried = true;
+          /* the shape, measured afresh when the marks come at another pitch */
+          if (said !== which()) { partsDown.fill(0); partsUp.fill(0); downLooks = 0; }
+          said = which();
+          saidHz = followed();
+        }
         key(down, Math.max(0, runFrom));
       }
     } else {
       run = 0;
-      if (there) { parts(down ? partsDown : partsUp); if (down) downLooks++; }
+      if (there && said === which()) { parts(down ? partsDown : partsUp); if (down) downLooks++; }
     }
     tick(now);
     level({ at: now, level: there && span > 0 ? Math.max(0, Math.min(1, (a - floor) / span)) : 0, down });
@@ -190,21 +381,26 @@ export function createDetector({ sampleRate, key = () => { }, tick = () => { }, 
     /** @param {ArrayLike<number>} samples */
     feed(samples) {
       for (let i = 0; i < samples.length; i++) {
-        ring[at] = samples[i];
-        at = (at + 1) % size;
+        hist[at] = samples[i];
+        at = (at + 1) % histSize;
         seen++;
-        if (filled < size) filled++;
-        if (++sinceLook >= hop && filled === size) { sinceLook = 0; look(); }
+        if (filled < histSize) filled++;
+        if (++sinceLook >= hop && filled === histSize) { sinceLook = 0; look(); }
       }
     },
     /* the pitch, to the nearest 10 Hz: between the row's own steps,
        by how its two neighbours compare */
     get pitch() {
-      const l = score[pitch - 1], c = score[pitch], r = score[pitch + 1];
-      if (!(l > 0 && c > 0 && r > 0)) return PITCHES[pitch];
+      if (held) return Math.round(near[nearAt] / 10) * 10;
+      /* (the last mark's: the pitch followed between messages may
+         wander off into the room) */
+      const at = said >= 0 ? said : pitch;
+      const l = heard[at - 1], c = heard[at], r = heard[at + 1];
+      if (!(l > 0 && c > 0 && r > 0)) return PITCHES_HERE[at];
       const bend = Math.log(l) - 2 * Math.log(c) + Math.log(r);
       const lean = bend < 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (Math.log(l) - Math.log(r)) / bend)) : 0;
-      return Math.round((PITCHES[pitch] + lean * 50) / 10) * 10;
+      const step = (PITCHES_HERE[at + 1] - PITCHES_HERE[at - 1]) / 2;
+      return Math.round((PITCHES_HERE[at] + lean * step) / 10) * 10;
     },
     /* "sine", "triangle", "square", "sawtooth", or null: not enough heard */
     /** @returns {Wave | null} */
@@ -217,7 +413,12 @@ export function createDetector({ sampleRate, key = () => { }, tick = () => { }, 
       return second > 0.25 ? "sawtooth" : third > 0.2 ? "square" : third > 0.055 ? "triangle" : "sine";
     },
     get down() { return down; },
-    get now() { return seen * 1000 / sampleRate; }
+    /* the sound still to be read (LAG_MS of it) read out, as silence follows */
+    drain() { this.feed(new Float32Array(lag + size)); },
+    /* the time of the sound read for the key */
+    get now() { return seen * 1000 / sampleRate - lagMs; },
+    /* and of the newest sound fed in */
+    get fed() { return seen * 1000 / sampleRate; }
   };
 }
 
@@ -450,13 +651,15 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
 /**
  * @param {ReaderOptions & {
  *   sampleRate: number,
+ *   hold?: Hold | null,
  *   key?: (down: boolean, at: number) => void,
  *   level?: (level: Level) => void }} options
  */
-export function createHearing({ sampleRate, unit, known, expect, mark, space, key = () => { }, level = () => { } }) {
+export function createHearing({ sampleRate, hold = null, unit, known, expect, mark, space, key = () => { }, level = () => { } }) {
   const reader = createReader({ unit, known, expect, mark, space });
   const detector = createDetector({
     sampleRate,
+    hold,
     key(down, at) { if (down) reader.down(at); else reader.up(at); key(down, at); },
     tick: at => reader.tick(at),
     level
@@ -464,10 +667,12 @@ export function createHearing({ sampleRate, unit, known, expect, mark, space, ke
   return {
     feed: (/** @type {ArrayLike<number>} */ samples) => detector.feed(samples),
     flush() {
+      detector.drain();
       if (detector.down) { reader.up(detector.now); key(false, detector.now); }
       reader.flush();
     },
     get pitch() { return detector.pitch; },
+    get fed() { return detector.fed; },
     get wave() { return detector.wave; },
     get settled() { return reader.settled; },
     get wpm() { return reader.wpm; },
@@ -488,13 +693,13 @@ export function createHearing({ sampleRate, unit, known, expect, mark, space, ke
  */
 /**
  * @param {ArrayLike<number>} samples @param {number} sampleRate
- * @param {Omit<ReaderOptions, "known"> & { level?: (level: Level) => void }} [options]
+ * @param {Omit<ReaderOptions, "known"> & { hold?: Hold | null, level?: (level: Level) => void }} [options]
  * @returns {{ morse: string, wpm: number, fwpm: number, pitch: number, wave: Wave | null }}
  */
-export function hear(samples, sampleRate, { unit = 60, expect = null, mark = () => { }, space = () => { }, level = () => { } } = {}) {
+export function hear(samples, sampleRate, { unit = 60, hold = null, expect = null, mark = () => { }, space = () => { }, level = () => { } } = {}) {
   /** @type {[boolean, number][]} */
   const keyed = [];
-  const first = createHearing({ sampleRate, unit, expect, level, key: (down, at) => keyed.push([down, at]) });
+  const first = createHearing({ sampleRate, hold, unit, expect, level, key: (down, at) => keyed.push([down, at]) });
   first.feed(samples);
   first.flush();
   let morse = "";

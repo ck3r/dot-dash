@@ -1,4 +1,4 @@
-# QRZ in Morse code: --.- .-. --.. (you are being called by …) · dot-da.sh
+# QRZ in Morse code: --.- .-. --.. (you are being called by …)
 
 QRZ in Morse code is --.- .-. --.., said dah-dah-di-dah di-dah-dit dah-dah-di-dit. It's a Q code: you are being called by …. Sent with a question mark, QRZ? asks: who is calling me? Its letters are sent apart, a letter gap between them. See each letter drawn, and hear it.
 

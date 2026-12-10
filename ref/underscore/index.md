@@ -1,4 +1,4 @@
-# _ (underscore) in Morse code: ..--.- (di-di-dah-dah-di-dah) · dot-da.sh
+# _ (underscore) in Morse code: ..--.- (di-di-dah-dah-di-dah)
 
 _ (underscore) in Morse code is ..--.-, said di-di-dah-dah-di-dah. See it drawn, hear it, and find its place in the Morse tree.
 

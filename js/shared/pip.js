@@ -33,7 +33,12 @@ export const PIP_CSS = `
   .card.light, body.light { --bk: #ebe5d7; --pa: #1f1b17; --gr: #6d665b; --wi: #c2baab; --br: #9a6a12; --dot: #c4412e; --dash: #2b69ad; }
   .card.plain, body.plain { --dot: var(--pa); --dash: var(--pa); }
   body { margin: 0; background: var(--bk); color: var(--pa); font: 13px ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
-    display: grid; grid-template-rows: 1fr auto; height: 100vh; box-sizing: border-box; border: 1px solid var(--wi); overflow: hidden; }
+    display: grid; grid-template-rows: 1fr auto; height: 100vh; box-sizing: border-box; border: 1px solid var(--wi); overflow: hidden;
+    /* the window's own corners: the system rounds them (Windows 11 8px,
+       Android more, the app's own below), and a square border clipped
+       by them broke off at each corner; rounded as they are, the wire
+       and the brass go all the way round */
+    border-radius: var(--corner, 8px); }
   body.down { border-color: var(--br); box-shadow: inset 0 0 22px rgba(214,166,80,.18); }
   .now { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 0; }
   /* the window can be dragged bigger: the code and its character grow with it */

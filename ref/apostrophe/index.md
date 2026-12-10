@@ -1,4 +1,4 @@
-# ' (apostrophe) in Morse code: .----. (di-dah-dah-dah-dah-dit) · dot-da.sh
+# ' (apostrophe) in Morse code: .----. (di-dah-dah-dah-dah-dit)
 
 ' (apostrophe) in Morse code is .----., said di-dah-dah-dah-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
 

@@ -43,10 +43,14 @@ const resetSyncs = [];
 
 /* ---------- what's kept: the address first, then the browser ---------- */
 
+/* an old link's choices after the # are pairs (kind=rings); a bare
+   word is the bar's, a popup to open (nav.js: #preferences), not ours */
+function oldLink() { return location.hash.includes("=") ? location.hash.slice(1) : ""; }
+
 function load({ hashOnly = false } = {}) {
   /* the query, and an old link's # over it (pasted in the bar while
      the page is open: that alone, not mixed with what's here) */
-  const q = [...(hashOnly ? [] : new URLSearchParams(location.search)), ...new URLSearchParams(location.hash.slice(1))];
+  const q = [...(hashOnly ? [] : new URLSearchParams(location.search)), ...new URLSearchParams(oldLink())];
   /* a link is the whole of it: what isn't in it is as it starts, not
      as this browser last had it, so it opens as it was made */
   let kept = {};
@@ -58,7 +62,8 @@ const link = () => { const q = styleQuery(state); return `${siteOrigin()}/print/
 
 function keep() {
   const q = styleQuery(state);
-  history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}`);
+  const word = oldLink() ? "" : location.hash;       // the bar's (#preferences), left for it
+  history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${word}`);
   try { localStorage.setItem(KEEP, JSON.stringify(state)); } catch { }
 }
 
@@ -84,6 +89,7 @@ function render() {
   const box = held ?? fits;
   $("#paper").innerHTML = svgOf({ ...art, box }, { over: h.svg });
   $("#paper").classList.toggle("clear", state.clear);
+  drawMini();
 
   /* reads: what the picture says, decoded as drawn */
   const rb = readBack(res, words, spacing);
@@ -384,7 +390,48 @@ $("#copy-link").addEventListener("click", async () => {
 });
 
 /* an old link's # pasted in the bar while the page is open */
-addEventListener("hashchange", () => { state = load({ hashOnly: true }); render(); });
+addEventListener("hashchange", () => { if (!oldLink()) return; state = load({ hashOnly: true }); render(); });
+
+
+/*
+ * The mini (a phone): the preview is above the choices, so changing
+ * one scrolls the picture away just when you'd look at it. While
+ * most of it is out of sight, a small copy rides in the corner under
+ * the bar (the handles left off: it's to look at); a tap goes back up.
+ *
+ *   ┌ dot-da.sh / PRINT ──────┐
+ *   │ ┌ layout ──────┐ ┌────┐ │
+ *   │ │ ( ) lines    │ │ ◎  │ │  ← the mini
+ *   │ │ (•) rings    │ └────┘ │
+ *   │ │ apart ━━┃━━━         │
+ *
+ * A side-by-side bench (wider) keeps the preview stuck in sight
+ * already, so there's no mini there.
+ */
+const phone = matchMedia("(max-width: 759.98px)");
+let paperAway = false;
+
+function drawMini() {
+  const mini = $("#mini");
+  mini.hidden = !(phone.matches && paperAway);
+  if (mini.hidden) return;
+  const svg = $("#paper svg")?.cloneNode(true);
+  if (!svg) return mini.replaceChildren();
+  svg.querySelector(".arch")?.remove();
+  svg.removeAttribute("role");
+  svg.setAttribute("aria-hidden", "true");
+  mini.replaceChildren(svg);
+  mini.classList.toggle("clear", state.clear);
+}
+
+/* away: less than a third of it showing below the bar */
+new IntersectionObserver(([e]) => { paperAway = e.intersectionRatio < 0.34; drawMini(); },
+  { threshold: [0, 0.34, 1], rootMargin: `-${$("header.top")?.offsetHeight ?? 0}px 0px 0px 0px` }).observe($("#paper"));
+phone.addEventListener("change", drawMini);
+$("#mini").addEventListener("click", () => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("#paper").scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+});
 
 render();
 

@@ -106,10 +106,12 @@ At the foot of the tray, *report* shows what's needed to help with a problem, to
 
 Switch to **rx** and the station reads Morse onto the tape. In rx, ♪ and ☼ choose what it reads:
 
-- **♪ sound**: Tap to listen with the microphone, or open a recording (a sound, or a video's sound), or drop one onto the tape. *isolate* plays back only the tone that was read, without the noise around it.
+- **♪ sound**: Tap to listen with the microphone, or open a recording (a sound, or a video's sound), or drop one onto the tape. *isolate* plays back only the tone that was read, without the noise around it. To read a sender from further off, hold it close until its pitch shows in the corner of the tape, tap *lock*, then step back: the station listens at that pitch alone. Tap it again to let it find the pitch itself.
 - **☼ light**: Point the camera at a lamp and tap it: the ring is what's watched (drag it, pinch or zoom). *lamp* reads how bright the ring is; *blink* reads how much it changes, for a light that doesn't go fully dark (keep the camera still). A video works too.
 
 The first time, the phone or browser asks for the microphone or the camera. What's heard or seen stays on this device.
+
+To see what's heard rather than read it, [the lamp](https://dot-da.sh/lamp/) lights a whole screen with each mark.
 
 ### sharing
 
@@ -123,8 +125,9 @@ Every message is a link, and the link is the message: `dot-da.sh/?/…` carries 
 
 A link's message reaches the server when it's opened, so share only what you'd put in any link. Morse is an encoding, not encryption.
 
-### key hero, print, the reference
+### practice, the games, print, the lamp, the reference
 
+- [Practice](https://dot-da.sh/practice/) is how the code is taught, before the games: *send* shows a character and you key it; *copy* sounds one and you key it back by ear; *groups* are Koch's, five groups of five at full speed from two characters, typed back, and one more each time you copy 90%. A character is learned once you've got it right three times running; the row along the top shows how far you are.
 - [Key hero](https://dot-da.sh/hero/) is a game for the sending hand: Morse comes down a road, and you key each mark as it reaches the line.
 - [Key dash](https://dot-da.sh/dash/) is a runner: each letter comes at it a mark at a time. Jump a dot with the dit key, duck a dash with the dah key held, and let go as each dash ends for the brass crumbs.
 - [Nibble](https://dot-da.sh/nibble/) is Wordle in Morse time: a letter hidden in thirteen units of time. Key a guess (it has to read as a letter); each unit you filled lights green where the letter sounds too, yellow where it's silent. Five guesses.
@@ -132,6 +135,7 @@ A link's message reaches the server when it's opened, so share only what you'd p
 - [Key stack](https://dot-da.sh/stack/) builds a text as a tower of tiles, a mark to each. Press a dit as its tile lines up with the brass square; press a dah as it comes in, hold, and let go as it lines up.
 - [Key cross](https://dot-da.sh/cross/) is a crossword in Morse: a clue for a word, a row for each of its letters, each row keyed with its letter's marks from memory. Hints on asking; a puzzle a day.
 - [Print](https://dot-da.sh/print/) makes Morse code art from a message, for a tattoo, a print or a poster: lines, rings, spokes or a spiral, in your colours, read back to check and saved as SVG or PNG.
+- [The lamp](https://dot-da.sh/lamp/) is a screen that listens: open it on a laptop, play Morse from a phone nearby, and the whole screen lights with every mark, the letters it heard shown faint. Several screens in one room each light on their own, with nothing sent between them. It asks before it flashes, as the signal lamp does.
 - [The reference](https://dot-da.sh/ref/) has every character, prosign, Q code and abbreviation, each with its own page, sound and pictures, and [how Morse works](https://dot-da.sh/ref/how-it-works/) in short answers.
 - The [browser extension](https://dot-da.sh/extension/) and the [bookmarklet](https://dot-da.sh/bookmarklet/) bring text from any page to the station.
 
