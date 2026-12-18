@@ -81,6 +81,12 @@ import { applyLinked, withSettings } from "../game/link.js";
 import { createClock } from "../game/clock.js";
 import { chart } from "../game/chart.js";
 import { createWin } from "../game/win.js";
+import { createLetterLog } from "../game/letter-log.js";
+
+/* each letter counted (the profile shows them): the keys pressed since
+   the last letter was built are this one's; every tile square, it's
+   right; one that fell, wrong */
+const letterLog = createLetterLog("stack");
 
 const SONGS = ["ET TE TEE TET", "TIME ITEM EMIT", "SOS SOS SOS", "CQ CQ DE K", "PARIS PARIS", "HELLO WORLD"];
 const BAG = ["THE", "AND", "FOR", "YOU", "NOT", "ARE", "BUT", "ALL", "CAN", "ONE", "OUT", "DAY", "GET", "HOW", "NEW", "NOW", "OLD",
@@ -230,6 +236,7 @@ function load() {
 
 function start(stamp) {
   if (state !== "ready" && state !== "paused") return;
+  if (state === "ready") letterLog.reset();
   setTray(false);
   tip.hidden = true;
   setState("running");
@@ -428,6 +435,7 @@ function drop(n, t) {
     tower.append(s);
     setTimeout(() => s.remove(), 600);
   }
+  n.square = isSquare;
   inRow = isSquare ? inRow + 1 : 0;
   if (isSquare) square++;
   tower.append(slab(`layer ${n.lane === "." ? "dot" : "dash"}${isSquare ? " square" : ""}`, kept, height, height + h));
@@ -448,6 +456,7 @@ function drop(n, t) {
   }
   /* its letter done: named beside it, at the tower's left */
   if (letter.notes.every(x => x.state === "down")) {
+    letterLog.letter({ ch: letter.ch, right: letter.notes.every(x => x.square), unit: unit() });
     const lh = letter.notes.reduce((s, x) => s + (x.lane === "." ? 1 : 3) * UNIT_H, 0);
     const [lx, ly] = pt(0, WIDE + 12, height - lh / 2).split(",").map(Number);
     const txt = document.createElementNS(SVG, "text");
@@ -478,6 +487,7 @@ function drop(n, t) {
 }
 
 function over(n, why) {
+  letterLog.letter({ ch: n.letter.ch, right: false, unit: unit() });
   cancelAnimationFrame(frame);
   sound.key(false);
   clock.stop();
@@ -511,6 +521,7 @@ createPaddles({
     if (state === "ready" || state === "paused") return start(stamp);
     if (state === "done") { if (card.hidden) return; load(); return start(stamp); }
     const t = clock.now(stamp), n = current();
+    letterLog.press(lane, stamp);
     sound.key(true);
     held = lane;
     if (!n) return;
@@ -523,6 +534,7 @@ createPaddles({
     if (held !== lane) return;
     held = null;
     sound.key(false);
+    letterLog.release(lane, stamp);      // (the last letter's, even as it fell)
     if (state !== "running") return;
     const n = current();
     if (n?.state === "held") drop(n, clock.now(stamp));

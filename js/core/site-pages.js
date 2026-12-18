@@ -14,10 +14,15 @@
  *
  * In the owner's order: the station, its manual, print, the lamp
  * (a screen that listens) and the reference; the games (not a folder: they sit beside the station,
- * /cross/, /dash/, /hero/ and the rest, by name); the other ways in
+ * /dash/, /hero/ and the rest, by name); the other ways in
  * (the app, the extension, the bookmarklet: not shown in the app,
  * which is already one); and last
  * the notes and privacy. null is a rule between groups.
+ *
+ * Not every page is listed: Key cross, monKey and Nibble are kept as
+ * pages (a link to them still opens them) but put aside, out of the
+ * menu, the footer, the sitemap and the manual, till they're more
+ * refined. Listing one again is a row here, then npm run nav.
  *
  * Pure data, no page (so core/: Node reads it too, the tool).
  */
@@ -29,7 +34,7 @@
 /** @type {(Row | null)[]} */
 export const SITE = [
   ["/", "STATION"], ["/manual/", "MANUAL"], ["/practice/", "PRACTICE"], ["/print/", "PRINT"], ["/lamp/", "LAMP"], ["/ref/", "REF"], null,
-  ["/cross/", "KEY CROSS"], ["/dash/", "KEY DASH"], ["/hero/", "KEY HERO"], ["/stack/", "KEY STACK"], ["/monkey/", "MONKEY"], ["/nibble/", "NIBBLE"], null,
+  ["/dash/", "KEY DASH"], ["/hero/", "KEY HERO"], ["/stack/", "KEY STACK"], null,
   ["/app/", "APP", "web"], ["/extension/", "EXTENSION", "web"], ["/bookmarklet/", "BOOKMARKLET", "web"], [null, null, "web"],
   ["/design/", "DESIGN NOTES"], ["/privacy/", "PRIVACY"],
 ];
@@ -47,7 +52,7 @@ export function siteRows(app) {
  * under its heading here, and REF a column of its own:
  *
  *   dot-da.sh       station   reference   games      ways in       about
- *   A Morse code    station   all of it   key cross  app           design notes
+ *   A Morse code    station   all of it   key dash   app           design notes
  *   station: …      manual    alphabet    …          extension     privacy
  *                   print     …                      bookmarklet   write to us
  *                   lamp

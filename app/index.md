@@ -1,6 +1,6 @@
 # The Morse code app, on every device · dot-da.sh
 
-dot-da.sh as an app: install it from the browser on a computer, an Android phone, an iPhone or an iPad, and it works offline; the Android app adds vibration strength and opening links; iPhone and watch apps are on the way.
+dot-da.sh as an app: install it from the browser on a computer, an Android phone, an iPhone or an iPad, and it works offline. The Android app is in beta: join it. iPhone and watch apps are on the way.
 
 Source: https://dot-da.sh/app/
 
@@ -11,7 +11,7 @@ The station is an app already: open [dot-da.sh](https://dot-da.sh/) in any brows
 | device | how | now |
 | --- | --- | --- |
 | computer | the web app, from Chrome, Edge or Safari ([install](https://dot-da.sh/app/#install)) | here |
-| Android phone, tablet | the web app, from Chrome ([install](https://dot-da.sh/app/#install)); the app ([Android](https://dot-da.sh/app/#android)) | web app here; the app soon |
+| Android phone, tablet | the web app, from Chrome ([install](https://dot-da.sh/app/#install)); the app ([Android](https://dot-da.sh/app/#android)) | web app here; the app in beta ([join](https://dot-da.sh/app/#beta)) |
 | iPhone, iPad | the web app, from Safari ([install](https://dot-da.sh/app/#install)); an app ([iPhone](https://dot-da.sh/app/#iphone)) | web app here; the app planned |
 | watch | Garmin, Wear OS, Apple Watch ([watches](https://dot-da.sh/app/#watches)) | Garmin being designed; the others planned |
 | any page, in a browser | the [extension](https://dot-da.sh/extension/) (Chrome, Edge, Firefox); the [bookmarklet](https://dot-da.sh/bookmarklet/) | here |
@@ -24,7 +24,15 @@ Hold the installed icon for its shortcuts: the station, and the reference. What 
 
 ### android
 
-- Google Play: not yet. Built and being tried on real phones first; the link goes here when it's out.
+- Google Play: in beta, testers wanted. The link goes here when it's out for everyone.
+
+#### join the beta
+
+Before Google Play lets a new app out to everyone, a dozen people have to try it for two weeks. Be one of them: write to us with the Google account your phone uses for Play, and we'll add you to the test and send you its link. It installs from Play like any app, and updates itself; when it's out for everyone, you keep it.
+
+[join the beta](mailto:cq+beta@dot-da.sh?subject=Android%20beta&body=Add%20me%20to%20the%20Android%20beta.%0A%0AThe%20Google%20account%20I%20use%20for%20Play%20(if%20not%20this%20address)%3A%20%0A) or write to cq+beta@dot-da.sh
+
+Your address is used to add you to the test and to write to you about it, and for nothing else ([privacy](https://dot-da.sh/privacy/#contact)). Leave whenever you like: one line back is enough.
 
 The same station, kept on the phone, so it works with no connection at all. What it adds:
 
@@ -35,6 +43,13 @@ The same station, kept on the phone, so it works with no connection at all. What
 - **Shortcuts**: hold the icon for the station, the chart, the reference or Key hero; the phone's search finds them too.
 
 It asks for the microphone and the camera only when you first use rx (hearing and seeing Morse) or the flashlight; nothing is asked at install. How it works: the [manual](https://dot-da.sh/manual/#app).
+
+-
+-
+-
+-
+-
+-
 
 ### iphone and ipad
 

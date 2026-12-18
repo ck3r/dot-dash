@@ -14,7 +14,7 @@ import { format, DECODE } from "../core/morse.js";
 import { createSound } from "./sound.js";
 import { timeline } from "./playback.js";
 import { morseText, plainText, linkTo } from "../core/formats.js";
-import { siteOrigin } from "../core/where.js";
+import { siteOrigin, inApp } from "../core/where.js";
 import { loadVoice, wordPlace, voiceName, spokenWords, gapBetween, WORD_GAP } from "./voice.js";
 
 /** @typedef {import("../core/morse.js").Words} Words */
@@ -139,8 +139,30 @@ export function textFile(words) {
   return new Blob([body], { type: "text/plain" });
 }
 
+/* In the app a link clicked downloads nothing (the WebView it's drawn
+   in ignores it), so the file goes to the phone's share sheet instead:
+   Drive, Files, email, whatever takes one. Its own plugin
+   (apps/mobile/…/FilesPlugin.java), handed the file through
+   Capacitor's bridge, which carries text: so as base64 */
+const appFiles = () => inApp() ? globalThis.Capacitor?.Plugins?.Files ?? null : null;
+
+/** @param {Blob} blob @returns {Promise<string>} */
+const base64 = blob => new Promise((done, fail) => {
+  const r = new FileReader();
+  r.onload = () => done(String(r.result).replace(/^[^,]*,/, ""));
+  r.onerror = () => fail(r.error);
+  r.readAsDataURL(blob);
+});
+
 /** @param {Blob} blob @param {string} name */
 export function save(blob, name) {
+  const app = appFiles();
+  if (app) {
+    base64(blob)
+      .then(data => app.share({ name, type: blob.type, data }))
+      .catch((/** @type {unknown} */ e) => console.warn("save:", e));
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

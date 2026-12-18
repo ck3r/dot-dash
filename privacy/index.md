@@ -45,6 +45,8 @@ A question about any of this, or about the site or the extension: [cq@dot-da.sh]
 
 The *report* in the station's settings can be sent the same way, to [cq+bugs@dot-da.sh](mailto:cq+bugs@dot-da.sh): it opens your own email app with what the report shows you first (the version, the device, the settings, the last errors; never a message), and nothing goes until you send it. Your address is used to reply, and for nothing else.
 
+To join the Android app's beta ([the app page](https://dot-da.sh/app/#beta)) you write to [cq+beta@dot-da.sh](mailto:cq+beta@dot-da.sh) with the Google account you use for Play. That address is added to the test's list in Google Play, so Play lets you install it, and we write to you about the beta with it; nothing else. Ask, and it's taken off. What Play itself keeps is in Google's own policy.
+
 ### changes
 
-If any of this changes, this page will say so first. Last changed 10 December 2026 (the MCP server counts which tools are used, never what's sent).
+If any of this changes, this page will say so first. Last changed 11 December 2026 (the Android beta: the address you join it with, and what it's used for).

@@ -22,11 +22,11 @@
  * Bump VERSION to clear the old cache after a big change.
  */
 
-const VERSION = "dot-dash-38";
+const VERSION = "dot-dash-41";
 
 /* fetched on install, so the first offline open works too */
 const CORE = [
-  "/", "/ref/", "/manual/", "/app/", "/css/app.css", "/js/app/main.js", "/design/", "/extension/", "/bookmarklet/", "/privacy/",
+  "/", "/ref/", "/manual/", "/app/", "/css/app.css", "/js/app/main.js", "/js/core/qr.js", "/js/core/app-code.js", "/design/", "/extension/", "/bookmarklet/", "/privacy/",
   "/css/base.css", "/css/station.css", "/css/prose.css", "/css/bookmarklet.css", "/js/bookmarklet/main.js", "/switch.svg", "/manifest.webmanifest",
   "/icons/icon-192.png", "/icons/icon-512.png",
   "/js/ref/main.js", "/js/ref/copy-menu.js", "/js/ref/coin-tree.js", "/js/shared/grid-tree.js", "/js/shared/nav.js", "/js/core/site-pages.js", "/js/shared/nav-tables.js", "/js/shared/profile.js", "/js/shared/stats.js", "/js/shared/wear.js", "/js/core/morse.js", "/js/core/tree.js", "/js/shared/overview.js", "/js/shared/play-marks.js", "/js/shared/tab-keyer.js", "/js/shared/logo.js",
@@ -43,7 +43,7 @@ const CORE = [
   /* key hero (/hero), and what it shares with the station */
   "/hero/", "/css/hero.css", "/js/hero/main.js", "/js/hero/road.js", "/js/hero/message.js", "/js/core/judge.js", "/js/core/keymap.js",
   "/js/game/store.js", "/js/game/clock.js", "/js/game/speed.js", "/js/game/look.js", "/js/game/paddles.js", "/js/game/strikes.js", "/js/game/texts.js", "/js/game/typing.js", "/js/game/chart.js", "/js/game/share.js", "/js/game/link.js",
-  "/js/game/win.js",
+  "/js/game/win.js", "/js/game/letter-log.js", "/js/core/letter-stats.js", "/js/shared/letter-stats.js",
   /* key dash (/dash): Key hero's page, its own run */
   "/dash/", "/css/dash.css", "/js/dash/main.js",
   /* nibble (/nibble): Key hero's page, its own board */

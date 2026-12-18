@@ -2368,6 +2368,33 @@ body:not(.signal) :is(.morse-code, .card) .stroked .fill circle { fill: var(--pa
 .profile-pop .profile-stats dd { margin: 0; color: var(--paper); font-variant-numeric: tabular-nums; }
 .profile-stats dd.wide { grid-column: 2 / -1; letter-spacing: 0.1em; }
 
+/* each letter: a chip a character, its colour how often it's right
+   (paper mostly, brass often wrong, graphite between); the one
+   tapped ringed in brass, its counts under the row */
+.profile-letters { margin-top: 0.9rem; }
+.profile-letters .profile-since { margin-top: 0; }
+.letter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.35rem 0 0;
+}
+.letter-chip {
+  min-width: 2.2ch;
+  padding: 0.1rem 0.35rem;
+  color: var(--graphite);
+  border: 1px solid var(--wire);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.letter-chip.good { color: var(--paper); }
+.letter-chip.weak { color: var(--brass); }
+.letter-chip[aria-pressed="true"] { border-color: var(--brass); }
+@media (hover: hover) {
+  .letter-chip:hover { border-color: var(--brass); }
+}
+.letter-detail dd.wide { letter-spacing: 0; }
+
 /* preferences: how it looks on every page (not the keyer's settings,
    in the tray), under a dashed rule of their own, reset at the right
    of the heading (js/shared/profile.js)
@@ -2565,6 +2592,23 @@ body:not(.signal) :is(.morse-code, .card) .stroked .fill circle { fill: var(--pa
 
 .profile-file .profile-since { margin-top: 0; }
 .profile-file .actions { margin-top: 0.4rem; }
+
+/* the Android beta, joined by mail (js/shared/profile.js), under a
+   rule of its own; its join a link drawn as the popup's quiet buttons */
+.profile-beta {
+  margin-top: 0.9rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--wire);
+}
+.profile-beta[hidden] { display: none; }
+.profile-beta .profile-since { margin-top: 0; }
+.profile-beta .actions { margin-top: 0.4rem; align-items: baseline; }
+.profile-beta .profile-tag { margin-left: 0.5ch; padding: 0 0.4ch; border: 1px solid var(--wire); font-size: var(--fs-xs); }
+.profile-beta a.quiet { text-decoration: none; }
+.profile-beta .profile-more { color: var(--graphite); font-size: var(--fs-xs); }
+@media (hover: hover) {
+  .profile-beta a.quiet:hover, .profile-beta .profile-more:hover { color: var(--brass); border-color: var(--brass); }
+}
 
 /* who made it, last, under a rule of its own */
 .made-by {

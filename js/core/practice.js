@@ -90,3 +90,93 @@ export const learned = (counts, ch) => (counts[ch] ?? 0) >= NEED;
 export const right = (counts, ch) => ((counts[ch] ?? 0) >= NEED ? counts : { ...counts, [ch]: (counts[ch] ?? 0) + 1 });
 /** @type {(counts: Counts, ch: string) => Counts} */
 export const wrong = (counts, ch) => { const n = counts[ch] ?? 0; return n === 0 || n >= NEED ? counts : { ...counts, [ch]: 0 }; };
+
+/*
+ * THE DAILY REVIEW: once learned, a character comes back to be copied
+ * again, further apart each time it's got (the way flash cards are
+ * spaced): a day, two, four, … at most MAX_EVERY. A miss brings it back
+ * the next day, and the spacing starts over.
+ *
+ *   K  got ─ 1 day ─ got ─ 2 days ─ got ─ 4 days ─ missed ─ 1 day ─ …
+ *
+ * Each day's review is REVIEW of what's learned, the most overdue
+ * first (one never reviewed is the most overdue of all), topped up
+ * with the soonest due, so there's always a set and a day can be done.
+ * Picked once a day and kept (Daily), so it holds still while it's
+ * worked through; done, it counts towards the days running.
+ *
+ *   review: { K: { every: 4, due: "2026-12-14" }, … }
+ *   daily:  { day: "2026-12-11", set: ["K", …], done: ["K"], streak: 3, last: "2026-12-10" }
+ *           (last: the last day done; streak: days running up to it)
+ *
+ * Days are written as the date here, YYYY-MM-DD, so they compare as
+ * text and a day starts at this midnight.
+ */
+export const REVIEW = 8;
+export const MAX_EVERY = 64;
+/** @typedef {{ every: number, due: string }} Spacing */
+/** @typedef {Record<string, Spacing>} Review */
+/** @typedef {{ day: string, set: string[], done: string[], streak: number, last: string }} Daily */
+
+/** @param {Date} [date] @returns {string} */
+export const dayOf = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+/** @param {string} day @param {number} n @returns {string} */
+export const addDays = (day, n) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return dayOf(new Date(y, m - 1, d + n));
+};
+
+/**
+ * The day's set, from the characters given (the learned ones, in the
+ * order practised): the most overdue first, ties in the order's order.
+ * @param {Review} review @param {string[]} letters @param {string} day
+ * @returns {string[]}
+ */
+export function dueOn(review, letters, day) {
+  return letters
+    .map((ch, i) => ({ ch, i, due: review[ch]?.due ?? "" }))
+    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.i - b.i))
+    .slice(0, REVIEW)
+    .map(x => x.ch);
+}
+
+/**
+ * A character copied in the review: right, further off; wrong, tomorrow.
+ * @param {Review} review @param {string} ch @param {boolean} ok @param {string} day
+ * @returns {Review}
+ */
+export function reviewed(review, ch, ok, day) {
+  const every = review[ch]?.every ?? 1;
+  return { ...review, [ch]: ok ? { every: Math.min(MAX_EVERY, every * 2), due: addDays(day, every) } : { every: 1, due: addDays(day, 1) } };
+}
+
+/**
+ * The day's review: as kept if it's today's, or a new one picked (the
+ * streak carried over).
+ * @param {Partial<Daily> | null | undefined} daily @param {Review} review @param {string[]} letters @param {string} day
+ * @returns {Daily}
+ */
+export function dailyFor(daily, review, letters, day) {
+  if (daily?.day === day && Array.isArray(daily.set) && daily.set.length) {
+    return { day, set: daily.set, done: daily.done ?? [], streak: daily.streak ?? 0, last: daily.last ?? "" };
+  }
+  return { day, set: dueOn(review, letters, day), done: [], streak: daily?.streak ?? 0, last: daily?.last ?? "" };
+}
+
+/**
+ * One of the day's set got through; the last of them makes the day done.
+ * @param {Daily} daily @param {string} ch @returns {Daily}
+ */
+export function doneWith(daily, ch) {
+  const done = daily.done.includes(ch) ? daily.done : [...daily.done, ch];
+  const all = daily.set.every(c => done.includes(c));
+  if (!all || daily.last === daily.day) return { ...daily, done };
+  const streak = daily.last === addDays(daily.day, -1) ? daily.streak + 1 : 1;
+  return { ...daily, done, streak, last: daily.day };
+}
+
+/** days running, as of `day` (gone once a whole day's been missed)
+ * @param {Partial<Daily> | null | undefined} daily @param {string} day @returns {number} */
+export const running = (daily, day) =>
+  daily && (daily.last === day || daily.last === addDays(day, -1)) ? daily.streak ?? 0 : 0;

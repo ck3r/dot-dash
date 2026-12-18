@@ -16,6 +16,12 @@
  *            right in a row
  *   groups   Koch's: five groups of five at full speed, from the
  *            characters you have; typed back, scored; 90% and one more
+ *   today    the day's review (core/practice.js): eight of what's
+ *            learned, the most due, each sounded and keyed back as in
+ *            copy. Got first time, it's spaced further off; missed,
+ *            it's back tomorrow (and keyed till it's right). All eight,
+ *            and the day's done: the days running go up by one. The
+ *            app's practice widget shows the same (/practice/#today)
  *
  * Each character's progress is the watch's (core/practice.js NEED):
  * got right three times running, in send or copy, and it's learned.
@@ -24,20 +30,37 @@
  *   K M U R E S N A P T L …     faint: not yet · graphite: on the way
  *                               paper: learned · brass: the one now
  *
- * After a verdict, a pause (PAUSE) to take it in before the next;
- * keying in it skips it. Its last half second (QUIET) the verdict's
- * gone, so the next doesn't come in under the last one's words:
+ * Right in send, the next is there at once, the verdict said under it
+ * for a moment (SAID): a run of right ones goes as fast as you key.
+ * Right in copy, a short pause (QUICK) before the next is sounded, so
+ * it doesn't come in under the last one's words. Wrong, a longer one
+ * (PAUSE), to see and hear what it was; keying in either skips it.
+ * The last part of a pause (QUIET) the verdict's gone:
  *
- *   keyed ─┤ ✓ K, right ·········┤ key it ····┤ ▪ ▬ the next
- *          └──── PAUSE − QUIET ──┘└── QUIET ──┘
+ *   send, right   keyed ─┤ M shown, ✓ K, right ─┤ key it
+ *                        └──────── SAID ────────┘
+ *   copy, right   keyed ─┤ ✓ K, right ┤ listen ┤ ▪ ▬ the next
+ *                        └─ QUICK − QUIET ┘└ QUIET ┘
+ *   wrong         keyed ─┤ ✕ again ··········┤ key it ┤ ▪ ▬ sounded again
+ *                        └─── PAUSE − QUIET ──┘└ QUIET ┘
+ *
+ * A letter's judged when you stop keying for a letter's gap (three
+ * units), never less than GAP_MIN: a hand still finding the next mark
+ * isn't cut off.
+ *
+ * Each letter keyed in send or copy is counted too, right or wrong,
+ * its speed, how true its marks and gaps, and how long from asked
+ * (shown; in copy, sounded) to the first key: the profile shows them,
+ * a character at a time (core/letter-stats.js, game/letter-log.js).
  *
  * Kept on this device: the mode and order, each character's count
  * ("dot-dash:mastery", as the watch keeps it, for a sync later), Koch's
- * count, the longest rows.
+ * count, the longest rows, each learned one's spacing ("dot-dash:review")
+ * and the day's review ("dot-dash:daily").
  */
 import { ENCODE, DECODE } from "../core/morse.js";
 import { timing } from "../core/keyer.js";
-import { ORDERS, ORDER_NAMES, KOCH_MIN, PASS, NEED, groups, score, learned, right as gotRight, wrong as gotWrong } from "../core/practice.js";
+import { ORDERS, ORDER_NAMES, KOCH_MIN, PASS, NEED, groups, score, learned, right as gotRight, wrong as gotWrong, dayOf, dailyFor, reviewed, doneWith, running } from "../core/practice.js";
 import { siteOrigin } from "../core/where.js";
 import { playMarks } from "../shared/play-marks.js";
 import { $, el, toast } from "../shared/dom.js";
@@ -46,14 +69,19 @@ import { createSpeed } from "../game/speed.js";
 import { createPaddles, chord } from "../game/paddles.js";
 import { createShare } from "../game/share.js";
 import { applyLinked, withSettings } from "../game/link.js";
+import { createLetterLog } from "../game/letter-log.js";
 
-const PAUSE = 1500, QUIET = 500;
+const PAUSE = 1300, QUICK = 700, QUIET = 300, SAID = 700, GAP_MIN = 450, GAP_MAX = 1000;
 const KEEP = "dot-dash:practice", MASTERY = "dot-dash:mastery", KOCH = "dot-dash:koch", BEST = "dot-dash:practice-best";
+const REVIEW_KEY = "dot-dash:review", DAILY_KEY = "dot-dash:daily";
+const MODES = ["send", "copy", "groups", "today"];
 const COPY_FIRST = 6, COPY_STEP = 5;
 
 /* ---------- what's kept ---------- */
 const saved = keptJSON(KEEP);
-let mode = ["send", "copy", "groups"].includes(saved.mode) ? saved.mode : "send";
+let mode = MODES.includes(saved.mode) ? saved.mode : "send";
+/* the widget's way in: /practice/#today */
+if (location.hash === "#today") { mode = "today"; history.replaceState(null, "", location.pathname + location.search); }
 let orderKey = saved.order in ORDERS ? saved.order : "koch";
 let counts = keptJSON(MASTERY);
 let known = Math.max(KOCH_MIN, Number(kept(KOCH)) || KOCH_MIN);
@@ -73,6 +101,13 @@ let code = "";            // as keyed so far
 let verdict = "", was = "", quiet = false, ahead = false;
 let streak = 0, newBest = false;
 let sent = [];            // groups: what was sounded
+let review = keptJSON(REVIEW_KEY);
+/** @type {import("../core/practice.js").Daily | null} */
+let daily = null;         // today: the day's review
+let firstTry = true;      // today: not missed yet (so it counts as got)
+let askedAt = 0;          // when the one now was asked for (shown, or sounded through)
+let firstAt = null;       // its first key down
+const log = createLetterLog("practice");
 const timers = new Set();
 const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
 const hush = () => { timers.forEach(clearTimeout); timers.clear(); };
@@ -85,6 +120,7 @@ function marksOf(c, dim = false) {
 function draw() {
   document.body.dataset.mode = mode;
   for (const b of document.querySelectorAll(".modes button")) b.setAttribute("aria-checked", String(b.dataset.mode === mode));
+  if (mode === "today") return drawToday();
   /* the order's letters, as the watch's ring: how far each is */
   const now = mode === "send" ? ch : null;
   const reach = mode === "copy" ? Math.min(pool, order().length) : mode === "groups" ? Math.min(known, order().length) : order().length;
@@ -113,7 +149,7 @@ function draw() {
 
 /* ---------- a verdict, then a pause, then what's next ---------- */
 let listening = false;
-function afterVerdict(then) {
+function afterVerdict(then, pause) {
   quiet = false;
   later(() => {
     quiet = true;
@@ -121,7 +157,13 @@ function afterVerdict(then) {
     else listening = true;
     draw();
     later(then, QUIET);
-  }, PAUSE - QUIET);
+  }, pause - QUIET);
+}
+/* send, right: the next now, the verdict said a moment under it */
+function onAtOnce() {
+  quiet = false;
+  onward();
+  later(() => { quiet = true; draw(); }, SAID);
 }
 
 function rowNow(n) {
@@ -133,18 +175,22 @@ function rowNow(n) {
 function judge(keyed) {
   hush();
   if (!ch) return;
+  log.letter({ ch, right: keyed === ENCODE[ch], unit: unit(), delay: firstAt !== null && firstAt >= askedAt ? firstAt - askedAt : null });
+  firstAt = null;
+  if (mode === "today") return judgeToday(keyed);
   if (keyed === ENCODE[ch]) {
     verdict = "right"; was = ch;
     rowNow(streak + 1);
     counts = gotRight(counts, ch);
     if (mode === "copy" && streak % COPY_STEP === 0) pool = Math.min(order().length, pool + 1);
     ahead = mode === "send";
-    afterVerdict(mode === "send" ? () => { } : next);
+    if (mode === "send") onAtOnce();
+    else afterVerdict(next, QUICK);
   } else {
     verdict = "wrong";
     rowNow(0);
     counts = gotWrong(counts, ch);
-    afterVerdict(hear);
+    afterVerdict(hear, PAUSE);
   }
   keep(MASTERY, JSON.stringify(counts));
   draw();
@@ -156,6 +202,7 @@ function onward() {
   ahead = false;
   at = (at + 1) % order().length;
   ch = order()[at];
+  askedAt = performance.now();
 }
 
 /* copy: a new one from the pool, sounded (not the same twice running) */
@@ -175,25 +222,91 @@ function hear() {
   listening = false;
   if (mode === "copy" && verdict === "wrong") { /* shown and sounded again: then key it */ }
   const ms = playMarks(ENCODE[ch], { wpm: speed.wpm() });
-  if (mode === "copy") { listening = true; draw(); later(() => { listening = false; draw(); }, ms + 50); }
+  askedAt = performance.now() + (mode === "copy" || mode === "today" ? ms : 0);
+  if (mode === "copy" || mode === "today") { listening = true; draw(); later(() => { listening = false; draw(); }, ms + 50); }
 }
+
+/* ---------- today: the day's review ---------- */
+const learnedNow = () => [...order()].filter(c => learned(counts, c));
+function today() {
+  daily = dailyFor(keptJSON(DAILY_KEY), review, learnedNow(), dayOf());
+  if (daily.set.length) keep(DAILY_KEY, JSON.stringify(daily));
+}
+/* the next of the set not yet got through, sounded; none: the day's done */
+function nextToday() {
+  if (!daily) today();
+  const left = daily ? daily.set.filter(c => !daily?.done.includes(c)) : [];
+  ch = left[0] ?? "";
+  firstTry = true;
+  verdict = "";
+  if (ch) hear(); else draw();
+}
+function judgeToday(keyed) {
+  if (!daily) return;
+  const day = daily.day;
+  if (keyed === ENCODE[ch]) {
+    verdict = "right"; was = ch;
+    rowNow(streak + 1);
+    if (firstTry) review = reviewed(review, ch, true, day);
+    daily = doneWith(daily, ch);
+    afterVerdict(nextToday, QUICK);
+  } else {
+    verdict = "wrong";
+    rowNow(0);
+    if (firstTry) { review = reviewed(review, ch, false, day); firstTry = false; }
+    afterVerdict(hear, PAUSE);
+  }
+  keep(REVIEW_KEY, JSON.stringify(review));
+  keep(DAILY_KEY, JSON.stringify(daily));
+  draw();
+}
+function drawToday() {
+  const set = daily?.set ?? [], done = daily?.done ?? [];
+  $("#learned").replaceChildren(...set.map(c => {
+    const s = el("span", [done.includes(c) ? "got" : "way", c === ch && !done.includes(c) ? "here" : ""].filter(Boolean).join(" "), c);
+    s.title = done.includes(c) ? `${c}: done today` : `${c}: to review`;
+    return s;
+  }));
+  $("#score").textContent = `${done.length}/${set.length}`;
+  const days = running(daily, dayOf());
+  $("#row-line").textContent = `today · ${done.length} of ${set.length}` + (days ? ` · ${days} ${days === 1 ? "day" : "days"} running` : "");
+  const over = set.length > 0 && !ch;
+  const shown = !set.length ? "" : over ? "✓" : verdict === "wrong" ? ch : "?";
+  $("#ch").textContent = shown;
+  $("#ch").classList.toggle("unknown", shown === "?");
+  $("#keyed").replaceChildren(...(code ? marksOf(code) : verdict === "wrong" ? marksOf(ENCODE[ch], true) : []));
+  const v = quiet ? "" : verdict;
+  const say = !set.length ? "nothing learned yet: send or copy first"
+    : v === "right" ? `${was}, right` : v === "wrong" ? "it was that: again"
+    : over ? "done for today: more tomorrow" : listening ? "listen" : "key it";
+  $("#say").className = `say ${v}`;
+  $("#say").textContent = (v === "right" ? "✓ " : v === "wrong" ? "✕ " : "") + say;
+}
+/* a new day while it's open: the next day's review */
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && mode === "today" && daily && daily.day !== dayOf()) start();
+});
 
 /* ---------- the keys: a letter judged when you pause ---------- */
 let gapTimer = null;
-const letterGap = () => Math.min(1200, Math.max(600, 3 * unit()));
-function press(lane) {
+const letterGap = () => Math.min(GAP_MAX, Math.max(GAP_MIN, 3 * unit()));
+function press(lane, stamp = performance.now()) {
   if (mode === "groups") return;
+  if (mode === "today" && (verdict === "right" || !ch)) return;   // (got: on to the next by itself; done: nothing to key)
   keys[lane].classList.add("down");
   /* keying in a verdict's pause skips it */
   if (verdict) { hush(); onward(); verdict = ""; quiet = false; listening = false; if (mode === "copy" && !ch) next(); }
   clearTimeout(gapTimer);
+  if (!code) { log.reset(); firstAt = stamp; }
+  log.press(lane, stamp);
   code += lane;
   playMarks(lane, { wpm: speed.wpm() });
   draw();
 }
-function release(lane) {
+function release(lane, stamp = performance.now()) {
   keys[lane].classList.remove("down");
   if (mode === "groups" || !code) return;
+  log.release(lane, stamp);
   clearTimeout(gapTimer);
   gapTimer = setTimeout(() => { const c = code; code = ""; judge(c); }, letterGap());
 }
@@ -261,13 +374,15 @@ $("#groups").addEventListener("submit", event => {
 function start() {
   hush();
   clearTimeout(gapTimer);
-  code = ""; verdict = ""; quiet = false; ahead = false; listening = false;
+  code = ""; verdict = ""; quiet = false; ahead = false; listening = false; firstAt = null;
   streak = 0; newBest = false;
-  if (mode === "send") { at = Math.min(at, order().length - 1); ch = order()[at]; }
+  if (mode === "send") { at = Math.min(at, order().length - 1); ch = order()[at]; askedAt = performance.now(); }
   else if (mode === "copy") { ch = ""; pool = COPY_FIRST; }
+  else if (mode === "today") { ch = ""; daily = null; }
   else { ch = ""; newGroups(); }
   draw();
   if (mode === "copy") next();
+  if (mode === "today") nextToday();
 }
 for (const b of document.querySelectorAll(".modes button")) b.addEventListener("click", () => {
   b.blur();
@@ -280,8 +395,8 @@ for (const [k, name] of Object.entries(ORDER_NAMES)) $("#order").append(new Opti
 $("#order").value = orderKey;
 $("#order").addEventListener("change", () => { orderKey = $("#order").value; at = 0; save(); $("#order").blur(); start(); });
 $("#forget").addEventListener("click", () => {
-  counts = {}; known = KOCH_MIN; at = 0;
-  keep(MASTERY, "{}"); keep(KOCH, String(KOCH_MIN));
+  counts = {}; known = KOCH_MIN; at = 0; review = {}; daily = null;
+  keep(MASTERY, "{}"); keep(KOCH, String(KOCH_MIN)); keep(REVIEW_KEY, "{}"); keep(DAILY_KEY, "{}");
   toast("practice from the start");
   start();
 });

@@ -10,6 +10,7 @@
  *     hiding()           what the eye hides: "letters", "morse" or null
  *     redact(element)    make a part hidden: a bar, out of reach
  *     clearCurrent()     the message on the board: gone
+ *     fromWidget(edits)  what the app's tape widget took off: { gone, cleared }
  *   }
  */
 import { parse, namesOf, namesFor, READING } from "../core/morse.js";
@@ -1057,5 +1058,26 @@ export function createTape({ state, update, setTyped, resetKeyer, forgetUndo, pa
     }, true);
   }
 
-  return { drawTape, drawStats, settleTape, fadeTape, hiding, redact, clearCurrent };
+  /*
+   * The app's tape widget took some off (its ×, or clear history),
+   * while the station wasn't looking (js/shared/widget-feed.js): each
+   * one gone, the newest that matches, or the lot. The message being
+   * written stays: the widget never showed it.
+   */
+  function fromWidget({ gone = [], cleared = false }) {
+    if (!cleared && !gone.length) return false;
+    const before = state.history.length;
+    if (cleared) state.history = [];
+    for (const m of gone) {
+      const i = state.history.findLastIndex(e => morseOf(e) === m);
+      if (i >= 0) state.history.splice(i, 1);
+    }
+    if (state.history.length === before) return false;
+    state.saveHistory();
+    state.record("forget", { why: "widget" });
+    update();
+    return true;
+  }
+
+  return { drawTape, drawStats, settleTape, fadeTape, hiding, redact, clearCurrent, fromWidget };
 }

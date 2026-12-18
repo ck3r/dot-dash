@@ -46,6 +46,11 @@ import { siteOrigin } from "../core/where.js";
 import { chart } from "../game/chart.js";
 import { createRoad, MARGIN } from "./road.js";
 import { createMessage } from "./message.js";
+import { createLetterLog } from "../game/letter-log.js";
+
+/* each letter counted (the profile shows them): its presses from the
+   judge's notes, as the chart has them and as far off as they were */
+const letters = createLetterLog("hero");
 
 const SONGS = ["ET TE TEE TET", "TIME ITEM EMIT MEET", "KM MK KMK MKM", "SOS SOS SOS", "CQ CQ DE K", "PARIS PARIS", "HELLO WORLD"];
 /* what "random" draws from: short, common, and a few of the air's own */
@@ -191,6 +196,14 @@ function graded(note) {
   if (letter.notes.some(n => !n.grade)) return;
   letter.grade = letter.notes.some(n => n.grade === "missed") ? "missed"
     : letter.notes.every(n => n.grade === "landed") ? "perfect" : "correct";
+  /*   chart ┃▓▓▓┃         keyed  down = t0 + err.start,
+     keyed     ┃▓▓▓▓┃            up = down + the mark's length + err.length */
+  const keyed = letter.notes.filter(n => n.err);
+  letters.letter({
+    ch: letter.ch, right: letter.grade !== "missed", unit: t.unit,
+    presses: keyed.map(n => [n.lane, n.t0 + n.err.start, n.t1 + n.err.start + n.err.length]),
+    delay: letter.notes[0].err ? letter.notes[0].err.start : null,
+  });
   /* ramp: its word done, and no letter of it missed */
   if (!ramp() || !letter.last || state !== "running") return;
   const word = song.letters.filter(l => l.word === letter.word);

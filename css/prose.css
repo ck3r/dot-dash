@@ -155,3 +155,19 @@
   margin-top: 2.5rem;
   color: var(--graphite);
 }
+
+/* a store's pictures, as the store shows them (the app page, the
+   extension's; tools/page-pictures.cjs): a row scrolled sideways
+   within itself on a narrow screen, the page never is. Phones tall,
+   the extension's pages wide:
+
+     ┌──┐┌──┐┌──┐┌─      ┌──────┐┌──────┐┌─
+     │  ││  ││  ││  ▸    │      ││      ││  ▸
+     └──┘└──┘└──┘└─      └──────┘└──────┘└─        */
+.notes .frame ul.shots { list-style: none; display: flex; gap: 0.75rem; max-width: 100%; padding: 0 0 0.5rem; overflow-x: auto; scroll-snap-type: x mandatory; }
+.notes .frame * + ul.shots { margin-top: 1.25rem; }
+.notes .shots li { flex: 0 0 auto; scroll-snap-align: start; padding-left: 0; text-indent: 0; margin-top: 0; }
+.notes .shots li::before { content: none; }
+.shots.tall li { width: 10.5rem; }
+.shots.wide li { width: min(22rem, 80vw); }
+.shots img { display: block; width: 100%; height: auto; border: 1px solid var(--wire); }

@@ -12,6 +12,11 @@ Text on any page as Morse: see it, play it, copy it, or send it to the station. 
 - [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/dotdash/oclgkoklpfciocfidbnafpbfkajhmnfe): Microsoft Edge
 - [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/dot-da-sh/): Firefox 140 or later, on a computer
 
+-
+-
+-
+-
+
 ### use it
 
 - **Right-click a selection**, then “Morse in dot-da.sh”: a card by the selection, with each character under its code. Play it, pause it, drag along it; click the Morse to copy it. Esc stops it.

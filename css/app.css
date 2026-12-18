@@ -31,3 +31,29 @@
 
 /* a store: one line each, a link when it's live, words when not */
 .stores { list-style: none; }
+
+/* the beta: why and how to join beside, on a computer, the QR code
+   that opens this page on the phone. On a phone the code never shows
+   (js/app/main.js), and the join fills the width:
+
+     ┌─ join the beta ────────────┐ ┌────────┐
+     │ why, what it takes          │ │  QR    │
+     │ [ join the beta ]  or …     │ │        │
+     └─────────────────────────────┘ └────────┘ */
+.beta { display: flex; flex-wrap: wrap; gap: 1.25rem 2rem; align-items: flex-start; margin-top: 0.9rem; }
+.beta-join { flex: 1 1 32ch; max-width: 62ch; padding: 0.9rem 1rem; border: 1px dashed var(--wire); }
+.beta-join h3 { font-size: 1rem; font-weight: 700; }
+.beta-join h3 + p { margin-top: 0.5rem; }
+.notes .frame .beta-join p { max-width: none; }
+.beta-join .or, .beta-join .fine { color: var(--graphite); }
+.beta-join .fine { font-size: 0.85rem; }
+/* the join: a link to the mail app, drawn as the site's buttons */
+.join { display: inline-block; margin-right: 1ch; padding: 0.35rem 0.9rem; border: 1px solid var(--paper); color: var(--paper); text-decoration: none; }
+@media (hover: hover) {
+  .join:hover { background: var(--paper); color: var(--bakelite); }
+}
+.join:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.beta-qr { flex: 0 0 11rem; margin: 0; }
+.beta-qr[hidden] { display: none; }
+.beta-qr .qr svg { display: block; width: 100%; height: auto; }
+.beta-qr figcaption { margin-top: 0.5rem; font-size: 0.8rem; color: var(--graphite); }

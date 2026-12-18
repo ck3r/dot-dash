@@ -22,7 +22,10 @@
   align-items: center;
   justify-content: center;
   gap: 0.9rem;
-  padding: 0.5rem 20% 0.5rem 0;
+  /* the same either side, so the middle is the screen's middle, over
+     the keys (the score and hear sit in the bottom right corner, low
+     enough to miss it) */
+  padding: 0.5rem clamp(0.5rem, 8%, 5rem);
   overflow-y: auto;
 }
 

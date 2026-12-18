@@ -30,6 +30,10 @@
  *   │ keying  14 min   speed 18 wpm │
  *   │ most     E T A I N            │
  *   │ slowest  Q Y X                │
+ *   │ each letter                   │   practice's and the games' tries,
+ *   │ A B E K M N R S T U           │   a character at a time (its colour
+ *   │ K  12 tries, 10 right (83%)   │   how often it's right); tapped,
+ *   │    16 wpm, marks 72% true …   │   its counts under it
  *   │ wear                          │
  *   │ ┌──────────┐ ┌──────────────┐ │   dit and dah as on the pad,
  *   │ │   ▒▓  •  │ │      ━  ░▒   │ │   worn where the finger lands
@@ -50,6 +54,9 @@
  *   │ on another device             │   the profile as a file (below)
  *   │ [save to a file] [load a file]│
  *   │ - - - - - - - - - - - - - - - │
+ *   │ the android app (beta)        │   a mail to cq+beta@, as the app
+ *   │ [join the beta]  more…        │   page's (/app/#beta); not in the
+ *   │ - - - - - - - - - - - - - - - │   app, nor on an iPhone
  *   │          made by ck3r         │
  *   └───────────────────────────────┘
  *
@@ -59,7 +66,16 @@
 import { $, toast } from "./dom.js";
 import { createStats } from "./stats.js";
 import { createWear } from "./wear.js";
+import { readLetters, clearLetters } from "./letter-stats.js";
+import { summary } from "../core/letter-stats.js";
 import { DITS, DAHS, DRAWS, STYLES, lookOf, styleOf } from "../core/marks.js";
+import { inApp } from "../core/where.js";
+
+/* the Android beta's waitlist: a mail the visitor sends from their own
+   app, the same as the app page's join (/app/#beta, the privacy page) */
+const BETA = "mailto:cq+beta@dot-da.sh?subject=Android%20beta&body=Add%20me%20to%20the%20Android%20beta.%0A%0AThe%20Google%20account%20I%20use%20for%20Play%20(if%20not%20this%20address)%3A%20%0A";
+/* an iPhone or iPad (an iPad asks for the desktop site: a Mac with touch) */
+const onIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 const KEY = "dot-dash:profile";
 
@@ -115,6 +131,12 @@ const POPUP = `
     <dt>most</dt><dd id="stat-most" class="wide"></dd>
     <dt>slowest</dt><dd id="stat-slowest" class="wide"></dd>
   </dl>
+  <div class="profile-letters" id="profile-letters">
+    <p class="profile-since">each letter</p>
+    <p class="letter-chips" id="letter-chips" role="group" aria-label="each letter: tap one for its counts"></p>
+    <dl class="profile-stats letter-detail" id="letter-detail" hidden></dl>
+    <p class="profile-note" id="letters-note">Key letters in practice or a game and each one's counted here: how often it's right, how fast, how true its marks and gaps, and how long before the first key.</p>
+  </div>
   <div class="profile-wear">
     <p class="profile-since">wear</p>
     <p class="profile-note" id="wear-note"></p>
@@ -153,6 +175,14 @@ const POPUP = `
       <input type="file" id="profile-file" accept=".json,application/json" hidden>
     </div>
     <p class="profile-note" id="profile-file-note">Your settings, stats and wear, and the games' bests; never your messages. Loading one replaces this device's.</p>
+  </div>
+  <div class="profile-beta" id="profile-beta">
+    <p class="profile-since">the android app <span class="profile-tag">beta</span></p>
+    <div class="actions">
+      <a class="quiet" id="profile-join" href="${BETA}">join the beta</a>
+      <a class="profile-more" href="/app/#beta">more…</a>
+    </div>
+    <p class="profile-note">Testers wanted: write from the Google account you use for Play, and we'll send the link.</p>
   </div>
   <p class="made-by">made by ck3r</p>
   </div>`;
@@ -231,6 +261,7 @@ export function mountProfile() {
   pop.setAttribute("role", "dialog");
   pop.setAttribute("aria-labelledby", "profile-title");
   pop.innerHTML = POPUP;
+  /** @type {HTMLElement} */ (pop.querySelector("#profile-beta")).hidden = inApp() || onIos();
   document.body.append(pop);
 
   let profile = loadProfile();
@@ -273,7 +304,70 @@ export function mountProfile() {
     $("#profile-empty").hidden = s.letters > 0;
     $("#profile-empty .away").hidden = layered;   // (at the station: "key something", here)
     drawWear();
+    drawLetters();
   }
+
+  /*
+   * each letter: a chip for every character tried (A to Z, then the
+   * rest), paper when it's mostly right (90% and over), brass when
+   * it's often wrong (under 70%), graphite between; tapped, its counts
+   *
+   *   A B E K M N R S T U
+   *   ─────────────────────────────────────
+   *   K   tries   12 · 10 right, 2 wrong (83%)
+   *       speed   16 wpm
+   *       marks   72% true     gaps   64% true
+   *       first key  0.8 s after it's asked
+   *       where   practice 8 · hero 4
+   *
+   * marks: each mark held against its length; gaps: each gap inside
+   * the letter against a unit (core/letter-stats.js)
+   */
+  /** @type {string | null} */
+  let letterShown = null;
+  /** @param {string} a @param {string} b */
+  const byOrder = (a, b) => {
+    const rank = (/** @type {string} */ c) => /[A-Z]/.test(c) ? 0 : /[0-9]/.test(c) ? 1 : 2;
+    return rank(a) - rank(b) || a.localeCompare(b);
+  };
+  function drawLetters() {
+    const { chars } = readLetters();
+    const tried = Object.keys(chars).sort(byOrder);
+    $("#letters-note").hidden = tried.length > 0;
+    if (letterShown && !chars[letterShown]) letterShown = null;
+    $("#letter-chips").replaceChildren(...tried.map(c => {
+      const s = summary(chars[c]);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `letter-chip ${s.rate >= 0.9 ? "good" : s.rate < 0.7 ? "weak" : ""}`.trim();
+      b.textContent = c;
+      b.title = `${c}: ${s.right} of ${s.tries} right`;
+      b.setAttribute("aria-pressed", String(c === letterShown));
+      b.addEventListener("click", () => { letterShown = letterShown === c ? null : c; b.blur(); drawLetters(); });
+      return b;
+    }));
+    const detail = $("#letter-detail");
+    detail.hidden = !letterShown;
+    if (!letterShown) return detail.replaceChildren();
+    const s = summary(chars[letterShown]);
+    /** @param {number | null} x */
+    const pct = x => (x === null ? "–" : `${Math.round(x * 100)}% true`);
+    /** @type {[string, string, boolean?][]} */
+    const rows = [
+      ["tries", `${letterShown} · ${s.tries}: ${s.right} right, ${s.wrong} wrong (${Math.round(s.rate * 100)}%)`, true],
+      ["speed", s.wpm === null ? "–" : `${Math.round(s.wpm)} wpm`, true],
+      ["marks", pct(s.on)], ["gaps", pct(s.off)],
+      ["first key", s.delay === null ? "–" : `${(s.delay / 1000).toFixed(2)} s after it's asked`, true],
+      ["where", Object.entries(s.by).map(([k, n]) => `${k} ${n}`).join(" · "), true],
+    ];
+    detail.replaceChildren(...rows.flatMap(([k, v, wide]) => {
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = k; dd.textContent = v;
+      if (wide) dd.className = "wide";
+      return [dt, dd];
+    }));
+  }
+  document.addEventListener("dot-dash:letters", () => { if (!pop.hidden) drawLetters(); });
 
   /*
    * wear: dit and dah side by side, one height, the row's width
@@ -517,7 +611,7 @@ export function mountProfile() {
     armed = null;
     clearButton.classList.remove("armed");
     const { stats, wear } = src();
-    clearButton.disabled = !stats.read().marks && !wear.read().favourite;
+    clearButton.disabled = !stats.read().marks && !wear.read().favourite && !Object.keys(readLetters().chars).length;
     clearButton.textContent = clearButton.disabled ? "nothing to clear" : "clear stats";
   }
   clearButton.addEventListener("click", () => {
@@ -526,6 +620,7 @@ export function mountProfile() {
       const { stats, wear } = src();
       stats.clear();
       wear.clear();
+      clearLetters();
       draw();
       clearButton.disabled = true;
       clearButton.textContent = "stats cleared";

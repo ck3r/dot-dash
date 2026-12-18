@@ -87,6 +87,11 @@ import { createShare } from "../game/share.js";
 import { applyLinked, withSettings } from "../game/link.js";
 import { createTyping } from "../game/typing.js";
 import { createWin } from "../game/win.js";
+import { createLetterLog } from "../game/letter-log.js";
+
+/* each letter counted (the profile shows them): the keys pressed in a
+   run since the last letter went by are this one's; cleared, it's right */
+const letterLog = createLetterLog("dash");
 
 const SONGS = ["SOS SOS SOS", "CQ CQ DE K", "PARIS PARIS", "TIME ITEM EMIT", "OMO MOM TOTO", "HELLO WORLD"];
 /* what "random" draws from: short, common, and a few of the air's own */
@@ -490,6 +495,7 @@ function tick(now) {
       if (o.last) {
         const hit = obstacles.some(p => p.word === o.word && p.letter === o.letter && (p.hit || p.stepped));
         if (!hit && !o.own.missed) { clean++; strikes.heal(1); }
+        letterLog.letter({ ch: DECODE[o.word.codes[o.letter]] ?? "", right: !hit, unit: unit() });
         if (o.letter === o.word.codes.length - 1) wordDone(o.word);
       }
     }
@@ -566,6 +572,7 @@ function load() {
 }
 
 function run() {
+  letterLog.reset();
   setTray(false);
   setState("running");
   $("#restart").disabled = false;
@@ -614,11 +621,13 @@ function press(lane) {
   else sound.key(true);
   if (state === "done") { if (performance.now() - endedAt > CARD_HOLD) { load(); run(); } return; }
   if (state !== "running") run();
+  letterLog.press(lane, performance.now());
   if (lane === ".") { if (jumpAt < 0) jumpAt = performance.now(); }
   else ducking = true;
 }
 function release(lane) {
   keys[lane].classList.remove("down");
+  if (state === "running") letterLog.release(lane, performance.now());
   if (lane === "-") { ducking = false; sound.key(false); }
 }
 

@@ -69,6 +69,17 @@
  *   │ o/  ● ‖        700 Hz · 18 wpm   │   the switch, rec, pause, the sender
  *   ╰──────────────────────────────────╯
  *
+ * Watching (light), the picture fills it, ring and all, and the scope
+ * lies over its bottom half: what the camera sees, and what's read
+ * from it, in one look.
+ *
+ *   ╭──────────────────────────────────╮
+ *   │                   CQ CQ DE K1ABC │
+ *   │        the camera   ( ◯ )        │   the picture, the ring on the lamp
+ *   │ ▁▁█▁███▁▁▁███▁█▁▁▁▁▁███▁█▁▁███▁█ │   the scope, over it
+ *   │ o/  ● ‖          30 fps · 12 wpm │
+ *   ╰──────────────────────────────────╯
+ *
  * A tab you've left gets no frames of its own, so while it's open the
  * window's frames draw the scope, and it's copied across.
  *
@@ -76,8 +87,9 @@
  * as it does for a message playing (js/station/player.js, PipPlugin):
  * by pop out, or by being left while it listens; and while it's small
  * the page draws the same pop-out over everything, in a frame. A tap
- * there is Android's (it opens the app again), so rec and pause keep
- * their places but aren't drawn.
+ * there is Android's (it opens the app again), so the bar's left out
+ * (rec and pause would be buttons no one can press): the window is the
+ * line and the graph, or the picture under it, and nothing else.
  *
  *   createRx({ state, press, unitNow, fist, logo, playing }) → {
  *     show(on)     the view came or went (it stops when it goes)
@@ -1007,6 +1019,8 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
       .line { font-size: 22px; letter-spacing: 1px; padding: 10px 12px 2px; white-space: nowrap; overflow: hidden; direction: rtl; text-align: right; min-height: 1.3em; }
       .line span { direction: ltr; unicode-bidi: plaintext; }
       canvas { display: block; width: 100%; height: 100%; min-height: 0; }
+      body.light .line { position: absolute; left: 0; right: 0; top: 0; z-index: 1; text-shadow: 0 0 4px ${v("--bakelite")}, 0 0 2px ${v("--bakelite")}; }
+      body.light { grid-template-rows: 1fr auto; }
       .bar { display: flex; align-items: center; gap: 10px; padding: 6px 12px 8px; }
       svg.sw { width: 24px; height: 26px; flex: none; overflow: visible; color: ${v("--paper")}; }
       .arm { transform-box: view-box; transform-origin: 16.02px 47.22px; transform: rotate(-30deg); }
@@ -1055,7 +1069,10 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
     if (out.width !== Math.round(w * ratio)) out.width = Math.round(w * ratio);
     if (out.height !== Math.round(h * ratio)) out.height = Math.round(h * ratio);
     g.clearRect(0, 0, out.width, out.height);
-    if (canvas.width && canvas.height) g.drawImage(canvas, 0, 0, out.width, out.height);
+    const light = medium === "light";
+    d.body.classList.toggle("light", light);
+    if (light) overlaid(g, out.width, out.height);
+    else if (canvas.width && canvas.height) g.drawImage(canvas, 0, 0, out.width, out.height);
     d.querySelector(".line span").textContent = textOf().slice(-60);
     const down = going() && !!columns.at(-1)?.down;
     d.body.classList.toggle("down", down);
@@ -1069,10 +1086,37 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
   }
 
   /*
+   * Watching: the picture, cut to fill (as it's cut to fill its own
+   * frame), then the scope over the bottom half, on a shade so the
+   * marks read against whatever the camera's looking at.
+   *
+   *   ┌────────────────────┐
+   *   │  picture  ( ◯ )    │
+   *   │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│ ┐ the shade: the bakelite, three quarters
+   *   │▁█▁███▁▁███▁█▁▁▁███▁│ ┘ the scope
+   *   └────────────────────┘
+   */
+  const picture = $("#rx-picture");
+  function overlaid(g, w, h) {
+    if (picture.width && picture.height) {
+      const scale = Math.max(w / picture.width, h / picture.height);
+      const pw = picture.width * scale, ph = picture.height * scale;
+      g.drawImage(picture, (w - pw) / 2, (h - ph) / 2, pw, ph);
+    }
+    const top = Math.round(h / 2);
+    g.globalAlpha = 0.75;
+    g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--bakelite").trim() || "#000";
+    g.fillRect(0, top, w, h - top);
+    g.globalAlpha = 1;
+    if (canvas.width && canvas.height) g.drawImage(canvas, 0, top, w, h - top);
+  }
+
+  /*
    * In the app: Android's picture-in-picture, the frame standing in
    * for the window (pipFrame draws into either). Android's told rx is
-   * up, and whether it's listening: listening, leaving the app makes
-   * it small by itself (PipPlugin follow)
+   * up, whether it's listening (listening, leaving the app makes it
+   * small by itself: PipPlugin follow), and whether it's the camera
+   * (the window less wide, for a picture)
    *
    *   app small, rx ──► "pip" on  ──► <iframe> over the page, the pop-out in it
    *   app big       ──► "pip" off ──► the frame gone
@@ -1081,10 +1125,10 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
   let told = null;
   function tellPip(up = !view.hidden) {
     if (!appPip) return;
-    const now = `${up} ${up && going()}`;
+    const now = `${up} ${up && going()} ${medium}`;
     if (now === told) return;
     told = now;
-    Promise.resolve(appPip.follow({ rx: up, listening: up && going() })).catch(() => { });
+    Promise.resolve(appPip.follow({ rx: up, listening: up && going(), light: medium === "light" })).catch(() => { });
   }
   if (appPip) {
     Promise.resolve(appPip.info()).then(({ can } = {}) => { if (can) popButton.hidden = false; }, () => { });
@@ -1106,7 +1150,7 @@ export function createRx({ state, press, unitNow, fist, logo, playing }) {
       requestAnimationFrame: f => win.requestAnimationFrame(f),
       close: () => unframed()
     };
-    fill(pip, ".bar button { visibility: hidden; } body { border-radius: 16px; }");   // Android's window: its corners 16dp, its taps its own
+    fill(pip, ".bar { display: none; } body, body.light { grid-template-rows: auto 1fr; border-radius: 16px; } body.light { grid-template-rows: 1fr; }");   // Android's window: its corners 16dp, its taps its own
     popButton.textContent = "pop back";
     pipRaf = pip.requestAnimationFrame(pipFrame);
   }

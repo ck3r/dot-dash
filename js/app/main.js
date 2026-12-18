@@ -7,8 +7,12 @@
  *
  *   Chrome on Android  →  its steps marked, "install" if offered
  *   opened installed   →  "this is the installed app"
+ *   on a computer      →  the beta's QR code, to carry the page to
+ *                         the phone (a phone is already where it goes)
  */
-import { onAndroid } from "../core/where.js";
+import { onAndroid, inApp } from "../core/where.js";
+import { qr } from "../core/qr.js";
+import { APP_CODE } from "../core/app-code.js";
 
 const ua = navigator.userAgent;
 const browser =
@@ -43,3 +47,25 @@ addEventListener("beforeinstallprompt", e => {
   note.append(b);
   note.hidden = false;
 });
+
+/* the QR code: the owner's art code (core/app-code.js), drawn as one
+   path of dark squares on a light ground, whatever the theme, since a
+   phone's camera reads dark on light best. Four modules of quiet room
+   all round, as the standard asks:
+
+     ┌───────────────┐
+     │  ▓▓▓ ▓ ▓ ▓▓▓  │   size + 8 a side, in modules; the svg scales
+     │  ▓▓▓ ▓▓▓ ▓▓▓  │   to its box, crisp at any size
+     └───────────────┘                                              */
+const phone = onAndroid() || browser === "safari-ios" || /Mobi/.test(ua);
+const qrBox = /** @type {HTMLElement | null} */ (document.querySelector(".beta-qr"));
+if (qrBox && !phone && !inApp()) {
+  const { size, rows } = qr(APP_CODE.text, APP_CODE);
+  const n = size + 8;
+  let d = "";
+  rows.forEach((row, y) => row.forEach((dark, x) => { if (dark) d += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+  qrBox.querySelector(".qr").innerHTML =
+    `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true">` +
+    `<rect width="${n}" height="${n}" fill="#e9e3d5"/><path d="${d}" fill="#1c1916"/></svg>`;
+  qrBox.hidden = false;
+}

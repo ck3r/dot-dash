@@ -305,7 +305,7 @@ document.addEventListener("keydown", event => {
 
 
 /* the tape: js/station/tape.js */
-const { drawTape, drawStats, settleTape, fadeTape, hiding, redact, clearCurrent } = createTape({
+const { drawTape, drawStats, settleTape, fadeTape, hiding, redact, clearCurrent, fromWidget } = createTape({
   state, update, setTyped: text => setTyped(text), resetKeyer: () => keyer.reset(), forgetUndo: () => undo.forget(),
   pausePlayback: () => { if (player.playing) togglePlay(); }
 });
@@ -862,6 +862,14 @@ addEventListener("hashchange", () => {
   else rxFrom(medium === "sound" || medium === "light" ? medium : null, rec === "rec");
   window.history.replaceState(null, "", location.pathname + location.search);
 });
+
+/* the app's tape widget: what it took off the tape, done here too, as
+   the station opens and each time it's looked at again (shared/widget-feed.js) */
+if (inApp()) import("../shared/widget-feed.js").then(({ takeWidgetEdits, refreshWidgets }) => {
+  const takeEdits = () => takeWidgetEdits().then(edits => { if (edits && fromWidget(edits)) refreshWidgets(); });
+  takeEdits();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) takeEdits(); });
+}).catch(() => { });
 
 /* the station is ready: the waiting screen (index.html) goes */
 $("#waiting")?.remove();

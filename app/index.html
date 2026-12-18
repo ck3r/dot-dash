@@ -10,18 +10,18 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title>The Morse code app, on every device · dot-da.sh</title>
   <link rel="canonical" href="https://dot-da.sh/app/">
-  <meta name="description" content="dot-da.sh as an app: install it from the browser on a computer, an Android phone, an iPhone or an iPad, and it works offline; the Android app adds vibration strength and opening links; iPhone and watch apps are on the way.">
+  <meta name="description" content="dot-da.sh as an app: install it from the browser on a computer, an Android phone, an iPhone or an iPad, and it works offline. The Android app is in beta: join it. iPhone and watch apps are on the way.">
   <meta name="title" content="The Morse code app, on every device · dot-da.sh">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dot-da.sh/app/">
   <meta property="og:title" content="The Morse code app, on every device · dot-da.sh">
-  <meta property="og:description" content="Install the Morse code station on a computer, a phone or a tablet; it works offline. Android, iPhone and watch apps: what's here and what's coming.">
-  <meta property="og:image" content="https://dot-da.sh/preview.png">
+  <meta property="og:description" content="The Morse code station on a computer, a phone or a tablet, offline. The Android app is in beta: join it. iPhone and watch apps: what's coming.">
+  <meta property="og:image" content="https://dot-da.sh/app/preview.png">
   <meta property="twitter:card" content="summary_large_image">
   <meta property="twitter:url" content="https://dot-da.sh/app/">
   <meta property="twitter:title" content="The Morse code app, on every device · dot-da.sh">
-  <meta property="twitter:description" content="Install the Morse code station on a computer, a phone or a tablet; it works offline. Android, iPhone and watch apps: what's here and what's coming.">
-  <meta property="twitter:image" content="https://dot-da.sh/preview.png">
+  <meta property="twitter:description" content="The Morse code station on a computer, a phone or a tablet, offline. The Android app is in beta: join it. iPhone and watch apps: what's coming.">
+  <meta property="twitter:image" content="https://dot-da.sh/app/preview.png">
 
   <link id="favicon" rel="icon" type="image/svg+xml" href="/switch.svg">
   <script>try { if (localStorage.getItem("dot-dash:theme") === "light") document.documentElement.classList.add("light"); } catch { }</script>
@@ -50,12 +50,9 @@
       <li><a href="/lamp/">LAMP</a></li>
       <li><a href="/ref/">REF</a><ul><li><a href="/ref/alphabet/">ALPHABET</a></li><li><a href="/ref/numbers/">NUMBERS</a></li><li><a href="/ref/symbols/">SYMBOLS</a></li><li><a href="/ref/prosigns/">PROSIGNS</a></li><li><a href="/ref/q-codes/">Q CODES</a></li><li><a href="/ref/abbreviations/">ABBREVIATIONS</a></li><li><a href="/ref/chart/">CHART</a></li><li><a href="/ref/tree/">TREE</a></li><li><a href="/ref/phrases/">PHRASES</a></li><li><a href="/ref/how-it-works/">HOW IT WORKS</a></li></ul></li>
       <li class="rule" role="separator"></li>
-      <li><a href="/cross/">KEY CROSS</a></li>
       <li><a href="/dash/">KEY DASH</a></li>
       <li><a href="/hero/">KEY HERO</a></li>
       <li><a href="/stack/">KEY STACK</a></li>
-      <li><a href="/monkey/">MONKEY</a></li>
-      <li><a href="/nibble/">NIBBLE</a></li>
       <li class="rule" role="separator"></li>
       <li data-web><a href="/app/">APP</a></li>
       <li data-web><a href="/extension/">EXTENSION</a></li>
@@ -76,7 +73,9 @@
       at a glance   the table: device, how, where it stands
       install       the web app, browser by browser (the one for this
                     browser marked, js/app/main.js)
-      android       the app, and what it adds
+      android       the app: its beta (join by email; on a computer, the
+                    QR code carries this page to the phone), what it
+                    adds, and the Play listing's pictures
       iphone        what's coming, and till then
       watches       Garmin, Wear OS, Apple Watch
       in a browser  the extension, the bookmarklet
@@ -91,7 +90,7 @@
         <thead><tr><th scope="col">device</th><th scope="col">how</th><th scope="col">now</th></tr></thead>
         <tbody>
           <tr><th scope="row">computer</th><td>the web app, from Chrome, Edge or Safari (<a href="#install">install</a>)</td><td class="here">here</td></tr>
-          <tr><th scope="row">Android phone, tablet</th><td>the web app, from Chrome (<a href="#install">install</a>); the app (<a href="#android">Android</a>)</td><td class="here">web app here; the app soon</td></tr>
+          <tr><th scope="row">Android phone, tablet</th><td>the web app, from Chrome (<a href="#install">install</a>); the app (<a href="#android">Android</a>)</td><td class="here">web app here; the app in beta (<a href="#beta">join</a>)</td></tr>
           <tr><th scope="row">iPhone, iPad</th><td>the web app, from Safari (<a href="#install">install</a>); an app (<a href="#iphone">iPhone</a>)</td><td class="here">web app here; the app planned</td></tr>
           <tr><th scope="row">watch</th><td>Garmin, Wear OS, Apple Watch (<a href="#watches">watches</a>)</td><td>Garmin being designed; the others planned</td></tr>
           <tr><th scope="row">any page, in a browser</th><td>the <a href="/extension/">extension</a> (Chrome, Edge, Firefox); the <a href="/bookmarklet/">bookmarklet</a></td><td class="here">here</td></tr>
@@ -117,8 +116,35 @@
       <h2 class="frame-label" id="l-android">android</h2>
       <!-- one item per store; not yet live: says so, no link -->
       <ul class="stores">
-        <li>Google Play: not yet. Built and being tried on real phones first; the link goes here when it's out.</li>
+        <li>Google Play: in beta, testers wanted. The link goes here when it's out for everyone.</li>
       </ul>
+      <!--
+        the beta: a waitlist by email, as the bug report is (privacy
+        page), so nothing of the visitor's is kept by the site. The
+        owner adds each address to Play's closed test and writes back
+        with its link. On a computer (js/app/main.js) the owner's art
+        code beside it, which opens this page on the phone:
+
+          ┌ join the beta ───────────────┐  ┌──────────┐
+          │ why, what it takes            │  │ ▓▓ QR ▓▓ │
+          │ [ join the beta ]             │  │ ▓▓▓▓▓▓▓▓ │
+          │ what the address is used for  │  └──────────┘
+          └───────────────────────────────┘  on your phone
+      -->
+      <div class="beta" id="beta">
+        <div class="beta-join">
+          <h3>join the beta</h3>
+          <p>Before Google Play lets a new app out to everyone, a dozen people have to try it for two weeks. Be one of them: write to us with the Google account your phone uses for Play, and we'll add you to the test and send you its link. It installs from Play like any app, and updates itself; when it's out for everyone, you keep it.</p>
+          <!--email_off-->
+          <p><a class="join" href="mailto:cq+beta@dot-da.sh?subject=Android%20beta&amp;body=Add%20me%20to%20the%20Android%20beta.%0A%0AThe%20Google%20account%20I%20use%20for%20Play%20(if%20not%20this%20address)%3A%20%0A">join the beta</a> <span class="or">or write to cq+beta@dot-da.sh</span></p>
+          <p class="fine">Your address is used to add you to the test and to write to you about it, and for nothing else (<a href="/privacy/#contact">privacy</a>). Leave whenever you like: one line back is enough.</p>
+          <!--/email_off-->
+        </div>
+        <figure class="beta-qr" hidden>
+          <div class="qr" role="img" aria-label="a QR code for this page, drawn as the dot-da.sh switch"></div>
+          <figcaption>on a computer? scan it with your phone to open this page there</figcaption>
+        </figure>
+      </div>
       <p>The same station, kept on the phone, so it works with no connection at all. What it adds:</p>
       <ul>
         <li><strong>Vibration</strong> at a strength you choose (soft, medium, strong), sharp on each dit, and keeping time while a message plays with the app put away.</li>
@@ -128,6 +154,17 @@
         <li><strong>Shortcuts</strong>: hold the icon for the station, the chart, the reference or Key hero; the phone's search finds them too.</li>
       </ul>
       <p>It asks for the microphone and the camera only when you first use rx (hearing and seeing Morse) or the flashlight; nothing is asked at install. How it works: the <a href="/manual/#app">manual</a>.</p>
+      <!-- the Play listing's pictures, made small by tools/page-pictures.cjs
+           (from tools/play-shots.cjs): the page shows what the store
+           will. A row that scrolls sideways on its own, not the page -->
+      <ul class="shots tall" aria-label="the app, as the store shows it">
+        <li><img src="/app/pictures/1-key.webp" width="540" height="960" loading="lazy" alt="Key it: the tree follows every dit and dah"></li>
+        <li><img src="/app/pictures/2-play.webp" width="540" height="960" loading="lazy" alt="Type anything, hear and see it as Morse"></li>
+        <li><img src="/app/pictures/3-hear.webp" width="540" height="960" loading="lazy" alt="Receive: it listens, and writes what it hears"></li>
+        <li><img src="/app/pictures/4-ref.webp" width="540" height="960" loading="lazy" alt="Every character: its shape, sound and place"></li>
+        <li><img src="/app/pictures/5-tree.webp" width="540" height="960" loading="lazy" alt="The code as a tree: dot left, dash right"></li>
+        <li><img src="/app/pictures/6-hero.webp" width="540" height="960" loading="lazy" alt="Key hero: a rhythm game for your fist"></li>
+      </ul>
     </section>
 
     <section class="frame" id="iphone" aria-labelledby="l-iphone">
@@ -201,12 +238,9 @@
       <div class="foot-col">
         <h2>games</h2>
         <ul>
-          <li><a href="/cross/">key cross</a></li>
           <li><a href="/dash/">key dash</a></li>
           <li><a href="/hero/">key hero</a></li>
           <li><a href="/stack/">key stack</a></li>
-          <li><a href="/monkey/">monkey</a></li>
-          <li><a href="/nibble/">nibble</a></li>
         </ul>
       </div>
       <div class="foot-col" data-web>

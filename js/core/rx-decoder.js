@@ -449,6 +449,18 @@ export function createDetector({ sampleRate, hold = null, key = () => { }, tick 
  * outgrows the letter gaps heard so far. A sender who stretches the
  * spaces (Farnsworth) is followed the same way.
  *
+ * A tone heard from across a room breaks up now and then: the sound
+ * off the walls cancels the sound straight from the beeper for a
+ * moment, and one dit comes in as two pieces.
+ *
+ *   tone   ▄▄▄    ▄▄▄▄▄▄▄▄▄          a dit, with a 36 ms hole in it
+ *   read   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄          one dit, not  · ·
+ *
+ * So a mark's end waits a moment before it counts: silence much
+ * shorter than any gap inside a letter (under 0.4 of one) is a hole,
+ * and the mark goes on. Only then is a mark too short to be one (a
+ * crackle) let go, so the pieces are measured together.
+ *
  * A sender already known (`known`: what a reader `learned`, or just
  * { dit } in ms, from a pairing) is read from the first mark, nothing
  * held.
@@ -469,6 +481,8 @@ export function createDetector({ sampleRate, hold = null, key = () => { }, tick 
 const TWO_HEAPS = 2.2;      // longest over shortest: both a dit and a dah are in there
 const HEAP_GAP = 1.7;       // and the step between the heaps is at least this
 const BLIP_MS = 20;         // shorter than a 60 wpm dit: not a mark
+const HOLE = 0.4;           // of the gap inside a letter: shorter silence is a hole in a mark
+const LATE_MS = 50;         // a key down can come this long after its time (below)
 const RECENT = 16;          // marks the dit and the dah are worked out from
 const GAPS = 20;            // letter and word gaps remembered
 
@@ -503,8 +517,13 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
   /** @type {number | null} */
   let lastUp = null;
   let given = 0;              // spaces since the last mark: 0, 1 letter, 2 word
+  /** @type {{ from: number, at: number } | null} */
+  let ending = null;          // a mark that's ended, unless the tone comes back (a hole)
 
   const edge = () => (dit + dah) / 2;               // between a dit and a dah
+  /* the longest silence that's a hole in a mark, not a gap: before
+     the sender's settled, only the briefest (a 60 wpm dit) */
+  const hole = () => settled ? Math.max(BLIP_MS, Math.min(dit, inside) * HOLE) : BLIP_MS;
   const letterAt = () => inside + dit;              // textbook: 1 + 1, half way to 3
   function wordAt() {
     if (gaps.length >= 6) {
@@ -592,28 +611,46 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
     for (const h of waiting) { read(h.on, h.gap, h.at); recent = keep.slice(); }
   }
 
+  /* the mark that ended counts now: the silence after it is no hole */
+  function ended() {
+    if (!ending) return;
+    const { from, at } = ending;
+    ending = null;
+    const on = at - from, gap = lastUp === null ? null : from - lastUp;
+    /* a crackle: as if it never happened (the silence runs on) */
+    if (on < (settled ? Math.max(BLIP_MS, dit * 0.3) : BLIP_MS)) return;
+    lastUp = at;
+    if (!settled) {
+      held.push({ on, gap, at });
+      settle(held.length >= 8);
+      return;
+    }
+    read(on, gap, at);
+  }
+
   return {
     /** @param {number} at */
-    down(at) { downAt = at; },
+    down(at) {
+      /* back within a hole: the mark that ended goes on */
+      if (ending && at - ending.at < hole()) { downAt = ending.from; ending = null; return; }
+      ended();
+      downAt = at;
+    },
     /** @param {number} at */
     up(at) {
       if (downAt === null) return;
-      const on = at - downAt, gap = lastUp === null ? null : downAt - lastUp;
+      ending = { from: downAt, at };
       downAt = null;
-      /* a crackle: as if it never happened (the silence runs on) */
-      if (on < (settled ? Math.max(BLIP_MS, dit * 0.3) : BLIP_MS)) return;
-      lastUp = at;
-      if (!settled) {
-        held.push({ on, gap, at });
-        settle(held.length >= 8);
-        return;
-      }
-      read(on, gap, at);
     },
     /* time passing: silence turns into spaces */
     /** @param {number} at */
     tick(at) {
-      if (downAt !== null || lastUp === null) return;
+      /* (a detector says the key is down only once the tone has lasted,
+         and stamps it with when it began: the clock may be this far
+         past a hole before the down that ends it comes in) */
+      if (ending && at - ending.at >= hole() + LATE_MS) ended();
+      /* (a mark still ending isn't silence yet) */
+      if (ending || downAt !== null || lastUp === null) return;
       const quiet = at - lastUp;
       if (!settled) {
         const longest = Math.max(...held.map(h => h.on));
@@ -625,6 +662,7 @@ export function createReader({ unit = 60, mark = () => { }, space = () => { }, k
     },
     /* the end of a recording: what's held is read, the last letter closed */
     flush() {
+      ended();
       if (!settled) settle(true);
       if (lastUp !== null && given < 1) { given = 1; space("letter"); }
     },
