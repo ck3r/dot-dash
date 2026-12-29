@@ -1,10 +1,12 @@
-# & (ampersand) in Morse code: .-... (di-dah-di-di-dit) · dot-da.sh
+# Ampersand (&) in Morse code: .-... (di-dah-di-di-dit) · dot-da.sh
 
-& (ampersand) in Morse code is .-..., said di-dah-di-di-dit. The same marks are the prosign <AS>: wait. See it drawn, hear it, and find its place in the Morse tree.
+Ampersand (&) in Morse code is .-... (dot dash dot dot dot), said di-dah-di-di-dit. The same marks are the prosign <AS>: wait. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/ampersand/
 
 & means 2 things: [the symbol](https://dot-da.sh/ref/ampersand/#symbol) · [the prosign](https://dot-da.sh/ref/ampersand/#prosign)
+
+Ampersand (&) in Morse code is **.-...**: dot dash dot dot dot.
 
 ### the symbol &
 

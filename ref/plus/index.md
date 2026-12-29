@@ -1,10 +1,12 @@
-# + (plus) in Morse code: .-.-. (di-dah-di-dah-dit) · dot-da.sh
+# Plus (+) in Morse code: .-.-. (di-dah-di-dah-dit) · dot-da.sh
 
-+ (plus) in Morse code is .-.-., said di-dah-di-dah-dit. The same marks are the prosign <AR>: end of message. See it drawn, hear it, and find its place in the Morse tree.
+Plus (+) in Morse code is .-.-. (dot dash dot dash dot), said di-dah-di-dah-dit. The same marks are the prosign <AR>: end of message. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/plus/
 
 + means 2 things: [the symbol](https://dot-da.sh/ref/plus/#symbol) · [the prosign](https://dot-da.sh/ref/plus/#prosign)
+
+Plus (+) in Morse code is **.-.-.**: dot dash dot dash dot.
 
 ### the symbol +
 

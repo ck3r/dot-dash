@@ -470,6 +470,35 @@ fitHeight();
 addEventListener("resize", fitHeight);
 installed.addEventListener?.("change", fitHeight);
 
+/*
+ * A download link, in the app. The WebView downloads nothing, so
+ * save() (files.js) sends a file to the share sheet; but a page that
+ * makes its own <a download> (print's .svg and .png, a phrase's .wav,
+ * a character's pictures in the share menu) went nowhere. So every
+ * such click, on any page, is caught here, the file fetched and
+ * handed to the same save():
+ *
+ *   <a download href=…>  ──click──►  fetch  ──►  save()  ──►  share sheet
+ *
+ * /og/ is the worker's, not in the app, so it comes from the site
+ * (which allows any origin). A blob: link can't be fetched (the CSP's
+ * connect-src doesn't list blob:, and needn't), so it's left alone: a
+ * page making a file calls save() itself, as print does. On the web
+ * nothing's caught: the browser downloads.
+ */
+/** @param {MouseEvent} e */
+function saveInApp(e) {
+  const a = /** @type {Element} */ (e.target).closest?.("a[download]");
+  if (!(a instanceof HTMLAnchorElement) || e.defaultPrevented || a.protocol === "blob:") return;
+  e.preventDefault();
+  const url = new URL(a.href, location.href);
+  if (url.origin === location.origin && url.pathname.startsWith("/og/")) url.href = siteOrigin() + url.pathname + url.search;
+  const name = a.getAttribute("download") || decodeURIComponent(url.pathname.slice(url.pathname.lastIndexOf("/") + 1)) || "dot-da.sh";
+  Promise.all([fetch(url.href).then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.blob(); }), import("./files.js")])
+    .then(([blob, { save }]) => save(blob, name))
+    .catch(err => console.warn("save:", url.href, err));
+}
+
 function start() {
   const nav = document.querySelector("header .crumbs");
   if (!nav || nav.dataset.wired) return;
@@ -490,6 +519,7 @@ function start() {
   /* the home screen widgets' copy of the tape and practice (the app's
      only: loaded there, never on the web) */
   if (inApp()) import("./widget-feed.js").then(m => m.feedWidgets()).catch(() => { });
+  if (inApp()) document.addEventListener("click", saveInApp);
 
   /* away: a tap outside, Escape, or the focus leaving the bar */
   document.addEventListener("pointerdown", e => { if (opener && !menu.contains(e.target) && !opener.contains(e.target)) close(); });

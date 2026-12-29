@@ -1,10 +1,12 @@
-# = (equals) in Morse code: -...- (dah-di-di-di-dah) · dot-da.sh
+# Equals (=) in Morse code: -...- (dah-di-di-di-dah) · dot-da.sh
 
-= (equals) in Morse code is -...-, said dah-di-di-di-dah. The same marks are the prosign <BT>: new paragraph, a pause. See it drawn, hear it, and find its place in the Morse tree.
+Equals (=) in Morse code is -...- (dash dot dot dot dash), said dah-di-di-di-dah. The same marks are the prosign <BT>: new paragraph, a pause. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/equals/
 
 = means 2 things: [the symbol](https://dot-da.sh/ref/equals/#symbol) · [the prosign](https://dot-da.sh/ref/equals/#prosign)
+
+Equals (=) in Morse code is **-...-**: dash dot dot dot dash.
 
 ### the symbol =
 

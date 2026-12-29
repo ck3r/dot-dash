@@ -1,8 +1,10 @@
-# $ (dollar) in Morse code: ...-..- (di-di-di-dah-di-di-dah) · dot-da.sh
+# Dollar ($) in Morse code: ...-..- (di-di-di-dah-di-di-dah) · dot-da.sh
 
-$ (dollar) in Morse code is ...-..-, said di-di-di-dah-di-di-dah. See it drawn, hear it, and find its place in the Morse tree.
+Dollar ($) in Morse code is ...-..- (dot dot dot dash dot dot dash), said di-di-di-dah-di-di-dah. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/dollar/
+
+Dollar ($) in Morse code is **...-..-**: dot dot dot dash dot dot dash.
 
 ### the symbol $
 

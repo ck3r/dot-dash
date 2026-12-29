@@ -1,8 +1,10 @@
-# : (colon) in Morse code: ---... (dah-dah-dah-di-di-dit) · dot-da.sh
+# Colon (:) in Morse code: ---... (dah-dah-dah-di-di-dit) · dot-da.sh
 
-: (colon) in Morse code is ---..., said dah-dah-dah-di-di-dit. See it drawn, hear it, and find its place in the Morse tree.
+Colon (:) in Morse code is ---... (dash dash dash dot dot dot), said dah-dah-dah-di-di-dit. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/colon/
+
+Colon (:) in Morse code is **---...**: dash dash dash dot dot dot.
 
 ### the symbol :
 

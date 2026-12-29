@@ -1,8 +1,10 @@
-# , (comma) in Morse code: --..-- (dah-dah-di-di-dah-dah) · dot-da.sh
+# Comma (,) in Morse code: --..-- (dah-dah-di-di-dah-dah) · dot-da.sh
 
-, (comma) in Morse code is --..--, said dah-dah-di-di-dah-dah. See it drawn, hear it, and find its place in the Morse tree.
+Comma (,) in Morse code is --..-- (dash dash dot dot dash dash), said dah-dah-di-di-dah-dah. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/comma/
+
+Comma (,) in Morse code is **--..--**: dash dash dot dot dash dash.
 
 ### the symbol ,
 

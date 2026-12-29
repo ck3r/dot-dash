@@ -1,8 +1,10 @@
-# ? (question mark) in Morse code: ..--.. (di-di-dah-dah-di-dit)
+# Question mark (?) in Morse code: ..--.. (di-di-dah-dah-di-dit)
 
-? (question mark) in Morse code is ..--.., said di-di-dah-dah-di-dit. See it drawn, hear it, and find its place in the Morse tree.
+Question mark (?) in Morse code is ..--.. (dot dot dash dash dot dot), said di-di-dah-dah-di-dit. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/question-mark/
+
+Question mark (?) in Morse code is **..--..**: dot dot dash dash dot dot.
 
 ### the symbol ?
 

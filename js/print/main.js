@@ -351,13 +351,12 @@ resetSyncs.forEach(f => f());
 
 /* ---------- out: svg, png, print, link ---------- */
 
-function save(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+/* the station's save (js/shared/files.js): a download on the web, the
+   share sheet in the app, where a link of our own would go nowhere.
+   Loaded when first used, as the station loads it */
+async function save(blob, name) {
+  const files = await import("../shared/files.js");
+  files.save(blob, name);
 }
 
 /* a short, file-safe name from the text, as the station's files */

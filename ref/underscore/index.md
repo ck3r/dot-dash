@@ -1,8 +1,10 @@
-# _ (underscore) in Morse code: ..--.- (di-di-dah-dah-di-dah)
+# Underscore (_) in Morse code: ..--.- (di-di-dah-dah-di-dah)
 
-_ (underscore) in Morse code is ..--.-, said di-di-dah-dah-di-dah. See it drawn, hear it, and find its place in the Morse tree.
+Underscore (_) in Morse code is ..--.- (dot dot dash dash dot dash), said di-di-dah-dah-di-dah. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/underscore/
+
+Underscore (_) in Morse code is **..--.-**: dot dot dash dash dot dash.
 
 ### the symbol _
 

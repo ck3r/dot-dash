@@ -1,8 +1,10 @@
-# @ (at) in Morse code: .--.-. (di-dah-dah-di-dah-dit) · dot-da.sh
+# At (@) in Morse code: .--.-. (di-dah-dah-di-dah-dit) · dot-da.sh
 
-@ (at) in Morse code is .--.-., said di-dah-dah-di-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
+At (@) in Morse code is .--.-. (dot dash dash dot dash dot), said di-dah-dah-di-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/at/
+
+At (@) in Morse code is **.--.-.**: dot dash dash dot dash dot.
 
 ### the symbol @
 

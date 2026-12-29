@@ -1,10 +1,12 @@
-# ( (open bracket) in Morse code: -.--. (dah-di-dah-dah-dit) · dot-da.sh
+# Open bracket (() in Morse code: -.--. (dah-di-dah-dah-dit) · dot-da.sh
 
-( (open bracket) in Morse code is -.--., said dah-di-dah-dah-dit. The same marks are the prosign <KN>: over: the named station only. See it drawn, hear it, and find its place in the Morse tree.
+Open bracket (() in Morse code is -.--. (dash dot dash dash dot), said dah-di-dah-dah-dit. The same marks are the prosign <KN>: over: the named station only. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/open-bracket/
 
 ( means 2 things: [the symbol](https://dot-da.sh/ref/open-bracket/#symbol) · [the prosign](https://dot-da.sh/ref/open-bracket/#prosign)
+
+Open bracket (() in Morse code is **-.--.**: dash dot dash dash dot.
 
 ### the symbol (
 

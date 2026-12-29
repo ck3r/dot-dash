@@ -1,8 +1,10 @@
-# " (quote) in Morse code: .-..-. (di-dah-di-di-dah-dit) · dot-da.sh
+# Quote (") in Morse code: .-..-. (di-dah-di-di-dah-dit) · dot-da.sh
 
-" (quote) in Morse code is .-..-., said di-dah-di-di-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
+Quote (") in Morse code is .-..-. (dot dash dot dot dash dot), said di-dah-di-di-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/quote/
+
+Quote (") in Morse code is **.-..-.**: dot dash dot dot dash dot.
 
 ### the symbol "
 

@@ -1,8 +1,10 @@
-# / (slash) in Morse code: -..-. (dah-di-di-dah-dit) · dot-da.sh
+# Slash (/) in Morse code: -..-. (dah-di-di-dah-dit) · dot-da.sh
 
-/ (slash) in Morse code is -..-., said dah-di-di-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
+Slash (/) in Morse code is -..-. (dash dot dot dash dot), said dah-di-di-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/slash/
+
+Slash (/) in Morse code is **-..-.**: dash dot dot dash dot.
 
 ### the symbol /
 

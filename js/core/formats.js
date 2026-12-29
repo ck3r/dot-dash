@@ -9,6 +9,7 @@
  *   ".... . .-.. .-.. --- / .-- --- .-. .-.. -.."   spaces and slashes
  *   "_...._._/_.--_"                               the site's URL form
  *   "•••• • •–•• / •––"                            pretty marks
+ *   "... _ _ _ ..."                                "_" typed for a dash
  *   "https://dot-da.sh/?/_..._"                    a dot-da.sh link
  *   "hello world"                                  plain text
  *
@@ -17,7 +18,7 @@
  * first time one is saved.
  */
 
-import { encode, breaks, parse, readLink, format, pretty, namesFor, READING } from "./morse.js";
+import { DECODE, encode, breaks, parse, readLink, format, pretty, namesFor, READING } from "./morse.js";
 import { siteOrigin } from "./where.js";
 
 /** @typedef {import("./morse.js").Words} Words */
@@ -28,6 +29,37 @@ import { siteOrigin } from "./where.js";
 
 const DOTS = /[•·∙●⋅]/g;
 const DASHES = /[–—−‒―]/g;
+
+/*
+ * "_" is the gap between letters in our links, but many people type
+ * it for a dash. Theirs has spaces and no "-"; a link has no spaces:
+ *
+ *   "_.._-.-_/_._"     a link's form: "_" is the gap
+ *   "_.. ._"           spaces, no "-": "_" is the dash   → DA
+ *   "_._"              can't be told: the link's form, as it was
+ *
+ * Underscores that touch look like one line, so people space them out,
+ * and sometimes every mark. What can only be one thing is put together:
+ *
+ *   "_ . _"            every mark spaced: a word that is one character   → K
+ *   "... _ _ _ ..."    three lone dashes or more: no word has TTT        → SOS
+ *   "._.. . _ _ . ._." two are left alone: LETTER has TT
+ */
+/** @param {string} s @returns {string} */
+function underscoreDashes(s) {
+  if (!/^[._\s/]+$/.test(s) || !s.includes("_") || !/\s/.test(s)) return s;
+  const words = s.replace(/_/g, "-").split("/").map(w => w.trim().split(/\s+/).filter(Boolean));
+  const spaced = words.every(w => w.every(c => c.length === 1));
+  return words.map(w => {
+    const run = w.join("");
+    if (run === "...---..." && w.length > 1) return "... --- ...";      // however it's spaced
+    if (spaced && DECODE[run]) return run;
+    return w.join(" ").replace(/(?<!\S)-(?: -){2,}(?!\S)/g, lone => {
+      const one = lone.replace(/ /g, "");
+      return DECODE[one] ? one : lone;                                   // O or 0; four are no character
+    });
+  }).join(" / ");
+}
 
 /** @param {string} raw @returns {{ words: Words, morse: boolean }} */
 export function readPaste(raw) {
@@ -44,7 +76,7 @@ export function readPaste(raw) {
   if (!/^[._-]/.test(n)) return { words: encode(breaks(s)), morse: false };   // its paragraphs as <BT>, lines as <AA>
 
   /* parse() reads every spacing: "a b / c", "_a_b_/_c_", "a/b//c" */
-  return { words: clean(parse(n)), morse: true };
+  return { words: clean(parse(underscoreDashes(n))), morse: true };
 }
 
 /* keep only real marks; drop anything else that came along */

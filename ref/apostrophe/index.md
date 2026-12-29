@@ -1,8 +1,10 @@
-# ' (apostrophe) in Morse code: .----. (di-dah-dah-dah-dah-dit)
+# Apostrophe (') in Morse code: .----. (di-dah-dah-dah-dah-dit)
 
-' (apostrophe) in Morse code is .----., said di-dah-dah-dah-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
+Apostrophe (') in Morse code is .----. (dot dash dash dash dash dot), said di-dah-dah-dah-dah-dit. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/apostrophe/
+
+Apostrophe (') in Morse code is **.----.**: dot dash dash dash dash dot.
 
 ### the symbol '
 

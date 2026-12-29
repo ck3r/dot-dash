@@ -1,8 +1,10 @@
-# . (period) in Morse code: .-.-.- (di-dah-di-dah-di-dah) · dot-da.sh
+# Period (.) in Morse code: .-.-.- (di-dah-di-dah-di-dah) · dot-da.sh
 
-. (period) in Morse code is .-.-.-, said di-dah-di-dah-di-dah. See it drawn, hear it, and find its place in the Morse tree.
+Period (.) in Morse code is .-.-.- (dot dash dot dash dot dash), said di-dah-di-dah-di-dah. See it drawn, hear it, and find its place in the Morse tree.
 
 Source: https://dot-da.sh/ref/period/
+
+Period (.) in Morse code is **.-.-.-**: dot dash dot dash dot dash.
 
 ### the symbol .
 
